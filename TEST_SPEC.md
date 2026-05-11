@@ -1,10 +1,14 @@
 # Project Specification: extract_project_spec
-Generated: 2026-05-10 21:30
+Generated: 2026-05-11 16:25
 <!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root . --output TEST_SPEC.md --no-tree -->
 
 ## File Structures
 
+structure from .dockerignore:  (no extractable definitions)
+
 structure from .gitignore:  (no extractable definitions)
+
+structure from Dockerfile:  (no extractable definitions)
 
 structure from LICENSE:  (no extractable definitions)
 
@@ -25,6 +29,8 @@ structure from README.md:
     [trust-moderate] [heading-2] ## Official Docstring Format
     [trust-moderate] [heading-2] ## Supported File Types
     [trust-moderate] [heading-2] ## CLI Usage
+    [trust-moderate] [heading-2] ## HTTP API
+    [trust-moderate] [heading-2] ## Docker
     [trust-moderate] [heading-2] ## Automation And Agent Integration
     [trust-moderate] [heading-2] ## Plugin Registry
     [trust-moderate] [heading-2] ## Test Documentation Guidance
@@ -40,6 +46,35 @@ structure from __init__.py:
     [file-summary] Public API for extract_project_spec.
     VERSION = ...  «docstring: none»
 
+structure from api_server.py:
+    [file-summary] Lightweight HTTP API for extract_project_spec. Exposes the scanner over Python's standard-library HTTP server so the project ships a real provider API without adding a heavyweight web framework depend
+    SERVICE_VERSION = ...  «docstring: none»
+    class RouteRegistry  «Register callable handlers for HTTP method and path pairs.»:
+        def __init__(self) -> None  «Initialize an empty in-memory route table.»
+        def route(self, path: str, methods: Optional[List[str]]) -> Callable[[Callable[..., Dict[str, Any]]], Callable[..., Dict[str, Any]]]  «Register a function for one or more HTTP methods on a path.»
+        def resolve(self, method: str, path: str) -> Optional[Callable[..., Dict[str, Any]]]  «Return the registered handler for a method/path pair.»
+
+    class ApiRequestHandler(BaseHTTPRequestHandler)  «HTTP request handler that dispatches JSON routes from the registry.»:
+        def do_GET(self) -> None  «Handle GET requests using the registered route table.»
+        def do_POST(self) -> None  «Handle POST requests using the registered route table.»
+        def do_OPTIONS(self) -> None  «Handle CORS preflight for browser-based local tooling.»
+        def _dispatch(self) -> None  «docstring: none»
+        def _send_common_headers(self) -> None  «docstring: none»
+        def _send_json(self, status: HTTPStatus, payload: Dict[str, Any]) -> None  «docstring: none»
+
+    def _normalize_root(root: str) -> str  «Return a normalized absolute project root and validate it exists.»
+    def _normalize_file_path(path: str) -> str  «Return a normalized absolute file path and validate it exists.»
+    def _collect_file_reports(root: str) -> List[Tuple[str, Dict[str, Any]]]  «Scan a root directory and return parsed file reports.»
+    def _read_json_body(handler: BaseHTTPRequestHandler) -> Any  «Decode the request body as JSON when a payload is present.»
+    def _body_object(body: Any) -> Dict[str, Any]  «Return a JSON object body or an empty mapping.»
+    def build_service_openapi() -> Dict[str, Any]  «Build the static OpenAPI contract for the stdlib HTTP service.»
+    def health_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]  «Return a simple JSON health response for container and service checks.»
+    def parse_file_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any]  «Parse one file and return its normalized extractor report.»
+    def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any]  «Scan a root directory and return machine-friendly project outputs.»
+    def openapi_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]  «Return the OpenAPI contract for the stdlib service layer.»
+    def serve_api(host: str, port: int) -> None  «Start the stdlib HTTP API server and block until interrupted.»
+    def main() -> None  «Parse CLI arguments and launch the HTTP API server.»
+
 structure from node.tasks.json:
     [file-summary] Project task graph for extract_project_spec. Tracks shipped parser/reporting capabilities plus the next semantic graph and OpenAPI development wave.
     [json-key] $schema: "https://json-schema.org/draft/2020-12/schema"
@@ -48,11 +83,19 @@ structure from node.tasks.json:
     [json-key] description: "Project task graph for extract_project_spec. Tracks shipped ..."
     [json-key] enums: {status, project_status, priority, complexity, dependency_type, +8 more}
     [json-key] project: {name, description, start_date, end_date, status, +13 more}
-    [json-key] categories: [5 items]
-    [json-key] workers: [2 items]
-    [json-key] tasks: [11 items]
+    [json-key] categories: [6 items]
+    [json-key] workers: [3 items]
+    [json-key] tasks: [14 items]
     [json-key] required_fields: [14 items]
     [json-key] optional_fields: [32 items]
+    [json-key] changelog: [2 items]
+
+structure from openapi.json:
+    [json-key] openapi: "3.1.0"
+    [json-key] info: {title, version, description}
+    [json-key] servers: [1 items]
+    [json-key] paths: {/api/health, /api/parse-file, /api/scan, /openapi.json}
+    [json-key] components: {schemas}
 
 structure from package.json:
     [file-summary] extract_project_spec — Helper dependency manifest for AST-backed JavaScript and TypeScript parsing in extract_project_spec.
@@ -64,6 +107,8 @@ structure from package.json:
     [json-key] dependencies: {@babel/parser}
 
 structure from pytest.ini:  (no extractable definitions)
+
+structure from requirements.txt:  (no extractable definitions)
 
 structure from analysis/__init__.py:
     [file-summary] Analysis helpers for API surface and feature exposure.
@@ -111,6 +156,54 @@ structure from analysis/feature_exposure.py:
     def format_exposure_section(exposure: Dict[str, Any]) -> List[str]  «Format a single project's exposure as tagged lines for PROJECT_SPEC.md.»
     def format_bridge_section(bridge: Dict[str, Any]) -> List[str]  «Format a bridge analysis as tagged lines.»
 
+structure from analysis/semantic_graph.py:
+    [file-summary] Canonical semantic graph model for extract_project_spec. Defines the typed intermediate model that separates symbol discovery, relation resolution, and contract generation from rendered Markdown outpu
+    _PATH_PARAM_RE = ...  «Path parameter extraction»
+    _DEF_KIND_MAP: ...  «Internal constants»
+    _STRUCTURAL_DEF_TYPES: ...  «Internal constants»
+    _HIGH_CONFIDENCE_TRUST = ...  «Internal constants»
+    _MODERATE_CONFIDENCE_TRUST = ...  «Internal constants»
+    class NodeKind(str, Enum)  «Canonical node kinds recognized by the semantic graph.»:
+
+    class EdgeKind(str, Enum)  «Typed edge vocabulary for the canonical graph.»:
+
+    class Confidence(str, Enum)  «Confidence grades for graph edges and nodes.»:
+
+    class SemanticNode  «A typed, evidence-bearing node in the canonical semantic graph.»:
+        def to_dict(self) -> Dict[str, Any]  «Serialize this node to a JSON-safe dictionary.»
+
+    class SemanticEdge  «A typed, evidence-bearing edge in the canonical semantic graph.»:
+        def to_dict(self) -> Dict[str, Any]  «Serialize this edge to a JSON-safe dictionary.»
+
+    class CanonicalEndpoint  «A structured HTTP endpoint extracted from the canonical semantic model.»:
+        def operation_id(self) -> str  «Generate an operationId from method and path.»
+
+    class SymbolTable  «Indexes canonical nodes for cross-reference resolution.»:
+        def __init__(self) -> None  «Initialize an empty symbol table.»
+        def add(self, node: SemanticNode) -> None  «Add a node to the table; silently skips duplicate IDs.»
+        def get(self, node_id: str) -> Optional[SemanticNode]  «Return a node by its canonical ID, or None when absent.»
+        def contains(self, node_id: str) -> bool  «Return True when the node ID exists in the table.»
+        def by_file(self, file_path: str) -> List[SemanticNode]  «Return all nodes declared in a specific file.»
+        def all_nodes(self) -> List[SemanticNode]  «Return all indexed nodes in insertion order.»
+        def resolve(self, name: str, caller_file: str, kind: Optional[NodeKind]) -> Optional[SemanticNode]  «Resolve a name reference to the most likely internal symbol.»
+
+    class SemanticGraph  «The canonical semantic graph holding all typed nodes and edges.»:
+        def __init__(self) -> None  «Initialize an empty semantic graph.»
+        def add_node(self, node: SemanticNode) -> None  «Add a node to the graph; silently deduplicates by ID.»
+        def add_edge(self, edge: SemanticEdge) -> None  «Add an edge, deduplicating by (source, target, kind).»
+        def get_nodes(self) -> List[SemanticNode]  «Return all nodes.»
+        def get_edges(self) -> List[SemanticEdge]  «Return all edges.»
+        def edges_from(self, node_id: str) -> List[SemanticEdge]  «Return all edges originating from a specific node.»
+        def edges_to(self, node_id: str) -> List[SemanticEdge]  «Return all edges pointing to a specific node.»
+
+    def make_node_id(kind: NodeKind, file: str, name: str, parent: str) -> str  «Generate a stable canonical ID for a semantic node.»
+    def _extract_path_params(path: str) -> List[str]  «Extract named path parameters from a URL template string.»
+    def _confidence_grade(trust_level: str) -> Confidence  «Map a parser trust level to a graph confidence grade.»
+    def build_semantic_graph(file_reports: List[Tuple[str, Dict[str, Any]]], root: str) -> 'SemanticGraph'  «Build a canonical semantic graph from collected file reports.»
+    def build_canonical_endpoints(graph: SemanticGraph) -> List[CanonicalEndpoint]  «Build canonical endpoint records from ROUTE nodes in the semantic graph.»
+    def export_graph_json(graph: SemanticGraph, project_name: str) -> Dict[str, Any]  «Export the semantic graph to a JSON-serializable dictionary.»
+    def build_openapi_31(graph: SemanticGraph, project_name: str, version: str) -> Dict[str, Any]  «Build an OpenAPI 3.1 document from the canonical semantic graph.»
+
 structure from analysis/utils.py:
     [file-summary] Shared utility helpers for project analysis modules.
     def read_text(abs_path: str) -> str  «Read a source file as UTF-8 text with replacement semantics.»
@@ -146,38 +239,6 @@ structure from benchmarks/run.py:
     def _merge_totals(repo_scores: List[Dict[str, Dict[str, int]]]) -> Dict[str, Dict[str, float]]  «docstring: none»
     def _compare_with_previous(previous: Dict[str, Any], current: Dict[str, Any], threshold_percent: float) -> List[str]  «docstring: none»
     def main() -> None  «docstring: none»
-
-structure from design/task-templates/node.tasks-category-root-view.json:
-    [file-summary] Version 1. Category-sorted root graph view for extract_project_spec.
-    [json-key] $schema: "https://json-schema.org/draft/2020-12/schema"
-    [json-key] template_type: "project_task_template"
-    [json-key] version: "3.0"
-    [json-key] description: "Version 1. Category-sorted root graph view for extract_proje..."
-    [json-key] variant: "category-root-view"
-    [json-key] graph_root: "extract_project_spec category-sorted root graph"
-    [json-key] root_sort_strategy: "repository-domain categories"
-    [json-key] root_groups: [5 items]
-    [json-key] enums: {status, project_status, priority, complexity, dependency_type, +8 more}
-    [json-key] project: {name, description, start_date, end_date, status, +9 more}
-    [json-key] categories: [3 items]
-    [json-key] workers: [2 items]
-    [json-key] tasks: [3 items]
-    [json-key] required_fields: [14 items]
-    [json-key] optional_fields: [29 items]
-
-structure from design/task-templates/node.tasks-plugin-host-architecture.json:
-    [file-summary] Agentic project task template for TaskManager. Designed for AI agent readability: flat, consistent, enum-validated, minimal redundancy.
-    [json-key] $schema: "https://json-schema.org/draft/2020-12/schema"
-    [json-key] template_type: "project_task_template"
-    [json-key] version: "3.0"
-    [json-key] description: "Agentic project task template for TaskManager. Designed for ..."
-    [json-key] enums: {status, project_status, priority, complexity, dependency_type, +8 more}
-    [json-key] project: {name, description, start_date, end_date, status, +13 more}
-    [json-key] categories: [3 items]
-    [json-key] workers: [2 items]
-    [json-key] tasks: [2 items]
-    [json-key] required_fields: [14 items]
-    [json-key] optional_fields: [32 items]
 
 structure from docstring/docstring_checker.py:
     [file-summary] Docstring quality checker for extract_project_spec. Validates each parsed definition against the universal standard defined in ``docstring/standards.yaml``. Re-reads source files to inspect full docst
@@ -266,7 +327,7 @@ structure from parsers/html_parser.py:
     [file-summary] Extracts page title, meta tags (description, keywords, author, og:*), headings (h1-h3), and landmark sections from HTML / HTM files using Python's built-in html.parser. Returns list of dicts: name, ty
     _SKIP_META_EXACT: ...  «Meta name prefixes / exact names that are technical noise, not spec content. Uses exact match OR prefix match (name.star»
     _SKIP_META_PREFIXES: ...  «Meta name prefixes / exact names that are technical noise, not spec content. Uses exact match OR prefix match (name.star»
-    class _Analyzer  «Collect semantic HTML structures while streaming through markup.»:
+    class _Analyzer(HTMLParser)  «Collect semantic HTML structures while streaming through markup.»:
         def __init__(self) -> None  «Initialize an analyzer with empty capture buffers.»
         def handle_starttag(self, tag: str, attrs: List[Tuple[str, Any]]) -> None  «Capture semantic information for a newly-opened HTML tag.»
         def handle_endtag(self, tag: str) -> None  «Flush captured heading or title text when a tag closes.»
@@ -277,6 +338,8 @@ structure from parsers/html_parser.py:
 
 structure from parsers/js_ast_helper.mjs:
     [file-summary] No top-level file docstring detected
+    const _SKIP_CALLEES  «docstring: none»
+    const _FUNC_NODE_TYPES  «docstring: none»
     function clean(value)  «docstring: none»
     function slice(node)  «docstring: none»
     function lineFor(node)  «docstring: none»
@@ -292,6 +355,8 @@ structure from parsers/js_ast_helper.mjs:
     function methodSignature(node, name)  «docstring: none»
     function classSignature(node, name)  «docstring: none»
     function add(entry)  «docstring: none»
+    function addCall(entry)  «docstring: none»
+    function walkCalls(node, fnName, depth)  «docstring: none»
     function processClass(node, comments)  «docstring: none»
     function processVariableDeclaration(node, comments)  «docstring: none»
     function processStatement(node, inheritedComments = [])  «docstring: none»
@@ -302,7 +367,9 @@ structure from parsers/js_parser.py:
     _SCRIPT_DIR = ...  «docstring: none»
     _HELPER_PATH = ...  «docstring: none»
     _PROJECT_ROOT = ...  «docstring: none»
+    def _run_helper_raw(file_path: str) -> Dict[str, Any]  «Invoke the Babel AST helper and return the parsed ``{defs, calls}`` dict.»
     def parse(file_path: str) -> List[Dict[str, Any]]  «Parse a JavaScript or TypeScript file into definition entries.»
+    def parse_report(file_path: str) -> Dict[str, Any]  «Parse a JavaScript or TypeScript file and return defs plus call-site data.»
 
 structure from parsers/json_parser.py:
     [file-summary] Extracts top-level keys and structure summary from JSON files. Returns list of dicts: name, type, parent, signature, docstring, line type = 'json-key' | 'json-array'
@@ -337,11 +404,20 @@ structure from parsers/php_parser.py:
 
 structure from parsers/python_parser.py:
     [file-summary] Extracts classes, methods, functions, and constants from Python files using the built-in ast module with full signature support (type annotations, return types). Adapted from the project's example str
+    class _CallVisitor(NodeVisitor)  «Collect call sites from within function and method bodies.»:
+        def __init__(self) -> None  «Initialize with an empty call list and function name stack.»
+        def visit_FunctionDef(self, node: ast.FunctionDef) -> None  «Push function name, recurse, then pop.»
+        def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None  «Push async function name, recurse, then pop.»
+        def visit_Call(self, node: ast.Call) -> None  «Record a call site when inside a named function context.»
+
     def _fmt_arg(node: ast.arg) -> str  «Render a Python function argument with its annotation when available.»
     def _signature(node: _FuncNode) -> str  «Build a readable Python function signature from an AST node.»
     def _comment_summary(lines: List[str], start_line: int) -> str  «Extract a compact summary from comment lines above a symbol.»
     def _docstring(node: _BodyNode) -> str  «Extract the first paragraph of a Python docstring.»
+    def _callee_name_from_expr(node: ast.expr) -> str  «Return a readable dotted name from a call expression target.»
+    def _parse_impl(content: str, file_path: str) -> Dict[str, Any]  «Parse Python source and return both definition entries and call sites.»
     def parse(file_path: str) -> List[Dict[str, Any]]  «Parse a Python file and return structured definition entries.»
+    def parse_report(file_path: str) -> Dict[str, Any]  «Parse a Python file and return definition entries plus call-site data.»
 
 structure from parsers/sql_parser.py:
     [file-summary] Extracts CREATE TABLE, CREATE VIEW, CREATE PROCEDURE, CREATE FUNCTION, and CREATE INDEX statements from SQL files, along with preceding single-line (--) comments that serve as documentation. Returns l
@@ -378,13 +454,15 @@ structure from tests/test_app.py:
     _EXTRACTOR_ROOT = ...  «Paths to the two real projects used for integration validation. Derived from this test file's own location so they work »
     _REPO_ROOT = ...  «Paths to the two real projects used for integration validation. Derived from this test file's own location so they work »
     _HAS_MAIN_REPO = ...  «Paths to the two real projects used for integration validation. Derived from this test file's own location so they work »
-    class AppIntegrationTests  «Integration tests for parser dispatch and local formatting helpers.»:
+    class AppIntegrationTests(TestCase)  «Integration tests for parser dispatch and local formatting helpers.»:
         def test_parse_file_imports_python_parser_from_parsers_subfolder(self)  «Verify Python files are dispatched to the bundled Python parser.»
         def test_parse_file_imports_css_parser_and_extracts_selectors(self)  «Verify CSS files are dispatched to the CSS parser and yield structure entries.»
         def test_build_flat_listing_includes_directories_and_files(self)  «Verify the flat listing includes both discovered directories and files.»
         def test_build_folder_structure_lines_use_absolute_paths(self)  «Verify the rendered folder-structure lines use absolute paths.»
         def test_parse_file_report_adds_file_summary_relations_and_flow(self)  «Verify parse_file_report fills summary, relations, and flow metadata.»
         def test_parse_file_report_surfaces_json_diagnostics_and_parser_trust(self)  «Verify malformed structured files surface diagnostics and parser metadata.»
+        def test_parse_file_report_does_not_mark_code_examples_partial(self)  «Verify code files under examples/templates are not flagged partial by template gates.»
+        def test_parse_file_report_detects_python_route_registry_endpoints(self)  «Verify decorator-based Python routes are surfaced as provider endpoints.»
         def test_docstring_checker_load_standards_merges_folder_scoped_overrides(self)  «Verify folder-scoped standards override the baseline in nearest-first order.»
         def test_parse_file_report_strips_python_docstring_banner_lines(self)  «Verify Python module summaries drop filename banner lines from docstrings.»
         def test_format_file_section_renders_file_summary(self)  «Verify file sections render an inferred file-summary line when present.»
@@ -394,8 +472,10 @@ structure from tests/test_app.py:
         def test_register_parser_supports_custom_toml_plugin(self)  «Verify third-party parsers can register without editing core dicts directly.»
         def test_fail_on_guarded_cli_returns_non_zero(self)  «Verify --fail-on-guarded exits non-zero for low-confidence parser outputs.»
         def test_output_html_writes_self_contained_report(self)  «Verify --output-html emits a self-contained HTML report with anchors and trust badges.»
+        def test_api_server_health_endpoint(self)  «Verify the stdlib API server responds on its health endpoint.»
+        def test_api_server_scan_endpoint_returns_structure(self)  «Verify the stdlib API scan endpoint returns a structure payload.»
 
-    class RealProjectIntegrationTests  «End-to-end integration tests against the real workspace projects.»:
+    class RealProjectIntegrationTests(TestCase)  «End-to-end integration tests against the real workspace projects.»:
         def setUp(self)  «Skip sibling-repository integration tests when only the extractor workspace is available.»
         def test_main_repo_walk_indexes_substantial_file_count(self)  «walk_project on the repo root should return many files.»
         def test_main_repo_flat_listing_contains_known_files(self)  «The flat listing for the repo root includes key project files.»
@@ -421,22 +501,24 @@ structure from tests/test_contracts.py:
     [file-summary] Contract tests using Pydantic v2 models. Each model precisely defines what ``parse_file_report()`` must always return. A schema mismatch raises a ``ValidationError`` immediately, catching silent struc
     _VALID_STAGES = ...  «Valid stage names that _infer_flow may produce»
     _VALID_RELATION_KINDS = ...  «Valid relation kinds that _extract_relations may produce»
-    class DefEntry  «Schema contract for one parsed definition entry.»:
+    class DefEntry(BaseModel)  «Schema contract for one parsed definition entry.»:
         def line_non_negative(cls, v: int) -> int  «Validate that parsed line numbers are never negative.»
 
-    class RelationEntry  «Schema contract for one extracted relation entry.»:
+    class RelationEntry(BaseModel)  «Schema contract for one extracted relation entry.»:
         def kind_is_known(cls, v: str) -> str  «Validate that a relation kind is part of the supported set.»
         def target_non_empty(cls, v: str) -> str  «Validate that a relation target string is not blank.»
 
-    class FlowItem  «Schema contract for one inferred flow-stage entry.»:
+    class FlowItem(BaseModel)  «Schema contract for one inferred flow-stage entry.»:
         def stage_is_valid(cls, v: str) -> str  «Validate that a flow stage name is one of the supported values.»
         def signals_non_empty(cls, v: List[str]) -> List[str]  «Validate that a flow item contains at least one signal name.»
 
-    class ApiEntry  «Schema contract for one detected API route entry.»:
+    class ApiEntry(BaseModel)  «Schema contract for one detected API route entry.»:
         def method_non_empty(cls, v: str) -> str  «Validate that an API method string is present.»
         def path_is_http_path(cls, v: str) -> str  «Validate that an API path looks like an HTTP route.»
 
-    class FileReport  «Schema contract for the full parse_file_report output payload.»:
+    class CallEntry(BaseModel)  «Schema contract for one call-site entry emitted by a parser.»:
+
+    class FileReport(BaseModel)  «Schema contract for the full parse_file_report output payload.»:
 
     class TestReportSchema  «parse_file_report() output must always conform to FileReport.»:
         def test_js_file_with_jsdoc_and_import(self, make_js_file)  «Verify a small JSDoc module validates and preserves import metadata.»
@@ -470,7 +552,7 @@ structure from tests/test_contracts.py:
         def test_identify_core_surface_excludes_tests(self, extractor_root)  «Verify core-surface candidates exclude files from test directories.»
         def test_identify_core_surface_excludes_minified(self)  «Verify minified vendor files are excluded from core-surface candidates.»
         def test_format_api_surface_returns_list_of_strings(self, extractor_root)  «Verify format_api_surface returns Markdown-ready string lines.»
-        def test_format_api_surface_tags_no_apis_when_none_found(self, extractor_root)  «Verify the extractor project emits the no-API tags in surface output.»
+        def test_format_api_surface_no_longer_reports_missing_http_surface(self, extractor_root)  «Verify the extractor project no longer reports a missing HTTP surface.»
         def test_format_api_surface_includes_candidates(self, extractor_root)  «Verify the formatted API surface includes candidate entries.»
         def test_format_api_surface_includes_suggestions(self, extractor_root)  «Verify the formatted API surface includes automation suggestions.»
         def test_main_repo_cli_entries_detected(self, repo_root)  «Verify CLI entry points are detected in the main repository.»
@@ -497,11 +579,43 @@ structure from tests/test_contracts.py:
         def test_main_repo_exposure_has_json_format(self, repo_root)  «Verify the main repository exposure report includes JSON output support.»
         def test_main_repo_exposure_has_http_endpoints(self, repo_root)  «Verify the main repository exposure report includes HTTP API entries.»
 
+    class TestSemanticGraph  «Canonical semantic graph must produce valid typed nodes and edges.»:
+        def _build_graph(self, extractor_root)  «Build a semantic graph for the extractor project fixture.»
+        def test_graph_has_file_nodes(self, extractor_root)  «Verify the semantic graph contains at least one file node.»
+        def test_all_nodes_have_required_fields(self, extractor_root)  «Verify every node in the graph has id, kind, name, and file.»
+        def test_all_edges_reference_existing_nodes(self, extractor_root)  «Verify every edge source and target resolve to known nodes.»
+        def test_node_ids_are_unique(self, extractor_root)  «Verify all node IDs in the graph are unique.»
+        def test_defines_edges_exist(self, extractor_root)  «Verify at least one DEFINES edge is created for Python functions.»
+        def test_python_functions_have_high_confidence(self, extractor_root)  «Verify Python function nodes carry high confidence scores.»
+
+    class TestCallGraph  «Call-site extraction must produce valid call entries.»:
+        def test_python_parser_emits_calls(self, make_py_file)  «Verify parse_report emits call entries for calls inside functions.»
+        def test_calls_contain_enclosing_function(self, make_py_file)  «Verify each call entry records the name of the enclosing function.»
+        def test_calls_have_line_numbers(self, make_py_file)  «Verify each call-site entry includes a non-negative line number.»
+        def test_parse_report_calls_forwarded_via_parse_file_report(self, make_py_file)  «Verify app.parse_file_report forwards call-site data for Python files.»
+
+    class TestCanonicalEndpoints  «CanonicalEndpoint records must be well-formed.»:
+        def test_endpoints_have_method_and_path(self)  «Verify CanonicalEndpoint records always carry non-empty method and path.»
+        def test_path_params_extracted(self)  «Verify path parameters like :id and {name} are extracted correctly.»
+
+    class TestOpenAPIExport  «build_openapi_31 must produce a valid OpenAPI 3.1 structure.»:
+        def _make_route_graph(self)  «Build a minimal SemanticGraph with one route node for export tests.»
+        def test_openapi_has_required_fields(self)  «Verify the OpenAPI export contains openapi, info, and paths keys.»
+        def test_paths_include_detected_routes(self)  «Verify detected route paths appear under the OpenAPI paths object.»
+        def test_operations_have_operation_id(self)  «Verify each path operation contains an operationId field.»
+        def test_export_graph_json_structure(self, extractor_root)  «Verify export_graph_json returns the expected top-level keys.»
+
+    class TestGraphExportIntegration  «Full integration: graph JSON and OpenAPI exports must be internally consistent.»:
+        def _build_reports_and_graph(self, extractor_root)  «Scan the extractor project and build both reports and a semantic graph.»
+        def test_graph_json_edges_reference_valid_nodes(self, extractor_root)  «Verify every edge in the exported graph JSON has valid source and target node IDs.»
+        def test_build_openapi_produces_valid_structure(self, extractor_root)  «Verify build_openapi_31 produces a valid OpenAPI 3.1 document structure.»
+        def test_cli_flags_produce_output_files(self, extractor_root, tmp_path)  «Verify --graph-json and --openapi write valid JSON files to disk.»
+
     def _validate_report(abs_path: str) -> FileReport  «Parse a file and validate the result against the FileReport schema.»
 
 structure from tests/test_parsers.py:
     [file-summary] No top-level file docstring detected
-    class ParserSmokeTests  «Smoke tests covering the individual parser modules on small fixtures.»:
+    class ParserSmokeTests(TestCase)  «Smoke tests covering the individual parser modules on small fixtures.»:
         def _write_temp_file(self, suffix: str, content: str) -> str  «Write a temporary file for a parser smoke test and return its path.»
         def test_python_parser_parses_class_function_and_constant(self)  «Verify the Python parser extracts functions and constants from a simple module.»
         def test_html_parser_parses_title_meta_and_headings(self)  «Verify the HTML parser extracts title, meta, and heading entries.»
@@ -573,7 +687,7 @@ per parser:
 
 current posture:
     [diagnostics] 0 parser errors and 0 parser warnings were surfaced explicitly in this scan.
-    [completeness] 2 files are currently marked partial by JSON, YAML, or template completeness gates.
+    [completeness] 0 files are currently marked partial by JSON, YAML, or template completeness gates.
 
 market-facing gaps:
     [gap] PHP, SQL, and CSS extraction still depend on heuristic parsers, so low-confidence outputs remain concentrated outside the JS/TS path.
@@ -596,7 +710,22 @@ overall assessment:
 relations from __init__.py:
     [import-from] __future__
     [import-from] app
+    [import-from] api_server
     [import-from] analysis.feature_exposure
+    [import-from] analysis.semantic_graph
+
+relations from api_server.py:
+    [import-from] __future__
+    [import] argparse
+    [import] json
+    [import] os
+    [import-from] http
+    [import-from] http.server
+    [import-from] typing
+    [import-from] urllib.parse
+    [import] app
+    [import-from] analysis.feature_exposure
+    [import-from] analysis.semantic_graph
 
 relations from analysis/api_surface.py:
     [import] os
@@ -612,6 +741,15 @@ relations from analysis/feature_exposure.py:
     [import-from] pathlib
     [import-from] typing
     [import-from] analysis.utils
+
+relations from analysis/semantic_graph.py:
+    [import-from] __future__
+    [import] os
+    [import] re
+    [import-from] dataclasses
+    [import-from] enum
+    [import-from] typing
+    [import-from] analysis.feature_exposure
 
 relations from analysis/utils.py:
     [import-from] __future__
@@ -719,12 +857,16 @@ relations from tests/conftest.py:
     [import] app
 
 relations from tests/test_app.py:
+    [import] json
     [import] os
     [import] subprocess
     [import] sys
     [import] tempfile
     [import] unittest
+    [import] urllib.request
+    [import-from] threading
     [import] app
+    [import] api_server
     [import] extract_project_spec
     [import] docstring.docstring_checker
     [import] importlib
@@ -740,6 +882,11 @@ relations from tests/test_contracts.py:
     [import] re
     [import] analysis.api_surface
     [import] analysis.feature_exposure
+    [import-from] analysis.semantic_graph
+    [import-from] parsers.python_parser
+    [import] json
+    [import] subprocess
+    [import] sys
 
 relations from tests/test_parsers.py:
     [import] importlib
@@ -767,6 +914,12 @@ relations from tests/test_snapshots.py:
 
 ## Flow structure
 
+flow from api_server.py:
+    input -> transform -> output
+    [input] _read_json_body, build_service_openapi, scan_project_handler, openapi_handler
+    [transform] resolve, _normalize_root, _normalize_file_path, _collect_file_reports
+    [output] _send_common_headers, _send_json, serve_api
+
 flow from analysis/api_surface.py:
     transform
     [transform] format_api_surface
@@ -774,6 +927,12 @@ flow from analysis/api_surface.py:
 flow from analysis/feature_exposure.py:
     transform
     [transform] detect_data_formats, build_exposure, format_exposure_section, format_bridge_section
+
+flow from analysis/semantic_graph.py:
+    input -> transform -> output
+    [input] build_openapi_31
+    [transform] resolve, _extract_path_params, build_semantic_graph, build_canonical_endpoints
+    [output] export_graph_json
 
 flow from analysis/utils.py:
     input
@@ -821,7 +980,7 @@ flow from parsers/js_ast_helper.mjs:
 
 flow from parsers/js_parser.py:
     transform
-    [transform] parse
+    [transform] parse, parse_report
 
 flow from parsers/json_parser.py:
     transform
@@ -836,8 +995,9 @@ flow from parsers/php_parser.py:
     [transform] _phpdoc_summary, _build_class_ranges, parse
 
 flow from parsers/python_parser.py:
-    transform
-    [transform] _comment_summary, parse
+    transform -> state
+    [transform] _comment_summary, _parse_impl, parse, parse_report
+    [state] visit_AsyncFunctionDef
 
 flow from parsers/sql_parser.py:
     transform
@@ -853,17 +1013,17 @@ flow from tests/conftest.py:
 
 flow from tests/test_app.py:
     input -> transform -> state -> output
-    [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
+    [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_api_server_scan_endpoint_returns_structure, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
     [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_absolute_paths
     [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
-    [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_main_repo_server_js_relations_detect_requires, test_main_repo_server_js_flow_has_input_and_state_stages
+    [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_api_server_health_endpoint, test_api_server_scan_endpoint_returns_structure
 
 flow from tests/test_contracts.py:
     input -> transform -> state -> output
-    [input] test_detect_data_formats_from_synthetic_csv_read
+    [input] test_detect_data_formats_from_synthetic_csv_read, TestOpenAPIExport, test_openapi_has_required_fields, test_build_openapi_produces_valid_structure
     [transform] _validate_report, _build_file_reports, _build_structure, TestApiParser
     [state] test_detect_data_formats_from_synthetic_json_write
-    [output] test_real_server_js_conforms_to_schema
+    [output] test_real_server_js_conforms_to_schema, test_python_parser_emits_calls, TestOpenAPIExport, test_export_graph_json_structure
 
 flow from tests/test_parsers.py:
     transform -> state
@@ -884,26 +1044,26 @@ flow from tests/test_snapshots.py:
 ## API endpoints
 
 cli entry points:
+    [cli] api_server.py — argparse CLI
     [cli] benchmarks/run.py — argparse CLI
     [cli] docstring/docstring_checker.py — argparse CLI
     [cli] parsers/js_ast_helper.mjs — process.argv CLI
 
-api surface:
-    [no-http-routes] no HTTP route handlers detected
-    [no-mcp-tools] no MCP tool definitions detected
-
 core surface candidates for API/MCP exposure:
     [candidate] analysis/feature_exposure.py: detect_data_formats, detect_schemas, detect_connectors, detect_http_apis, build_exposure (+3 more)
+    [candidate] analysis/semantic_graph.py: NodeKind, EdgeKind, Confidence, SemanticNode, to_dict (+3 more)
     [candidate] docstring/docstring_checker.py: load_standards, get_full_docstring, check_def, check_file_report, format_quality_label (+3 more)
     [candidate] parsers/js_ast_helper.mjs: clean, slice, lineFor, nameFor, paramsText (+3 more)
+    [candidate] parsers/python_parser.py: visit_FunctionDef, visit_AsyncFunctionDef, visit_Call, parse, parse_report (+3 more)
     [candidate] benchmarks/run.py: main, _load_json, _run, _ensure_repo, _build_file_reports (+3 more)
-    [candidate] docstring/templates/javascript_template.js: parseFile, buildReport, ExampleService, constructor, execute (+2 more)
-    [candidate] docstring/templates/python_template.py: ExampleClass, process, parse_file, build_report, _internal_reset (+1 more)
 
 automation suggestions:
     [suggest-mcp] wrap core functions with MCP SDK tool decorators for agent integration
-    [suggest-http] expose core functions via HTTP server; start with analysis/feature_exposure.py
-    [suggest-contract] add an OpenAPI/JSON schema to document the API surface
+
+api from api_server.py:
+    [route] GET /api/health
+    [route] POST /api/parse-file
+    [route] POST /api/scan
 
 ---
-*43 files indexed · generated by extract_project_spec.py*
+*47 files indexed · generated by extract_project_spec.py*

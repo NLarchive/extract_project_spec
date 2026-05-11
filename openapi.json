@@ -1,0 +1,224 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "extract_project_spec service API",
+    "version": "0.1.0",
+    "description": "HTTP wrapper around the local extractor for health checks, single-file parsing, and project scans."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Return service health and version information.",
+        "responses": {
+          "200": {
+            "description": "Healthy service response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parse-file": {
+      "post": {
+        "operationId": "parseFile",
+        "summary": "Parse a single file and return the normalized extractor report.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseFileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized file report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParseFileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scan": {
+      "post": {
+        "operationId": "scanProject",
+        "summary": "Scan a project root and return machine-friendly outputs.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanProjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Project scan result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanProjectResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "getServiceOpenapi",
+        "summary": "Return the service OpenAPI contract.",
+        "responses": {
+          "200": {
+            "description": "OpenAPI document for the service.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ParseFileRequest": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "ParseFileResponse": {
+        "type": "object",
+        "required": [
+          "path",
+          "report"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "report": {
+            "type": "object"
+          }
+        }
+      },
+      "ScanProjectRequest": {
+        "type": "object",
+        "required": [
+          "root"
+        ],
+        "properties": {
+          "root": {
+            "type": "string"
+          },
+          "include_file_reports": {
+            "type": "boolean",
+            "default": false
+          },
+          "include_structure": {
+            "type": "boolean",
+            "default": true
+          },
+          "include_exposure": {
+            "type": "boolean",
+            "default": true
+          },
+          "include_graph": {
+            "type": "boolean",
+            "default": false
+          },
+          "include_openapi": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "ScanProjectResponse": {
+        "type": "object",
+        "required": [
+          "project",
+          "root",
+          "files_indexed"
+        ],
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          },
+          "files_indexed": {
+            "type": "integer"
+          },
+          "file_reports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "structure": {
+            "type": "object"
+          },
+          "feature_exposure": {
+            "type": "object"
+          },
+          "graph": {
+            "type": "object"
+          },
+          "openapi": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

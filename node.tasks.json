@@ -145,7 +145,7 @@
         "name": "Canonical Semantic Model Approved",
         "due_date": "2026-05-14",
         "description": "Node, edge, endpoint, and schema model definitions are agreed and ready for implementation.",
-        "status": "In Progress",
+        "status": "Achieved",
         "linked_task_names": [
           "Define canonical semantic model for nodes, edges, endpoints, and schemas"
         ]
@@ -154,7 +154,7 @@
         "name": "Graph Resolution Engine v1",
         "due_date": "2026-05-30",
         "description": "Internal symbol resolution and typed relation edges are exported from a canonical model.",
-        "status": "Not Started",
+        "status": "Achieved",
         "linked_task_names": [
           "Build symbol table and canonical node IDs",
           "Resolve imports and definitions into typed relation edges",
@@ -165,13 +165,24 @@
         "name": "Endpoint Contracts and Export v1",
         "due_date": "2026-06-21",
         "description": "Route discovery, handler binding, schema linkage, graph JSON, and OpenAPI 3.1 export are validated and documented.",
-        "status": "Not Started",
+        "status": "Achieved",
         "linked_task_names": [
           "Promote HTTP detection to canonical endpoint extraction",
           "Link schemas and validators to endpoint contracts",
           "Export graph JSON and OpenAPI 3.1 from the canonical model",
           "Expand semantic graph and contract test coverage",
           "Refresh documentation and future release guidance"
+        ]
+      },
+      {
+        "name": "Service API and Container Runtime",
+        "due_date": "2026-05-11",
+        "description": "Ship a local HTTP API, checked-in service contract, Docker runtime, and cleaner completeness reporting for self-scans.",
+        "status": "Achieved",
+        "linked_task_names": [
+          "Ship stdlib HTTP API and checked-in service contract",
+          "Refine completeness gates for self-scan example files",
+          "Add Docker runtime assets for local and CI execution"
         ]
       }
     ],
@@ -202,7 +213,14 @@
         "start_date": "2026-06-01",
         "end_date": "2026-06-21",
         "goal": "Bind routes to handlers and schemas, then export graph JSON and OpenAPI 3.1 with confidence metadata.",
-        "status": "Not Started"
+        "status": "Completed"
+      },
+      {
+        "name": "Wave 4 - Delivery Surfaces",
+        "start_date": "2026-05-11",
+        "end_date": "2026-05-11",
+        "goal": "Ship a local HTTP API, checked-in service contract, completeness cleanup for self-scans, and container runtime assets.",
+        "status": "Completed"
       }
     ],
     "risks": [
@@ -274,6 +292,15 @@
         "impact": "Restores task tracking integrity so future planning, review, and automation reflect the real project state.",
         "status": "Approved",
         "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-004",
+        "date": "2026-05-11",
+        "requested_by": "Repository Maintainer",
+        "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics.",
+        "impact": "Converts the project from CLI-only delivery into a container-ready local service with more accurate self-reporting.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
       }
     ],
     "closure": {
@@ -314,6 +341,11 @@
       "name": "Documentation",
       "description": "Specs, README guidance, and release-facing documentation.",
       "parent_category_name": null
+    },
+    {
+      "name": "Operations",
+      "description": "Container runtime, service hosting, and delivery-surface hardening.",
+      "parent_category_name": null
     }
   ],
   "workers": [
@@ -343,6 +375,19 @@
       ],
       "hourly_rate": 0,
       "weekly_capacity_hours": 20,
+      "timezone": "UTC"
+    },
+    {
+      "name": "Platform Operator",
+      "email": "ops@example.invalid",
+      "role": "DevOps",
+      "skills": [
+        "Docker",
+        "HTTP services",
+        "Runtime packaging"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 10,
       "timezone": "UTC"
     }
   ],
@@ -1253,11 +1298,11 @@
       "due_date": "2026-06-21",
       "priority": "Medium",
       "complexity": "Medium",
-      "status": "Not Started",
+      "status": "Done",
       "blocker_reason": null,
-      "progress_percentage": 0,
+      "progress_percentage": 100,
       "estimated_hours": 8,
-      "actual_hours": 0,
+      "actual_hours": 8,
       "is_critical_path": false,
       "tags": [
         "docs",
@@ -1296,24 +1341,239 @@
       "subtasks": [
         {
           "name": "Document semantic graph export workflow",
-          "status": "Not Started",
+          "status": "Done",
           "assigned_to": "Repository Maintainer",
           "estimated_hours": 3,
           "due_date": "2026-06-18"
         },
         {
           "name": "Document OpenAPI export confidence semantics",
-          "status": "Not Started",
+          "status": "Done",
           "assigned_to": "Repository Maintainer",
           "estimated_hours": 2,
           "due_date": "2026-06-19"
         },
         {
           "name": "Regenerate project specs and handoff notes",
-          "status": "Not Started",
+          "status": "Done",
           "assigned_to": "Repository Maintainer",
           "estimated_hours": 3,
           "due_date": "2026-06-21"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Ship stdlib HTTP API and checked-in service contract",
+      "description": "Expose extractor health, single-file parsing, and project scanning through a built-in HTTP API and check in an OpenAPI document for external tooling.",
+      "acceptance_criteria": [
+        "A local HTTP server exposes health, parse-file, and scan routes",
+        "The self-scan reports concrete provider endpoints instead of suggesting an HTTP surface",
+        "A checked-in OpenAPI document describes the service contract"
+      ],
+      "category_name": "API Contracts",
+      "sprint_name": "Wave 4 - Delivery Surfaces",
+      "start_date": "2026-05-11",
+      "end_date": "2026-05-11",
+      "due_date": "2026-05-11",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 6,
+      "actual_hours": 6,
+      "is_critical_path": false,
+      "tags": [
+        "http-api",
+        "openapi",
+        "delivery"
+      ],
+      "related_paths": [
+        "api_server.py",
+        "openapi.json",
+        "README.md",
+        "tests/test_app.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Promote HTTP detection to canonical endpoint extraction",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Add stdlib route registry and JSON handlers",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-11"
+        },
+        {
+          "name": "Check in OpenAPI contract for the HTTP service",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 1,
+          "due_date": "2026-05-11"
+        },
+        {
+          "name": "Add API integration tests and README usage",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-05-11"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Refine completeness gates for self-scan example files",
+      "description": "Prevent code examples and template-like source files from being mislabeled partial when the completeness heuristic is intended only for structured data artifacts.",
+      "acceptance_criteria": [
+        "Code files inside examples or templates are not flagged partial by template completeness gates",
+        "Structured data templates continue to report partial when they expose no anchors",
+        "The self-scan completeness posture reflects real gaps instead of example noise"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 4 - Delivery Surfaces",
+      "start_date": "2026-05-11",
+      "end_date": "2026-05-11",
+      "due_date": "2026-05-11",
+      "priority": "Medium",
+      "complexity": "Low",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 2,
+      "actual_hours": 2,
+      "is_critical_path": false,
+      "tags": [
+        "completeness",
+        "self-scan",
+        "quality"
+      ],
+      "related_paths": [
+        "app.py",
+        "tests/test_app.py",
+        "PROJECT_SPEC.md"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Narrow template completeness gates to non-code template artifacts",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 1,
+          "due_date": "2026-05-11"
+        },
+        {
+          "name": "Add regression test for example Python modules",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 1,
+          "due_date": "2026-05-11"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Add Docker runtime assets for local and CI execution",
+      "description": "Package the extractor and its Node-backed JS parser dependency chain into a container image suitable for local service runs and CI automation.",
+      "acceptance_criteria": [
+        "A Dockerfile boots the HTTP API as the default container command",
+        "The container installs Python and Node runtime dependencies required by the extractor",
+        "A dockerignore file keeps generated artifacts and caches out of the build context"
+      ],
+      "category_name": "Operations",
+      "sprint_name": "Wave 4 - Delivery Surfaces",
+      "start_date": "2026-05-11",
+      "end_date": "2026-05-11",
+      "due_date": "2026-05-11",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 3,
+      "actual_hours": 3,
+      "is_critical_path": false,
+      "tags": [
+        "docker",
+        "runtime",
+        "ci"
+      ],
+      "related_paths": [
+        "Dockerfile",
+        ".dockerignore",
+        "requirements.txt",
+        "README.md"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        },
+        {
+          "name": "Platform Operator",
+          "email": "ops@example.invalid",
+          "role": "DevOps"
+        }
+      ],
+      "reviewer": {
+        "name": "Platform Operator",
+        "email": "ops@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Ship stdlib HTTP API and checked-in service contract",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Build container image with Python and Node runtimes",
+          "status": "Done",
+          "assigned_to": "Platform Operator",
+          "estimated_hours": 2,
+          "due_date": "2026-05-11"
+        },
+        {
+          "name": "Add container health check and usage guidance",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 1,
+          "due_date": "2026-05-11"
         }
       ],
       "attachments": [],
@@ -1376,6 +1636,13 @@
       "id": "CHG-004",
       "date": "2026-05-10",
       "description": "Completed Wave 1-3: canonical semantic model, symbol table, call graph extraction (Python + JS/TS), endpoint records, schema linkage, graph JSON / OpenAPI 3.1 export, and 19 new contract tests.",
+      "status": "Approved",
+      "impact": "High"
+    },
+    {
+      "id": "CHG-005",
+      "date": "2026-05-11",
+      "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics so the project reports its own delivery surface accurately.",
       "status": "Approved",
       "impact": "High"
     }

@@ -258,6 +258,18 @@
       'type': 'function',
     }),
     dict({
+      'name': '_string_values_from_ast',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_python_decorated_routes',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_is_test_rel_path',
+      'type': 'function',
+    }),
+    dict({
       'name': '_extract_apis',
       'type': 'function',
     }),
@@ -371,29 +383,27 @@
   list([
     'analysis',
     'benchmarks',
-    'design',
-    'design/task-templates',
     'docstring',
     'docstring/templates',
     'examples',
     'parsers',
     'tests',
     'tests/__snapshots__',
+    '.dockerignore',
     '.gitignore',
     '__init__.py',
-    '_update_tasks.py',
     'analysis/__init__.py',
     'analysis/api_surface.py',
     'analysis/feature_exposure.py',
     'analysis/semantic_graph.py',
     'analysis/utils.py',
+    'api_server.py',
     'app.py',
     'benchmarks/expectations.json',
     'benchmarks/repos.json',
     'benchmarks/results.json',
     'benchmarks/run.py',
-    'design/task-templates/node.tasks-category-root-view.json',
-    'design/task-templates/node.tasks-plugin-host-architecture.json',
+    'Dockerfile',
     'docstring/docstring_checker.py',
     'docstring/standards.yaml',
     'docstring/templates/javascript_template.js',
@@ -403,6 +413,7 @@
     'examples/toml_parser.py',
     'LICENSE',
     'node.tasks.json',
+    'openapi.json',
     'package.json',
     'parsers/css_parser.py',
     'parsers/csv_parser.py',
@@ -418,6 +429,7 @@
     'PROJECT_SPEC.md',
     'pytest.ini',
     'README.md',
+    'requirements.txt',
     'TEST_SPEC.md',
     'tests/__snapshots__/test_snapshots.ambr',
     'tests/conftest.py',
@@ -431,6 +443,12 @@
 # name: TestExtractorSnapshots.test_flow_section_snapshot
   '''
   ## Flow structure
+  
+  flow from api_server.py:
+      input -> transform -> output
+      [input] _read_json_body, build_service_openapi, scan_project_handler, openapi_handler
+      [transform] resolve, _normalize_root, _normalize_file_path, _collect_file_reports
+      [output] _send_common_headers, _send_json, serve_api
   
   flow from app.py:
       input -> transform -> output
@@ -531,10 +549,10 @@
   
   flow from tests/test_app.py:
       input -> transform -> state -> output
-      [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
+      [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_api_server_scan_endpoint_returns_structure, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
       [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_absolute_paths
       [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
-      [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_main_repo_server_js_relations_detect_requires, test_main_repo_server_js_flow_has_input_and_state_stages
+      [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_api_server_health_endpoint, test_api_server_scan_endpoint_returns_structure
   
   flow from tests/test_contracts.py:
       input -> transform -> state -> output
@@ -566,6 +584,20 @@
   relations from __init__.py:
       [import-from] __future__
       [import-from] app
+      [import-from] api_server
+      [import-from] analysis.feature_exposure
+      [import-from] analysis.semantic_graph
+  
+  relations from api_server.py:
+      [import-from] __future__
+      [import] argparse
+      [import] json
+      [import] os
+      [import-from] http
+      [import-from] http.server
+      [import-from] typing
+      [import-from] urllib.parse
+      [import] app
       [import-from] analysis.feature_exposure
       [import-from] analysis.semantic_graph
   
@@ -722,12 +754,16 @@
       [import] app
   
   relations from tests/test_app.py:
+      [import] json
       [import] os
       [import] subprocess
       [import] sys
       [import] tempfile
       [import] unittest
+      [import] urllib.request
+      [import-from] threading
       [import] app
+      [import] api_server
       [import] extract_project_spec
       [import] docstring.docstring_checker
       [import] importlib

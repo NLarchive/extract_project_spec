@@ -1,10 +1,14 @@
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.request
+from threading import Thread
 
 import app
+import api_server
 import extract_project_spec as eps
 
 # Paths to the two real projects used for integration validation.
@@ -132,6 +136,45 @@ export function renderTasks(tasks) {
             self.assertEqual(report["completeness"]["status"], "failed")
             self.assertTrue(any(item["code"] == "invalid-json" for item in report["diagnostics"]))
             self.assertTrue(any(item["type"] == "note" for item in report["defs"]))
+
+    def test_parse_file_report_does_not_mark_code_examples_partial(self):
+        """Verify code files under examples/templates are not flagged partial by template gates."""
+        with tempfile.TemporaryDirectory() as tempdir:
+            examples_dir = os.path.join(tempdir, "examples")
+            os.makedirs(examples_dir, exist_ok=True)
+            path = os.path.join(examples_dir, "demo.py")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(
+                    '"""Example module."""\n\n'
+                    'def parse_demo(value: str) -> str:\n'
+                    '    """Return the provided demo value."""\n'
+                    '    return value\n'
+                )
+
+            report = app.parse_file_report(path)
+
+            self.assertEqual(report["completeness"]["status"], "not-applicable")
+
+    def test_parse_file_report_detects_python_route_registry_endpoints(self):
+        """Verify decorator-based Python routes are surfaced as provider endpoints."""
+        with tempfile.TemporaryDirectory() as tempdir:
+            path = os.path.join(tempdir, "api_server.py")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(
+                    'class Registry:\n'
+                    '    def route(self, path, methods=None):\n'
+                    '        def deco(fn):\n'
+                    '            return fn\n'
+                    '        return deco\n\n'
+                    'api = Registry()\n\n'
+                    '@api.route("/api/parse-file", methods=["POST"])\n'
+                    'def parse_file():\n'
+                    '    return {"status": "ok"}\n'
+                )
+
+            report = app.parse_file_report(path)
+
+            self.assertIn({"method": "POST", "path": "/api/parse-file", "kind": "route"}, report["apis"])
 
     def test_docstring_checker_load_standards_merges_folder_scoped_overrides(self):
         """Verify folder-scoped standards override the baseline in nearest-first order."""
@@ -274,6 +317,8 @@ export function renderTasks(tasks) {
         self.assertEqual(eps.VERSION, "0.1.0")
         self.assertIs(eps.parse_file_report, app.parse_file_report)
         self.assertIs(eps.build_structure_json, app.build_structure_json)
+        self.assertIs(eps.serve_api, api_server.serve_api)
+        self.assertIs(eps.build_service_openapi, api_server.build_service_openapi)
 
     def test_register_parser_supports_custom_toml_plugin(self):
         """Verify third-party parsers can register without editing core dicts directly."""
@@ -381,6 +426,53 @@ export function renderTasks(tasks) {
             self.assertIn('id="folder-structure"', html_text)
             self.assertIn('id="file-structures"', html_text)
             self.assertIn("trust-badge", html_text)
+
+    def test_api_server_health_endpoint(self):
+        """Verify the stdlib API server responds on its health endpoint."""
+        server = api_server.ThreadingHTTPServer(("127.0.0.1", 0), api_server.ApiRequestHandler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health") as response:
+                payload = json.load(response)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["service"], "extract_project_spec")
+
+    def test_api_server_scan_endpoint_returns_structure(self):
+        """Verify the stdlib API scan endpoint returns a structure payload."""
+        server = api_server.ThreadingHTTPServer(("127.0.0.1", 0), api_server.ApiRequestHandler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            body = json.dumps(
+                {
+                    "root": _EXTRACTOR_ROOT,
+                    "include_structure": True,
+                    "include_exposure": False,
+                }
+            ).encode("utf-8")
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/scan",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request) as response:
+                payload = json.load(response)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(payload["project"], os.path.basename(_EXTRACTOR_ROOT))
+        self.assertIn("structure", payload)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

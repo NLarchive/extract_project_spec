@@ -5,6 +5,7 @@
 The repository now also ships:
 
 - A versioned Python API under `extract_project_spec`
+- A stdlib HTTP API under `api_server.py` with a checked-in `openapi.json` contract
 - A declarative parser registry via `register_parser(...)`
 - A self-contained HTML viewer via `--output-html`
 - A benchmark scaffold under `benchmarks/`
@@ -181,6 +182,44 @@ python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --output-ht
 python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --fail-on-guarded
 ```
 
+## HTTP API
+
+The repository now ships a lightweight JSON API using only Python's standard library server stack.
+
+Run it locally:
+
+```powershell
+python api_server.py --host 127.0.0.1 --port 8000
+```
+
+Available service routes:
+
+- `GET /api/health`: service health and version metadata
+- `POST /api/parse-file`: parse one file and return the normalized file report
+- `POST /api/scan`: scan a project root and return structure, feature exposure, and optional graph/OpenAPI payloads
+- `GET /openapi.json`: service contract for the HTTP API itself
+
+Example request:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/scan -ContentType application/json -Body '{"root":"D:\\tool\\extract_project_spec","include_graph":true}'
+```
+
+The checked-in `openapi.json` file documents this HTTP layer for external tooling and removes the self-scan gap where the project previously suggested adding an API contract.
+
+## Docker
+
+The repository now includes a runtime-oriented `Dockerfile` and `.dockerignore`.
+
+Build and run the container:
+
+```powershell
+docker build -t extract-project-spec .
+docker run --rm -p 8000:8000 extract-project-spec
+```
+
+The image installs Python dependencies plus the local Node/Babel dependency chain so JavaScript and TypeScript parsing still works inside the container.
+
 ## Automation And Agent Integration
 
 `extract_project_spec` is still CLI-first, but it now also exposes a versioned in-process Python API.
@@ -198,6 +237,7 @@ print(report["parser"]["trust_level"])
 For automation and AI-agent workflows, treat these as the supported integration surfaces:
 
 - **CLI generation**: `python app.py --root ... --output ...`
+- **HTTP service**: `python api_server.py --host ... --port ...`
 - **HTML viewer output**: `python app.py --root ... --output-html report.html`
 - **Machine-friendly graph JSON**: `python app.py --structure-json path/to/structure.json`
 - **In-process parsing**: `parse_file_report(abs_path)` and `build_structure_json(...)`
@@ -218,6 +258,8 @@ If this project later grows an MCP server, the natural tool surface would be:
 - `build_structure_json(root, output)`
 - `parse_file_report(path)`
 - `walk_project(root)`
+
+For service-style automation that does not want to spawn the CLI repeatedly, the built-in HTTP API is now the preferred transport.
 
 ## Plugin Registry
 

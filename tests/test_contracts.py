@@ -499,8 +499,8 @@ class TestApiParser:
         assert isinstance(lines, list)
         assert all(isinstance(ln, str) for ln in lines)
 
-    def test_format_api_surface_tags_no_apis_when_none_found(self, extractor_root):
-        """Verify the extractor project emits the no-API tags in surface output.
+    def test_format_api_surface_no_longer_reports_missing_http_surface(self, extractor_root):
+        """Verify the extractor project no longer reports a missing HTTP surface.
 
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
@@ -509,8 +509,8 @@ class TestApiParser:
         file_reports = self._build_file_reports(extractor_root)
         lines = api_parser.format_api_surface(file_reports, extractor_root)
         joined = "\n".join(lines)
-        assert "[no-http-routes]" in joined
-        assert "[no-mcp-tools]" in joined
+        assert "[no-http-routes]" not in joined
+        assert "[no-mcp-tools]" not in joined
 
     def test_format_api_surface_includes_candidates(self, extractor_root):
         """Verify the formatted API surface includes candidate entries.
@@ -535,7 +535,7 @@ class TestApiParser:
         lines = api_parser.format_api_surface(file_reports, extractor_root)
         joined = "\n".join(lines)
         assert "[suggest-mcp]" in joined
-        assert "[suggest-http]" in joined
+        assert "[suggest-http]" not in joined
 
     def test_main_repo_cli_entries_detected(self, repo_root):
         """Verify CLI entry points are detected in the main repository.

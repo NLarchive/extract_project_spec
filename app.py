@@ -818,7 +818,7 @@ def _evaluate_completeness(
             status = "partial"
             notes.append("YAML parsed successfully but no top-level keys were emitted.")
 
-    elif format_class == "template":
+    elif format_class == "template" and parser_meta.get("family") != "code":
         criteria = ["template file exposes structural anchors"]
         if any(item.get("type") != "note" for item in defs):
             status = "complete"
@@ -1169,6 +1169,87 @@ def _extract_js_guarded_routes(content: str) -> List[Dict[str, str]]:
     return entries
 
 
+def _string_values_from_ast(node: ast.AST) -> List[str]:
+    """Return string literal values from a simple AST node shape.
+
+    @param node: AST node that may represent a string or a list/tuple of strings.
+    @returns: Extracted string literal values in source order.
+    """
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        values: List[str] = []
+        for item in node.elts:
+            if isinstance(item, ast.Constant) and isinstance(item.value, str):
+                values.append(item.value)
+        return values
+    return []
+
+
+def _extract_python_decorated_routes(content: str) -> List[Dict[str, str]]:
+    """Extract Python HTTP routes from decorator calls using the AST.
+
+    Supports ``@router.get('/x')`` and ``@router.route('/x', methods=['POST'])``
+    style decorators without relying on regex-only method inference.
+
+    @param content: Python source text to inspect.
+    @returns: Route entries inferred from function decorators.
+    """
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return []
+
+    entries: List[Dict[str, str]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for decorator in node.decorator_list:
+            if not isinstance(decorator, ast.Call) or not isinstance(decorator.func, ast.Attribute):
+                continue
+            route_kind = decorator.func.attr.lower()
+            if route_kind not in {"route", "get", "post", "put", "delete", "patch"}:
+                continue
+            if not decorator.args:
+                continue
+            path_values = _string_values_from_ast(decorator.args[0])
+            if not path_values:
+                continue
+            path_ = path_values[0]
+            if not _looks_like_http_endpoint(path_):
+                continue
+
+            methods = [route_kind.upper()]
+            if route_kind == "route":
+                methods = []
+                for kw in decorator.keywords:
+                    if kw.arg == "methods":
+                        methods = [value.upper() for value in _string_values_from_ast(kw.value)]
+                        break
+                if not methods:
+                    methods = ["GET"]
+
+            for method in methods:
+                entries.append({"method": method, "path": path_, "kind": "route"})
+    return entries
+
+
+def _is_test_rel_path(rel_path: str) -> bool:
+    """Return True when a project-relative path points to a test file."""
+    rel_posix = rel_path.replace("\\", "/").lower()
+    parts = rel_posix.split("/")
+    basename = parts[-1] if parts else ""
+    return (
+        any(part in {"tests", "test", "__tests__", "spec"} for part in parts)
+        or basename.startswith("test_")
+        or basename.endswith(".test.js")
+        or basename.endswith(".spec.js")
+        or basename.endswith(".test.ts")
+        or basename.endswith(".spec.ts")
+        or basename.endswith("_test.py")
+    )
+
+
 def _extract_apis(abs_path: str, content: Optional[str] = None) -> List[Dict[str, str]]:
     """Detect provider-defined HTTP endpoints declared in a file.
 
@@ -1195,11 +1276,15 @@ def _extract_apis(abs_path: str, content: Optional[str] = None) -> List[Dict[str
         entries.extend(_extract_js_guarded_routes(content))
 
     elif ext == ".py":
-        for m in _PY_ROUTE_RE.finditer(content):
-            method = "GET" if m.group(1).lower() == "route" else m.group(1).upper()
-            path_ = m.group(2)
-            if _looks_like_http_endpoint(path_):
-                entries.append({"method": method, "path": path_, "kind": "route"})
+        ast_entries = _extract_python_decorated_routes(content)
+        if ast_entries:
+            entries.extend(ast_entries)
+        else:
+            for m in _PY_ROUTE_RE.finditer(content):
+                method = "GET" if m.group(1).lower() == "route" else m.group(1).upper()
+                path_ = m.group(2)
+                if _looks_like_http_endpoint(path_):
+                    entries.append({"method": method, "path": path_, "kind": "route"})
 
     # Deduplicate while preserving order
     seen: Set[Tuple[str, str]] = set()
@@ -2041,8 +2126,10 @@ def _format_api_section(
         apis = list(report.get("apis") or [])
         if not apis:
             continue
-        count += 1
         rel_posix = rel_path.replace("\\", "/")
+        if _is_test_rel_path(rel_posix):
+            continue
+        count += 1
         lines.append(f"api from {rel_posix}:")
         for api in apis:
             lines.append(f"    [{api['kind']}] {api['method']} {api['path']}")

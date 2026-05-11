@@ -1,34 +1,32 @@
 # Project Specification: extract_project_spec
-Generated: 2026-05-11 12:00
-<!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root D:\tool\extract_project_spec\ -->
+Generated: 2026-05-11 16:25
+<!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root . --output PROJECT_SPEC.md -->
 
 ## Folder structure
 
 D:\tool\extract_project_spec\analysis
 D:\tool\extract_project_spec\benchmarks
-D:\tool\extract_project_spec\design
-D:\tool\extract_project_spec\design\task-templates
 D:\tool\extract_project_spec\docstring
 D:\tool\extract_project_spec\docstring\templates
 D:\tool\extract_project_spec\examples
 D:\tool\extract_project_spec\parsers
 D:\tool\extract_project_spec\tests
 D:\tool\extract_project_spec\tests\__snapshots__
+D:\tool\extract_project_spec\.dockerignore
 D:\tool\extract_project_spec\.gitignore
 D:\tool\extract_project_spec\__init__.py
-D:\tool\extract_project_spec\_update_tasks.py
 D:\tool\extract_project_spec\analysis\__init__.py
 D:\tool\extract_project_spec\analysis\api_surface.py
 D:\tool\extract_project_spec\analysis\feature_exposure.py
 D:\tool\extract_project_spec\analysis\semantic_graph.py
 D:\tool\extract_project_spec\analysis\utils.py
+D:\tool\extract_project_spec\api_server.py
 D:\tool\extract_project_spec\app.py
 D:\tool\extract_project_spec\benchmarks\expectations.json
 D:\tool\extract_project_spec\benchmarks\repos.json
 D:\tool\extract_project_spec\benchmarks\results.json
 D:\tool\extract_project_spec\benchmarks\run.py
-D:\tool\extract_project_spec\design\task-templates\node.tasks-category-root-view.json
-D:\tool\extract_project_spec\design\task-templates\node.tasks-plugin-host-architecture.json
+D:\tool\extract_project_spec\Dockerfile
 D:\tool\extract_project_spec\docstring\docstring_checker.py
 D:\tool\extract_project_spec\docstring\standards.yaml
 D:\tool\extract_project_spec\docstring\templates\javascript_template.js
@@ -38,6 +36,7 @@ D:\tool\extract_project_spec\examples\custom_parser_plugin.py
 D:\tool\extract_project_spec\examples\toml_parser.py
 D:\tool\extract_project_spec\LICENSE
 D:\tool\extract_project_spec\node.tasks.json
+D:\tool\extract_project_spec\openapi.json
 D:\tool\extract_project_spec\package.json
 D:\tool\extract_project_spec\parsers\css_parser.py
 D:\tool\extract_project_spec\parsers\csv_parser.py
@@ -52,6 +51,7 @@ D:\tool\extract_project_spec\parsers\sql_parser.py
 D:\tool\extract_project_spec\parsers\yaml_parser.py
 D:\tool\extract_project_spec\pytest.ini
 D:\tool\extract_project_spec\README.md
+D:\tool\extract_project_spec\requirements.txt
 D:\tool\extract_project_spec\TEST_SPEC.md
 D:\tool\extract_project_spec\tests\__snapshots__\test_snapshots.ambr
 D:\tool\extract_project_spec\tests\conftest.py
@@ -65,7 +65,11 @@ D:\tool\extract_project_spec\tests\test_snapshots.py
 
 ## File Structures
 
+structure from .dockerignore:  (no extractable definitions)
+
 structure from .gitignore:  (no extractable definitions)
+
+structure from Dockerfile:  (no extractable definitions)
 
 structure from LICENSE:  (no extractable definitions)
 
@@ -76,6 +80,8 @@ structure from README.md:
     [trust-moderate] [heading-2] ## Official Docstring Format
     [trust-moderate] [heading-2] ## Supported File Types
     [trust-moderate] [heading-2] ## CLI Usage
+    [trust-moderate] [heading-2] ## HTTP API
+    [trust-moderate] [heading-2] ## Docker
     [trust-moderate] [heading-2] ## Automation And Agent Integration
     [trust-moderate] [heading-2] ## Plugin Registry
     [trust-moderate] [heading-2] ## Test Documentation Guidance
@@ -100,7 +106,34 @@ structure from __init__.py:
     [file-summary] Public API for extract_project_spec.
     VERSION = ...  «docstring: none»
 
-structure from _update_tasks.py:  (no extractable definitions)
+structure from api_server.py:
+    [file-summary] Lightweight HTTP API for extract_project_spec. Exposes the scanner over Python's standard-library HTTP server so the project ships a real provider API without adding a heavyweight web framework depend
+    SERVICE_VERSION = ...  «docstring: none»
+    class RouteRegistry  «Register callable handlers for HTTP method and path pairs.»:
+        def __init__(self) -> None  «Initialize an empty in-memory route table.»
+        def route(self, path: str, methods: Optional[List[str]]) -> Callable[[Callable[..., Dict[str, Any]]], Callable[..., Dict[str, Any]]]  «Register a function for one or more HTTP methods on a path.»
+        def resolve(self, method: str, path: str) -> Optional[Callable[..., Dict[str, Any]]]  «Return the registered handler for a method/path pair.»
+
+    class ApiRequestHandler(BaseHTTPRequestHandler)  «HTTP request handler that dispatches JSON routes from the registry.»:
+        def do_GET(self) -> None  «Handle GET requests using the registered route table.»
+        def do_POST(self) -> None  «Handle POST requests using the registered route table.»
+        def do_OPTIONS(self) -> None  «Handle CORS preflight for browser-based local tooling.»
+        def _dispatch(self) -> None  «docstring: none»
+        def _send_common_headers(self) -> None  «docstring: none»
+        def _send_json(self, status: HTTPStatus, payload: Dict[str, Any]) -> None  «docstring: none»
+
+    def _normalize_root(root: str) -> str  «Return a normalized absolute project root and validate it exists.»
+    def _normalize_file_path(path: str) -> str  «Return a normalized absolute file path and validate it exists.»
+    def _collect_file_reports(root: str) -> List[Tuple[str, Dict[str, Any]]]  «Scan a root directory and return parsed file reports.»
+    def _read_json_body(handler: BaseHTTPRequestHandler) -> Any  «Decode the request body as JSON when a payload is present.»
+    def _body_object(body: Any) -> Dict[str, Any]  «Return a JSON object body or an empty mapping.»
+    def build_service_openapi() -> Dict[str, Any]  «Build the static OpenAPI contract for the stdlib HTTP service.»
+    def health_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]  «Return a simple JSON health response for container and service checks.»
+    def parse_file_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any]  «Parse one file and return its normalized extractor report.»
+    def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any]  «Scan a root directory and return machine-friendly project outputs.»
+    def openapi_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]  «Return the OpenAPI contract for the stdlib service layer.»
+    def serve_api(host: str, port: int) -> None  «Start the stdlib HTTP API server and block until interrupted.»
+    def main() -> None  «Parse CLI arguments and launch the HTTP API server.»
 
 structure from node.tasks.json:
     [file-summary] Project task graph for extract_project_spec. Tracks shipped parser/reporting capabilities plus the next semantic graph and OpenAPI development wave.
@@ -110,12 +143,19 @@ structure from node.tasks.json:
     [json-key] description: "Project task graph for extract_project_spec. Tracks shipped ..."
     [json-key] enums: {status, project_status, priority, complexity, dependency_type, +8 more}
     [json-key] project: {name, description, start_date, end_date, status, +13 more}
-    [json-key] categories: [5 items]
-    [json-key] workers: [2 items]
-    [json-key] tasks: [11 items]
+    [json-key] categories: [6 items]
+    [json-key] workers: [3 items]
+    [json-key] tasks: [14 items]
     [json-key] required_fields: [14 items]
     [json-key] optional_fields: [32 items]
-    [json-key] changelog: [1 items]
+    [json-key] changelog: [2 items]
+
+structure from openapi.json:
+    [json-key] openapi: "3.1.0"
+    [json-key] info: {title, version, description}
+    [json-key] servers: [1 items]
+    [json-key] paths: {/api/health, /api/parse-file, /api/scan, /openapi.json}
+    [json-key] components: {schemas}
 
 structure from package.json:
     [file-summary] extract_project_spec — Helper dependency manifest for AST-backed JavaScript and TypeScript parsing in extract_project_spec.
@@ -127,6 +167,8 @@ structure from package.json:
     [json-key] dependencies: {@babel/parser}
 
 structure from pytest.ini:  (no extractable definitions)
+
+structure from requirements.txt:  (no extractable definitions)
 
 structure from analysis/__init__.py:
     [file-summary] Analysis helpers for API surface and feature exposure.
@@ -257,38 +299,6 @@ structure from benchmarks/run.py:
     def _merge_totals(repo_scores: List[Dict[str, Dict[str, int]]]) -> Dict[str, Dict[str, float]]  «docstring: none»
     def _compare_with_previous(previous: Dict[str, Any], current: Dict[str, Any], threshold_percent: float) -> List[str]  «docstring: none»
     def main() -> None  «docstring: none»
-
-structure from design/task-templates/node.tasks-category-root-view.json:
-    [file-summary] Version 1. Category-sorted root graph view for extract_project_spec.
-    [json-key] $schema: "https://json-schema.org/draft/2020-12/schema"
-    [json-key] template_type: "project_task_template"
-    [json-key] version: "3.0"
-    [json-key] description: "Version 1. Category-sorted root graph view for extract_proje..."
-    [json-key] variant: "category-root-view"
-    [json-key] graph_root: "extract_project_spec category-sorted root graph"
-    [json-key] root_sort_strategy: "repository-domain categories"
-    [json-key] root_groups: [5 items]
-    [json-key] enums: {status, project_status, priority, complexity, dependency_type, +8 more}
-    [json-key] project: {name, description, start_date, end_date, status, +9 more}
-    [json-key] categories: [3 items]
-    [json-key] workers: [2 items]
-    [json-key] tasks: [3 items]
-    [json-key] required_fields: [14 items]
-    [json-key] optional_fields: [29 items]
-
-structure from design/task-templates/node.tasks-plugin-host-architecture.json:
-    [file-summary] Agentic project task template for TaskManager. Designed for AI agent readability: flat, consistent, enum-validated, minimal redundancy.
-    [json-key] $schema: "https://json-schema.org/draft/2020-12/schema"
-    [json-key] template_type: "project_task_template"
-    [json-key] version: "3.0"
-    [json-key] description: "Agentic project task template for TaskManager. Designed for ..."
-    [json-key] enums: {status, project_status, priority, complexity, dependency_type, +8 more}
-    [json-key] project: {name, description, start_date, end_date, status, +13 more}
-    [json-key] categories: [3 items]
-    [json-key] workers: [2 items]
-    [json-key] tasks: [2 items]
-    [json-key] required_fields: [14 items]
-    [json-key] optional_fields: [32 items]
 
 structure from docstring/docstring_checker.py:
     [file-summary] Docstring quality checker for extract_project_spec. Validates each parsed definition against the universal standard defined in ``docstring/standards.yaml``. Re-reads source files to inspect full docst
@@ -511,6 +521,8 @@ structure from tests/test_app.py:
         def test_build_folder_structure_lines_use_absolute_paths(self)  «Verify the rendered folder-structure lines use absolute paths.»
         def test_parse_file_report_adds_file_summary_relations_and_flow(self)  «Verify parse_file_report fills summary, relations, and flow metadata.»
         def test_parse_file_report_surfaces_json_diagnostics_and_parser_trust(self)  «Verify malformed structured files surface diagnostics and parser metadata.»
+        def test_parse_file_report_does_not_mark_code_examples_partial(self)  «Verify code files under examples/templates are not flagged partial by template gates.»
+        def test_parse_file_report_detects_python_route_registry_endpoints(self)  «Verify decorator-based Python routes are surfaced as provider endpoints.»
         def test_docstring_checker_load_standards_merges_folder_scoped_overrides(self)  «Verify folder-scoped standards override the baseline in nearest-first order.»
         def test_parse_file_report_strips_python_docstring_banner_lines(self)  «Verify Python module summaries drop filename banner lines from docstrings.»
         def test_format_file_section_renders_file_summary(self)  «Verify file sections render an inferred file-summary line when present.»
@@ -520,6 +532,8 @@ structure from tests/test_app.py:
         def test_register_parser_supports_custom_toml_plugin(self)  «Verify third-party parsers can register without editing core dicts directly.»
         def test_fail_on_guarded_cli_returns_non_zero(self)  «Verify --fail-on-guarded exits non-zero for low-confidence parser outputs.»
         def test_output_html_writes_self_contained_report(self)  «Verify --output-html emits a self-contained HTML report with anchors and trust badges.»
+        def test_api_server_health_endpoint(self)  «Verify the stdlib API server responds on its health endpoint.»
+        def test_api_server_scan_endpoint_returns_structure(self)  «Verify the stdlib API scan endpoint returns a structure payload.»
 
     class RealProjectIntegrationTests(TestCase)  «End-to-end integration tests against the real workspace projects.»:
         def setUp(self)  «Skip sibling-repository integration tests when only the extractor workspace is available.»
@@ -598,7 +612,7 @@ structure from tests/test_contracts.py:
         def test_identify_core_surface_excludes_tests(self, extractor_root)  «Verify core-surface candidates exclude files from test directories.»
         def test_identify_core_surface_excludes_minified(self)  «Verify minified vendor files are excluded from core-surface candidates.»
         def test_format_api_surface_returns_list_of_strings(self, extractor_root)  «Verify format_api_surface returns Markdown-ready string lines.»
-        def test_format_api_surface_tags_no_apis_when_none_found(self, extractor_root)  «Verify the extractor project emits the no-API tags in surface output.»
+        def test_format_api_surface_no_longer_reports_missing_http_surface(self, extractor_root)  «Verify the extractor project no longer reports a missing HTTP surface.»
         def test_format_api_surface_includes_candidates(self, extractor_root)  «Verify the formatted API surface includes candidate entries.»
         def test_format_api_surface_includes_suggestions(self, extractor_root)  «Verify the formatted API surface includes automation suggestions.»
         def test_main_repo_cli_entries_detected(self, repo_root)  «Verify CLI entry points are detected in the main repository.»
@@ -733,7 +747,7 @@ per parser:
 
 current posture:
     [diagnostics] 0 parser errors and 0 parser warnings were surfaced explicitly in this scan.
-    [completeness] 2 files are currently marked partial by JSON, YAML, or template completeness gates.
+    [completeness] 0 files are currently marked partial by JSON, YAML, or template completeness gates.
 
 market-facing gaps:
     [gap] PHP, SQL, and CSS extraction still depend on heuristic parsers, so low-confidence outputs remain concentrated outside the JS/TS path.
@@ -756,6 +770,20 @@ overall assessment:
 relations from __init__.py:
     [import-from] __future__
     [import-from] app
+    [import-from] api_server
+    [import-from] analysis.feature_exposure
+    [import-from] analysis.semantic_graph
+
+relations from api_server.py:
+    [import-from] __future__
+    [import] argparse
+    [import] json
+    [import] os
+    [import-from] http
+    [import-from] http.server
+    [import-from] typing
+    [import-from] urllib.parse
+    [import] app
     [import-from] analysis.feature_exposure
     [import-from] analysis.semantic_graph
 
@@ -889,12 +917,16 @@ relations from tests/conftest.py:
     [import] app
 
 relations from tests/test_app.py:
+    [import] json
     [import] os
     [import] subprocess
     [import] sys
     [import] tempfile
     [import] unittest
+    [import] urllib.request
+    [import-from] threading
     [import] app
+    [import] api_server
     [import] extract_project_spec
     [import] docstring.docstring_checker
     [import] importlib
@@ -941,6 +973,12 @@ relations from tests/test_snapshots.py:
 ---
 
 ## Flow structure
+
+flow from api_server.py:
+    input -> transform -> output
+    [input] _read_json_body, build_service_openapi, scan_project_handler, openapi_handler
+    [transform] resolve, _normalize_root, _normalize_file_path, _collect_file_reports
+    [output] _send_common_headers, _send_json, serve_api
 
 flow from analysis/api_surface.py:
     transform
@@ -1035,10 +1073,10 @@ flow from tests/conftest.py:
 
 flow from tests/test_app.py:
     input -> transform -> state -> output
-    [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
+    [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_api_server_scan_endpoint_returns_structure, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
     [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_absolute_paths
     [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
-    [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_main_repo_server_js_relations_detect_requires, test_main_repo_server_js_flow_has_input_and_state_stages
+    [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_api_server_health_endpoint, test_api_server_scan_endpoint_returns_structure
 
 flow from tests/test_contracts.py:
     input -> transform -> state -> output
@@ -1066,13 +1104,10 @@ flow from tests/test_snapshots.py:
 ## API endpoints
 
 cli entry points:
+    [cli] api_server.py — argparse CLI
     [cli] benchmarks/run.py — argparse CLI
     [cli] docstring/docstring_checker.py — argparse CLI
     [cli] parsers/js_ast_helper.mjs — process.argv CLI
-
-api surface:
-    [no-http-routes] no HTTP route handlers detected
-    [no-mcp-tools] no MCP tool definitions detected
 
 core surface candidates for API/MCP exposure:
     [candidate] analysis/feature_exposure.py: detect_data_formats, detect_schemas, detect_connectors, detect_http_apis, build_exposure (+3 more)
@@ -1084,8 +1119,11 @@ core surface candidates for API/MCP exposure:
 
 automation suggestions:
     [suggest-mcp] wrap core functions with MCP SDK tool decorators for agent integration
-    [suggest-http] expose core functions via HTTP server; start with analysis/feature_exposure.py
-    [suggest-contract] add an OpenAPI/JSON schema to document the API surface
+
+api from api_server.py:
+    [route] GET /api/health
+    [route] POST /api/parse-file
+    [route] POST /api/scan
 
 ---
-*45 files indexed · generated by extract_project_spec.py*
+*47 files indexed · generated by extract_project_spec.py*
