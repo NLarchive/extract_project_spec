@@ -1,0 +1,351 @@
+"""API surface detection for extract_project_spec.
+
+Supplements HTTP route detection with MCP tool discovery, CLI entry-point
+detection, and core-surface suggestions for projects without exposed APIs.
+
+Tags emitted
+------------
+[cli]               CLI entry point (argparse, click, process.argv …)
+[mcp-tool]          MCP tool definition
+[mcp-import]        MCP SDK imported but no tools defined yet
+[no-http-routes]    No HTTP route handlers detected
+[no-mcp-tools]      No MCP tool definitions detected
+[candidate]         Core function surface suitable for API/MCP wrapping
+[suggest-mcp]       Recommendation to add MCP tool layer
+[suggest-http]      Recommendation to add HTTP server layer
+[suggest-contract]  Recommendation to add OpenAPI/JSON contract
+"""
+
+import os
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Set, Tuple
+
+from analysis.utils import read_text, to_posix
+
+# ── MCP detection patterns ────────────────────────────────────────────────────
+
+_PY_MCP_IMPORT_RE = re.compile(
+    r"""(?:^|\n)\s*(?:import|from)\s+(?:mcp|modelcontextprotocol)\b""",
+)
+_PY_MCP_TOOL_DECO_RE = re.compile(
+    r"""@\s*\w+\s*\.\s*(?:tool|list_tools)\s*\(""",
+)
+_JS_MCP_REQUIRE_RE = re.compile(
+    r"""(?:require|import)\s*\(?[^)]*@modelcontextprotocol""",
+)
+_JS_MCP_TOOL_CALL_RE = re.compile(
+    r"""server\s*\.\s*tool\s*\(\s*['"`]([^'"`]+)['"`]""",
+)
+
+# ── CLI detection patterns ────────────────────────────────────────────────────
+
+_PY_ARGPARSE_RE = re.compile(r"argparse\.ArgumentParser")
+_PY_CLICK_RE = re.compile(r"@click\.\w+|click\.command|click\.group")
+_PY_TYPER_RE = re.compile(r"typer\.\w+")
+_PY_MAIN_GUARD_RE = re.compile(r"""if\s+__name__\s*==\s*['"]__main__['"]""")
+_JS_PROCESS_ARGV_RE = re.compile(r"process\.argv")
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+_CODE_EXTS: Set[str] = {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".php"}
+
+
+def detect_mcp_tools(
+    root: str,
+    file_reports: List[Tuple[str, Dict[str, Any]]],
+) -> List[Dict[str, str]]:
+    """Return MCP tool and MCP import entries found across the project.
+
+    @param root: Absolute project root used to resolve relative file paths.
+    @param file_reports: Parsed file reports collected during the project scan.
+    @returns: Tagged MCP discovery entries in scan order.
+    """
+    results: List[Dict[str, str]] = []
+    for rel_path, _report in file_reports:
+        abs_path = os.path.join(root, rel_path)
+        ext = Path(abs_path).suffix.lower()
+        if ext not in _CODE_EXTS:
+            continue
+        content = read_text(abs_path)
+        if not content:
+            continue
+        rel_posix = to_posix(rel_path)
+
+        if ext == ".py":
+            if not _PY_MCP_IMPORT_RE.search(content):
+                continue
+            tool_hits = list(_PY_MCP_TOOL_DECO_RE.finditer(content))
+            if tool_hits:
+                for _ in tool_hits:
+                    results.append(
+                        {"file": rel_posix, "kind": "mcp-tool", "name": "(decorator)"}
+                    )
+            else:
+                results.append(
+                    {"file": rel_posix, "kind": "mcp-import", "name": "mcp"}
+                )
+
+        elif ext in {".js", ".ts", ".mjs", ".cjs"}:
+            if not _JS_MCP_REQUIRE_RE.search(content):
+                continue
+            tool_hits = list(_JS_MCP_TOOL_CALL_RE.finditer(content))
+            if tool_hits:
+                for match in tool_hits:
+                    results.append(
+                        {"file": rel_posix, "kind": "mcp-tool", "name": match.group(1)}
+                    )
+            else:
+                results.append(
+                    {"file": rel_posix, "kind": "mcp-import", "name": "@modelcontextprotocol"}
+                )
+
+    return results
+
+
+def detect_cli_entries(
+    root: str,
+    file_reports: List[Tuple[str, Dict[str, Any]]],
+) -> List[Dict[str, str]]:
+    """Return CLI entry-point entries found across the project.
+
+    @param root: Absolute project root used to resolve relative file paths.
+    @param file_reports: Parsed file reports collected during the project scan.
+    @returns: CLI discovery entries describing the detected entry-point kind.
+    """
+    results: List[Dict[str, str]] = []
+    for rel_path, _report in file_reports:
+        abs_path = os.path.join(root, rel_path)
+        ext = Path(abs_path).suffix.lower()
+        if ext not in _CODE_EXTS:
+            continue
+        rel_posix = to_posix(rel_path)
+        if _is_test_file(rel_posix):
+            continue
+        content = read_text(abs_path)
+        if not content:
+            continue
+
+        if ext == ".py":
+            if _PY_ARGPARSE_RE.search(content):
+                results.append({"file": rel_posix, "kind": "cli-argparse"})
+            elif _PY_CLICK_RE.search(content):
+                results.append({"file": rel_posix, "kind": "cli-click"})
+            elif _PY_TYPER_RE.search(content):
+                results.append({"file": rel_posix, "kind": "cli-typer"})
+            elif _PY_MAIN_GUARD_RE.search(content):
+                results.append({"file": rel_posix, "kind": "cli-main-guard"})
+
+        elif ext in {".js", ".mjs", ".cjs"}:
+            if _JS_PROCESS_ARGV_RE.search(content):
+                results.append({"file": rel_posix, "kind": "cli-argv"})
+
+    return results
+
+
+def _pick_public_names(callable_defs: List[Dict[str, Any]], limit: int = 8) -> List[str]:
+    """Return up to *limit* callable names, preferring public symbols first.
+
+    @param callable_defs: Callable definition entries collected from one file.
+    @param limit: Maximum number of names to include in the result.
+    @returns: Ordered callable names with public names before private ones.
+    """
+    public = [
+        entry.get("name", "")
+        for entry in callable_defs
+        if entry.get("name") and not entry["name"].startswith("_")
+    ]
+    private = [
+        entry.get("name", "")
+        for entry in callable_defs
+        if entry.get("name") and entry["name"].startswith("_") and not entry["name"].startswith("__")
+    ]
+    result = public[:limit]
+    remaining = limit - len(result)
+    if remaining > 0:
+        result += private[:remaining]
+    return result
+
+
+def _is_test_file(rel_posix: str) -> bool:
+    """Return True when a relative path points to a test file.
+
+    @param rel_posix: Project-relative path using forward slashes.
+    @returns: True when the path matches known test directory or filename patterns.
+    """
+    parts = rel_posix.lower().split("/")
+    if any(part in {"tests", "test", "__tests__", "spec"} for part in parts):
+        return True
+    basename = parts[-1] if parts else ""
+    return (
+        basename.startswith("test_")
+        or basename.endswith(".test.js")
+        or basename.endswith(".spec.js")
+        or basename.endswith(".test.ts")
+        or basename.endswith(".spec.ts")
+    )
+
+
+def _is_vendor_or_minified(rel_posix: str) -> bool:
+    """Return True for vendored or minified files that should be skipped.
+
+    @param rel_posix: Project-relative path using forward slashes.
+    @returns: True when the file looks vendored, minified, or third-party.
+    """
+    basename = rel_posix.rsplit("/", 1)[-1].lower()
+    return (
+        ".min." in basename
+        or basename.startswith("vendor")
+        or "/vendor/" in rel_posix.lower()
+        or "/node_modules/" in rel_posix.lower()
+    )
+
+
+def identify_core_surface(
+    file_reports: List[Tuple[str, Dict[str, Any]]],
+) -> List[Dict[str, Any]]:
+    """Identify files with high-value callable surface suitable for API/MCP exposure.
+
+    Scores files by callable def count, data-flow stage presence, and
+    import fan-in. Returns the top candidates sorted by score.
+
+    @param file_reports: Parsed file reports collected during the project scan.
+    @returns: Ranked candidate file entries suitable for API or MCP wrapping.
+    """
+    import_fan_in: Dict[str, int] = {}
+    for _, report in file_reports:
+        for rel in report.get("relations") or []:
+            target = str(rel.get("target", "")).lstrip("./").replace("\\", "/")
+            if target:
+                import_fan_in[target] = import_fan_in.get(target, 0) + 1
+
+    candidates: List[Dict[str, Any]] = []
+    for rel_path, report in file_reports:
+        rel_posix = to_posix(rel_path)
+        ext = Path(rel_posix).suffix.lower()
+        if ext not in _CODE_EXTS:
+            continue
+        if _is_test_file(rel_posix) or _is_vendor_or_minified(rel_posix) or report.get("apis"):
+            continue
+
+        defs = report.get("defs") or []
+        flow = report.get("flow") or []
+        callable_defs = [entry for entry in defs if entry.get("type") in {"function", "method", "class"}]
+        if not callable_defs:
+            continue
+
+        def_score = min(len(callable_defs), 10)
+        flow_score = min(len(flow), 4) * 2
+        fan_in = 0
+        for target_key, count in import_fan_in.items():
+            if rel_posix.endswith(target_key) or target_key in rel_posix:
+                fan_in = max(fan_in, count)
+        total_score = def_score + flow_score + fan_in
+        if total_score < 2:
+            continue
+
+        candidates.append(
+            {
+                "file": rel_posix,
+                "functions": _pick_public_names(callable_defs)[:8],
+                "score": total_score,
+                "def_count": len(callable_defs),
+                "has_flow": bool(flow),
+                "fan_in": fan_in,
+            }
+        )
+
+    candidates.sort(key=lambda candidate: candidate["score"], reverse=True)
+    return candidates[:6]
+
+
+_CLI_KIND_LABELS: Dict[str, str] = {
+    "cli-argparse": "argparse CLI",
+    "cli-click": "click CLI",
+    "cli-typer": "typer CLI",
+    "cli-main-guard": "script entry (__main__)",
+    "cli-argv": "process.argv CLI",
+}
+
+
+def format_api_surface(
+    file_reports: List[Tuple[str, Dict[str, Any]]],
+    root: str,
+) -> List[str]:
+    """Build tagged lines describing the project's API surface.
+
+    Covers MCP tools, CLI entry points, and core-surface suggestions.
+
+    @param file_reports: Parsed file reports collected during the project scan.
+    @param root: Absolute project root used to resolve file contents when needed.
+    @returns: Markdown-ready tagged lines for the API surface section.
+    """
+    lines: List[str] = []
+    has_http_apis = any(report.get("apis") for _, report in file_reports)
+    mcp_tools = detect_mcp_tools(root, file_reports)
+    mcp_tool_entries = [entry for entry in mcp_tools if entry["kind"] == "mcp-tool"]
+    cli_entries = detect_cli_entries(root, file_reports)
+    core_surface = identify_core_surface(file_reports)
+
+    if cli_entries:
+        lines.append("cli entry points:")
+        for entry in cli_entries:
+            label = _CLI_KIND_LABELS.get(entry["kind"], "CLI")
+            lines.append(f"    [cli] {entry['file']} — {label}")
+        lines.append("")
+
+    if mcp_tool_entries:
+        by_file: Dict[str, List[str]] = {}
+        for entry in mcp_tool_entries:
+            by_file.setdefault(entry["file"], []).append(entry["name"])
+        lines.append("mcp tools:")
+        for file_name, tools in by_file.items():
+            lines.append(f"    [mcp-tool] {file_name}: {', '.join(tools)}")
+        lines.append("")
+    elif mcp_tools:
+        files = sorted({entry["file"] for entry in mcp_tools})
+        lines.append("mcp status:")
+        lines.append(
+            f"    [mcp-import] MCP SDK imported in {', '.join(files)} but no tool definitions detected"
+        )
+        lines.append("")
+
+    if not has_http_apis and not mcp_tool_entries:
+        lines.append("api surface:")
+        lines.append("    [no-http-routes] no HTTP route handlers detected")
+        lines.append("    [no-mcp-tools] no MCP tool definitions detected")
+        lines.append("")
+
+    if core_surface:
+        lines.append("core surface candidates for API/MCP exposure:")
+        for entry in core_surface:
+            funcs = ", ".join(entry["functions"][:5])
+            overflow = len(entry["functions"]) - 5
+            if overflow > 0:
+                funcs += f" (+{overflow} more)"
+            lines.append(f"    [candidate] {entry['file']}: {funcs}")
+        lines.append("")
+
+    suggestions: List[str] = []
+    if not mcp_tool_entries and core_surface:
+        suggestions.append(
+            "    [suggest-mcp] wrap core functions with MCP SDK tool decorators for agent integration"
+        )
+    if not has_http_apis and core_surface:
+        suggestions.append(
+            f"    [suggest-http] expose core functions via HTTP server; start with {core_surface[0]['file']}"
+        )
+    has_openapi = any(
+        "openapi" in to_posix(rel_path).lower() or "swagger" in to_posix(rel_path).lower()
+        for rel_path, _ in file_reports
+    )
+    if not has_openapi and (has_http_apis or core_surface):
+        suggestions.append(
+            "    [suggest-contract] add an OpenAPI/JSON schema to document the API surface"
+        )
+    if suggestions:
+        lines.append("automation suggestions:")
+        lines += suggestions
+        lines.append("")
+
+    return lines

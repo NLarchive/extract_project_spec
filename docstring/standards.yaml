@@ -1,0 +1,106 @@
+# docstring/standards.yaml
+# Universal Docstring Quality Standard for extract_project_spec
+# ──────────────────────────────────────────────────────────────
+# Read by docstring_checker.py.
+# Regenerate PROJECT_SPEC.md with --docstring-check to see quality annotations.
+version: "1.0"
+
+description: >
+  Universal docstring quality standard for extract_project_spec.
+  Defines summary, parameter, and return documentation requirements
+  per language. All code symbols (functions, methods, classes) are
+  checked; structural items (CSS selectors, JSON keys, headings) are
+  exempt and never flagged.
+
+# Quality levels — ordered from lowest to highest.
+levels:
+  missing:    "No docstring at all — symbol is completely undocumented."
+  minimal:    "Summary line present; @param / @returns coverage not verified."
+  acceptable: "Summary present and all parameters explicitly documented."
+  complete:   "Summary, all parameters, and return value documented."
+
+# Symbol kinds eligible for docstring quality checking.
+# Everything else is structural and never flagged.
+checkable_kinds:
+  - function
+  - method
+  - class
+
+# ── Language-specific rules ─────────────────────────────────────────────────
+rules:
+
+  python:
+    extensions: [".py"]
+    docstring_style: "triple-quote"
+    description: >
+      Python docstrings use triple-quoted strings (PEP 257).
+      Preferred param style for this project: @param name description.
+      Also recognises Sphinx :param name:, Google-style Args: name:,
+      and NumPy-style Parameters sections.
+    # {name} is replaced with the actual parameter name at check time.
+    param_patterns:
+      - "@param {name}"          # universal — preferred in this project
+      - "@param {name}:"         # universal with colon
+      - ":param {name}:"         # Sphinx / reStructuredText
+      - "- {name}:"              # Google style under Args:
+      - "- {name} "              # Google style variant
+      - "{name} :"               # NumPy style
+      - "{name}:"                # NumPy compact
+    return_patterns:
+      - "@returns"
+      - "@return"
+      - ":returns:"
+      - ":return:"
+      - "Returns:"
+      - "Return:"
+    # These param names are always exempt from documentation requirements.
+    exempt_params: ["self", "cls"]
+    # Exported (no leading _) functions: require full docs.
+    exported_requires: [summary, params, returns]
+    # Private/internal functions: minimum summary only.
+    internal_requires: [summary]
+
+  javascript:
+    extensions: [".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs"]
+    docstring_style: "jsdoc"
+    description: >
+      JavaScript and TypeScript use JSDoc blocks (/** ... */).
+      Place the block IMMEDIATELY above the symbol — no blank line between.
+      Full format: @param {Type} name - Description.
+      Also recognises @param name and @param [name] (optional params).
+    param_patterns:
+      - "@param {{type}} {name}"  # full JSDoc with type annotation — preferred
+      - "@param {name}"           # minimal JSDoc without type
+      - "@param [{{type}}] {name}" # optional param variant
+    return_patterns:
+      - "@returns"
+      - "@return"
+    exempt_params: []
+    exported_requires: [summary, params, returns]
+    internal_requires: [summary]
+
+  php:
+    extensions: [".php"]
+    docstring_style: "phpdoc"
+    description: >
+      PHP uses PHPDoc blocks (/** ... */).
+      Parameters: @param Type $name Description.
+      Return:     @return Type Description.
+    param_patterns:
+      - "@param"                  # PHPDoc: @param Type $name — name matched via $name
+    return_patterns:
+      - "@return"
+    exempt_params: []
+    exported_requires: [summary, params, returns]
+    internal_requires: [summary]
+
+# ── LLM integration notes ───────────────────────────────────────────────────
+# When deriving a JSON Schema for LLM tool calls, map quality levels to:
+#   missing    → documentation_coverage: 0%
+#   minimal    → documentation_coverage: 25%
+#   acceptable → documentation_coverage: 75%
+#   complete   → documentation_coverage: 100%
+#
+# Agents consuming PROJECT_SPEC.md should treat «incomplete — missing @param X»
+# annotations as action items: the function's behaviour for parameter X cannot
+# be inferred from documentation alone and must be read from source.

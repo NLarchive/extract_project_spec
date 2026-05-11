@@ -1,0 +1,59 @@
+# === Python bytecode ===
+__pycache__/
+*.py[cod]
+*$py.class
+
+# === C extensions ===
+*.so
+
+# === Build and packaging ===
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+MANIFEST
+node_modules/
+
+# === Virtual environments ===
+.env
+.venv
+env/
+venv/
+ENV/
+
+# === Testing and coverage ===
+.pytest_cache/
+.hypothesis/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+
+# === IDEs and editors ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === OS artifacts ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Benchmark working directories ===
+benchmarks/repos/
+benchmarks/results/
+
+# === Local secrets and overrides ===
+.env.local
+secrets.yaml
+
+# === Local task-state artifacts ===
+.tasks/
+
+# === Temporary one-shot scripts (pattern: _name.py) ===
+_update_tasks.py
+

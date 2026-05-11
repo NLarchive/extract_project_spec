@@ -1,0 +1,775 @@
+# serializer version: 1
+# name: TestExtractorSnapshots.test_app_py_defs_snapshot
+  list([
+    dict({
+      'name': '_SCRIPT_DIR',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_PARSERS_DIR',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_ANALYSIS_DIR',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_EXT_MAP',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_PARSER_SPECS',
+      'type': 'constant',
+    }),
+    dict({
+      'name': 'register_parser',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_TEMPLATE_PATH_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_SCHEMA_PATH_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_TASK_METADATA_PATH_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_STRUCTURAL_ITEM_TYPES',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_CODE_DOC_TYPES',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_PROJECT_DOCS_BASENAME',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_ALWAYS_SKIP_FILES',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_ALWAYS_SKIP_DIRS',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_MAX_FILE_BYTES',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_PARSER_CACHE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_FAIL_ON_GUARDED_THRESHOLD',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_LEADING_DOCBLOCK_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_LEADING_PHPDOC_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_LEADING_CSS_COMMENT_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_LEADING_SQL_COMMENT_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_CSV_COMMENT_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_JS_IMPORT_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_JS_EXPORT_FROM_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_JS_REQUIRE_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_CSS_IMPORT_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_HTML_ASSET_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_YAML_SUMMARY_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_JS_EXPRESS_ROUTE_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_JS_PATH_GUARD_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_JS_REQUEST_METHOD_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_PY_ROUTE_RE',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_FLOW_STAGE_RULES',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_CORE_PUBLIC_FILE_HINTS',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_SUPPORTING_ROOT_HINTS',
+      'type': 'constant',
+    }),
+    dict({
+      'name': '_find_git_root',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_default_project_root',
+      'type': 'function',
+    }),
+    dict({
+      'name': 'GitignoreFilter',
+      'type': 'class',
+    }),
+    dict({
+      'name': '__init__',
+      'type': 'method',
+    }),
+    dict({
+      'name': '_load_cascade',
+      'type': 'method',
+    }),
+    dict({
+      'name': 'maybe_load',
+      'type': 'method',
+    }),
+    dict({
+      'name': '_load',
+      'type': 'method',
+    }),
+    dict({
+      'name': '_matches_rule',
+      'type': 'method',
+    }),
+    dict({
+      'name': 'is_ignored',
+      'type': 'method',
+    }),
+    dict({
+      'name': '_get_parser',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_parser_spec_metadata',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_classify_file',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_make_diagnostic',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_collect_parser_diagnostics',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_diagnostic_note_defs',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_evaluate_completeness',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_compact_text',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_normalize_file_summary_text',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_docblock_summary',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_normalize_summary_from_mapping',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_read_text_file',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_first_def',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_python_module_docstring',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_file_summary',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_dedupe_named_entries',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_relations',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_looks_like_http_endpoint',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_braced_block',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_js_guarded_routes',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_extract_apis',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_infer_flow',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_normalize_report',
+      'type': 'function',
+    }),
+    dict({
+      'name': 'parse_file_report',
+      'type': 'function',
+    }),
+    dict({
+      'name': 'parse_file',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_build_flat_listing',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_build_folder_structure_lines',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_build_tree',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_fmt_doc',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_trust_badge_prefix',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_file_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_parser_trust_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_missing_docs_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_slugify',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_html_badge',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_render_html_report',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_relations_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_flow_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_collect_api_methods',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_build_report_index',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_summarize_core_file_hint',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_project_focus_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_api_context',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_api_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': 'walk_project',
+      'type': 'function',
+    }),
+    dict({
+      'name': 'build_structure_json',
+      'type': 'function',
+    }),
+    dict({
+      'name': 'main',
+      'type': 'function',
+    }),
+  ])
+# ---
+# name: TestExtractorSnapshots.test_flat_listing_snapshot
+  list([
+    'analysis',
+    'benchmarks',
+    'design',
+    'design/task-templates',
+    'docstring',
+    'docstring/templates',
+    'examples',
+    'parsers',
+    'tests',
+    'tests/__snapshots__',
+    '.gitignore',
+    '__init__.py',
+    '_update_tasks.py',
+    'analysis/__init__.py',
+    'analysis/api_surface.py',
+    'analysis/feature_exposure.py',
+    'analysis/semantic_graph.py',
+    'analysis/utils.py',
+    'app.py',
+    'benchmarks/expectations.json',
+    'benchmarks/repos.json',
+    'benchmarks/results.json',
+    'benchmarks/run.py',
+    'design/task-templates/node.tasks-category-root-view.json',
+    'design/task-templates/node.tasks-plugin-host-architecture.json',
+    'docstring/docstring_checker.py',
+    'docstring/standards.yaml',
+    'docstring/templates/javascript_template.js',
+    'docstring/templates/python_template.py',
+    'examples/__init__.py',
+    'examples/custom_parser_plugin.py',
+    'examples/toml_parser.py',
+    'LICENSE',
+    'node.tasks.json',
+    'package.json',
+    'parsers/css_parser.py',
+    'parsers/csv_parser.py',
+    'parsers/html_parser.py',
+    'parsers/js_ast_helper.mjs',
+    'parsers/js_parser.py',
+    'parsers/json_parser.py',
+    'parsers/md_parser.py',
+    'parsers/php_parser.py',
+    'parsers/python_parser.py',
+    'parsers/sql_parser.py',
+    'parsers/yaml_parser.py',
+    'PROJECT_SPEC.md',
+    'pytest.ini',
+    'README.md',
+    'TEST_SPEC.md',
+    'tests/__snapshots__/test_snapshots.ambr',
+    'tests/conftest.py',
+    'tests/test_app.py',
+    'tests/test_contracts.py',
+    'tests/test_parsers.py',
+    'tests/test_property.py',
+    'tests/test_snapshots.py',
+  ])
+# ---
+# name: TestExtractorSnapshots.test_flow_section_snapshot
+  '''
+  ## Flow structure
+  
+  flow from app.py:
+      input -> transform -> output
+      [input] _load_cascade, maybe_load, _load, _read_text_file
+      [transform] register_parser, _get_parser, _parser_spec_metadata, _collect_parser_diagnostics
+      [output] _render_html_report
+  
+  flow from analysis/api_surface.py:
+      transform
+      [transform] format_api_surface
+  
+  flow from analysis/feature_exposure.py:
+      transform
+      [transform] detect_data_formats, build_exposure, format_exposure_section, format_bridge_section
+  
+  flow from analysis/semantic_graph.py:
+      input -> transform -> output
+      [input] build_openapi_31
+      [transform] resolve, _extract_path_params, build_semantic_graph, build_canonical_endpoints
+      [output] export_graph_json
+  
+  flow from analysis/utils.py:
+      input
+      [input] read_text
+  
+  flow from benchmarks/run.py:
+      input -> transform
+      [input] _load_json
+      [transform] _build_file_reports
+  
+  flow from docstring/docstring_checker.py:
+      input -> transform
+      [input] _discover_standards_paths, load_standards
+      [transform] _extract_params_from_sig, format_quality_label, _print_summary
+  
+  flow from docstring/templates/javascript_template.js:
+      transform -> state
+      [transform] parseFile, buildReport
+      [state] reset
+  
+  flow from docstring/templates/python_template.py:
+      transform -> state
+      [transform] parse_file, build_report
+      [state] _internal_reset
+  
+  flow from examples/toml_parser.py:
+      transform
+      [transform] _summarize, parse
+  
+  flow from parsers/css_parser.py:
+      transform
+      [transform] parse
+  
+  flow from parsers/csv_parser.py:
+      transform
+      [transform] parse
+  
+  flow from parsers/html_parser.py:
+      transform
+      [transform] parse
+  
+  flow from parsers/js_ast_helper.mjs:
+      transform
+      [transform] docSummary
+  
+  flow from parsers/js_parser.py:
+      transform
+      [transform] parse, parse_report
+  
+  flow from parsers/json_parser.py:
+      transform
+      [transform] _summarize, parse
+  
+  flow from parsers/md_parser.py:
+      transform
+      [transform] parse
+  
+  flow from parsers/php_parser.py:
+      transform
+      [transform] _phpdoc_summary, _build_class_ranges, parse
+  
+  flow from parsers/python_parser.py:
+      transform -> state
+      [transform] _comment_summary, _parse_impl, parse, parse_report
+      [state] visit_AsyncFunctionDef
+  
+  flow from parsers/sql_parser.py:
+      transform
+      [transform] parse
+  
+  flow from parsers/yaml_parser.py:
+      transform
+      [transform] _summarize_yaml, _parse_with_pyyaml, _parse_with_regex, parse
+  
+  flow from tests/conftest.py:
+      transform
+      [transform] extractor_root, gi_extractor
+  
+  flow from tests/test_app.py:
+      input -> transform -> state -> output
+      [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
+      [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_absolute_paths
+      [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
+      [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_main_repo_server_js_relations_detect_requires, test_main_repo_server_js_flow_has_input_and_state_stages
+  
+  flow from tests/test_contracts.py:
+      input -> transform -> state -> output
+      [input] test_detect_data_formats_from_synthetic_csv_read, TestOpenAPIExport, test_openapi_has_required_fields, test_build_openapi_produces_valid_structure
+      [transform] _validate_report, _build_file_reports, _build_structure, TestApiParser
+      [state] test_detect_data_formats_from_synthetic_json_write
+      [output] test_real_server_js_conforms_to_schema, test_python_parser_emits_calls, TestOpenAPIExport, test_export_graph_json_structure
+  
+  flow from tests/test_parsers.py:
+      transform -> state
+      [transform] ParserSmokeTests, test_python_parser_parses_class_function_and_constant, test_html_parser_parses_title_meta_and_headings, test_js_parser_parses_class_and_function
+      [state] _write_temp_file
+  
+  flow from tests/test_property.py:
+      transform
+      [transform] TestParseFileReportInvariants, TestFormatSectionInvariants, test_format_file_section_never_raises, test_format_file_section_ends_with_blank_line
+  
+  flow from tests/test_snapshots.py:
+      transform -> output
+      [transform] _extractor_file_reports, TestExtractorSnapshots
+      [output] test_server_js_relations_snapshot, test_server_js_flow_snapshot
+  
+  '''
+# ---
+# name: TestExtractorSnapshots.test_relations_section_snapshot
+  '''
+  ## Relations structure
+  
+  relations from __init__.py:
+      [import-from] __future__
+      [import-from] app
+      [import-from] analysis.feature_exposure
+      [import-from] analysis.semantic_graph
+  
+  relations from app.py:
+      [import-from] __future__
+      [import] argparse
+      [import] ast
+      [import] datetime
+      [import] fnmatch
+      [import] html
+      [import] io
+      [import] importlib
+      [import] json
+      [import] os
+      [import] re
+      [import] subprocess
+      [import] sys
+      [import] tokenize
+      [import-from] pathlib
+      [import-from] typing
+      [import] analysis.api_surface
+      [import] analysis.feature_exposure
+      [import] docstring.docstring_checker
+      [import-from] analysis.semantic_graph
+      [import] yaml
+  
+  relations from analysis/api_surface.py:
+      [import] os
+      [import] re
+      [import-from] pathlib
+      [import-from] typing
+      [import-from] analysis.utils
+  
+  relations from analysis/feature_exposure.py:
+      [import-from] __future__
+      [import] os
+      [import] re
+      [import-from] pathlib
+      [import-from] typing
+      [import-from] analysis.utils
+  
+  relations from analysis/semantic_graph.py:
+      [import-from] __future__
+      [import] os
+      [import] re
+      [import-from] dataclasses
+      [import-from] enum
+      [import-from] typing
+      [import-from] analysis.feature_exposure
+  
+  relations from analysis/utils.py:
+      [import-from] __future__
+      [import-from] pathlib
+  
+  relations from benchmarks/run.py:
+      [import-from] __future__
+      [import] argparse
+      [import] json
+      [import] shutil
+      [import] subprocess
+      [import] sys
+      [import-from] collections
+      [import-from] datetime
+      [import-from] pathlib
+      [import-from] typing
+      [import] app
+  
+  relations from docstring/docstring_checker.py:
+      [import-from] __future__
+      [import] ast
+      [import] os
+      [import] re
+      [import] sys
+      [import-from] pathlib
+      [import-from] typing
+      [import] yaml
+      [import] app
+      [import] argparse
+  
+  relations from docstring/templates/python_template.py:
+      [import-from] __future__
+      [import-from] typing
+  
+  relations from examples/custom_parser_plugin.py:
+      [import-from] __future__
+      [import-from] extract_project_spec
+  
+  relations from examples/toml_parser.py:
+      [import-from] __future__
+      [import] tomllib
+      [import-from] typing
+  
+  relations from parsers/css_parser.py:
+      [import] re
+      [import-from] typing
+  
+  relations from parsers/csv_parser.py:
+      [import-from] __future__
+      [import] csv
+      [import] io
+      [import] re
+      [import-from] typing
+  
+  relations from parsers/html_parser.py:
+      [import-from] html.parser
+      [import-from] typing
+  
+  relations from parsers/js_ast_helper.mjs:
+      [import] node:fs
+      [import] @babel/parser
+  
+  relations from parsers/js_parser.py:
+      [import-from] __future__
+      [import] json
+      [import] os
+      [import] subprocess
+      [import-from] typing
+  
+  relations from parsers/json_parser.py:
+      [import-from] __future__
+      [import] json
+      [import-from] typing
+  
+  relations from parsers/md_parser.py:
+      [import] re
+      [import-from] typing
+  
+  relations from parsers/php_parser.py:
+      [import] re
+      [import-from] typing
+  
+  relations from parsers/python_parser.py:
+      [import] ast
+      [import] re
+      [import-from] typing
+  
+  relations from parsers/sql_parser.py:
+      [import] re
+      [import-from] typing
+  
+  relations from parsers/yaml_parser.py:
+      [import-from] __future__
+      [import] re
+      [import-from] typing
+      [import] yaml
+  
+  relations from tests/conftest.py:
+      [import-from] __future__
+      [import] os
+      [import] sys
+      [import] tempfile
+      [import-from] typing
+      [import] pytest
+      [import] app
+  
+  relations from tests/test_app.py:
+      [import] os
+      [import] subprocess
+      [import] sys
+      [import] tempfile
+      [import] unittest
+      [import] app
+      [import] extract_project_spec
+      [import] docstring.docstring_checker
+      [import] importlib
+  
+  relations from tests/test_contracts.py:
+      [import-from] __future__
+      [import] os
+      [import-from] typing
+      [import] pytest
+      [import-from] pydantic
+      [import] app
+      [import] extract_project_spec
+      [import] re
+      [import] analysis.api_surface
+      [import] analysis.feature_exposure
+      [import-from] analysis.semantic_graph
+      [import-from] parsers.python_parser
+      [import] json
+      [import] subprocess
+      [import] sys
+  
+  relations from tests/test_parsers.py:
+      [import] importlib
+      [import] tempfile
+      [import] unittest
+      [import] os
+  
+  relations from tests/test_property.py:
+      [import-from] __future__
+      [import] os
+      [import] string
+      [import] pytest
+      [import-from] hypothesis
+      [import] app
+  
+  relations from tests/test_snapshots.py:
+      [import-from] __future__
+      [import] os
+      [import-from] typing
+      [import] pytest
+      [import-from] syrupy.assertion
+      [import] app
+  
+  '''
+# ---

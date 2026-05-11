@@ -1,0 +1,10 @@
+{
+  "name": "extract_project_spec",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Helper dependency manifest for AST-backed JavaScript and TypeScript parsing in extract_project_spec.",
+  "license": "MIT",
+  "dependencies": {
+    "@babel/parser": "^7.27.2"
+  }
+}

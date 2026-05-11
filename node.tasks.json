@@ -1,0 +1,1383 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "template_type": "project_task_template",
+  "version": "3.0",
+  "description": "Project task graph for extract_project_spec. Tracks shipped parser/reporting capabilities plus the next semantic graph and OpenAPI development wave.",
+  "enums": {
+    "status": [
+      "Not Started",
+      "In Progress",
+      "Blocked",
+      "In Review",
+      "Done",
+      "Cancelled"
+    ],
+    "project_status": [
+      "Not Started",
+      "Planning",
+      "In Progress",
+      "On Hold",
+      "Completed",
+      "Cancelled"
+    ],
+    "priority": [
+      "Critical",
+      "High",
+      "Medium",
+      "Low"
+    ],
+    "complexity": [
+      "Very Low",
+      "Low",
+      "Medium",
+      "High",
+      "Very High"
+    ],
+    "dependency_type": [
+      "FS",
+      "SS",
+      "FF",
+      "SF"
+    ],
+    "risk_probability": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "risk_impact": [
+      "Low",
+      "Medium",
+      "High",
+      "Critical"
+    ],
+    "risk_score": [
+      "Low",
+      "Medium",
+      "High",
+      "Critical"
+    ],
+    "risk_status": [
+      "Open",
+      "Mitigated",
+      "Closed"
+    ],
+    "change_status": [
+      "Pending",
+      "Approved",
+      "Rejected"
+    ],
+    "milestone_status": [
+      "Not Started",
+      "In Progress",
+      "Achieved",
+      "Missed"
+    ],
+    "sprint_status": [
+      "Not Started",
+      "Active",
+      "Completed"
+    ],
+    "worker_role": [
+      "Project Manager",
+      "Developer",
+      "Designer",
+      "QA Engineer",
+      "DevOps",
+      "Business Analyst",
+      "Stakeholder",
+      "Other"
+    ]
+  },
+  "project": {
+    "name": "extract_project_spec",
+    "description": "Static project structure extractor evolving toward a canonical semantic graph layer with typed relations, endpoint contracts, and OpenAPI export.",
+    "start_date": "2026-05-01",
+    "end_date": "2026-06-21",
+    "status": "In Progress",
+    "timezone": "UTC",
+    "currency": "USD",
+    "budget": 0,
+    "budget_spent": 0,
+    "graph_end": {
+      "mode": "handoff",
+      "summary": "This graph closes the semantic indexing and contract-export wave, then hands the deliverable to packaging, release automation, or downstream integration work.",
+      "next_step": "After semantic graph and OpenAPI exports are stable, move the project into packaging and adoption work instead of reopening the extraction dependency chain.",
+      "next_graph": "Release packaging and semantic index adoption graph",
+      "success_signal": "Canonical graph exports, typed endpoint contracts, and validation tests are stable enough for downstream tools to consume without scraping Markdown.",
+      "owner": "Project Manager",
+      "maintenance_rhythm": "Reopen only when a new parser family or contract surface needs canonical-model support."
+    },
+    "project_manager": {
+      "name": "Repository Maintainer",
+      "email": "maintainer@example.invalid"
+    },
+    "stakeholders": [
+      {
+        "name": "Automation Consumers",
+        "email": "automation@example.invalid",
+        "role": "Stakeholder"
+      },
+      {
+        "name": "Documentation Consumers",
+        "email": "docs@example.invalid",
+        "role": "Stakeholder"
+      }
+    ],
+    "tags": [
+      "extractor",
+      "semantic-graph",
+      "openapi",
+      "static-analysis",
+      "parser-trust"
+    ],
+    "milestones": [
+      {
+        "name": "Baseline Extraction Platform Shipped",
+        "due_date": "2026-05-09",
+        "description": "AST-backed JS parsing, parser trust, HTML output, plugin registration, benchmarks, and repo cleanup are complete.",
+        "status": "Achieved",
+        "linked_task_names": [
+          "Ship parser-confidence baseline and public integration surfaces",
+          "Stabilize repository structure and analysis package boundaries"
+        ]
+      },
+      {
+        "name": "Canonical Semantic Model Approved",
+        "due_date": "2026-05-14",
+        "description": "Node, edge, endpoint, and schema model definitions are agreed and ready for implementation.",
+        "status": "In Progress",
+        "linked_task_names": [
+          "Define canonical semantic model for nodes, edges, endpoints, and schemas"
+        ]
+      },
+      {
+        "name": "Graph Resolution Engine v1",
+        "due_date": "2026-05-30",
+        "description": "Internal symbol resolution and typed relation edges are exported from a canonical model.",
+        "status": "Not Started",
+        "linked_task_names": [
+          "Build symbol table and canonical node IDs",
+          "Resolve imports and definitions into typed relation edges",
+          "Add AST-backed call graph extraction for Python and JS/TS"
+        ]
+      },
+      {
+        "name": "Endpoint Contracts and Export v1",
+        "due_date": "2026-06-21",
+        "description": "Route discovery, handler binding, schema linkage, graph JSON, and OpenAPI 3.1 export are validated and documented.",
+        "status": "Not Started",
+        "linked_task_names": [
+          "Promote HTTP detection to canonical endpoint extraction",
+          "Link schemas and validators to endpoint contracts",
+          "Export graph JSON and OpenAPI 3.1 from the canonical model",
+          "Expand semantic graph and contract test coverage",
+          "Refresh documentation and future release guidance"
+        ]
+      }
+    ],
+    "sprints": [
+      {
+        "name": "Wave 0 - Baseline Platform",
+        "start_date": "2026-05-01",
+        "end_date": "2026-05-09",
+        "goal": "Ship the parser-confidence baseline, public API, HTML output, benchmark scaffold, and repo cleanup.",
+        "status": "Completed"
+      },
+      {
+        "name": "Wave 1 - Canonical Model Design",
+        "start_date": "2026-05-10",
+        "end_date": "2026-05-14",
+        "goal": "Define the semantic model and graph/export boundaries so relations and API schema generation stop depending on formatted output.",
+        "status": "Active"
+      },
+      {
+        "name": "Wave 2 - Graph Resolution",
+        "start_date": "2026-05-15",
+        "end_date": "2026-05-30",
+        "goal": "Implement canonical nodes, symbol resolution, typed edges, and call graphs for Python and JS/TS.",
+        "status": "Not Started"
+      },
+      {
+        "name": "Wave 3 - Endpoint Contracts",
+        "start_date": "2026-06-01",
+        "end_date": "2026-06-21",
+        "goal": "Bind routes to handlers and schemas, then export graph JSON and OpenAPI 3.1 with confidence metadata.",
+        "status": "Not Started"
+      }
+    ],
+    "risks": [
+      {
+        "name": "Dynamic import and alias resolution remains ambiguous",
+        "description": "Internal symbol resolution can degrade when code relies on dynamic imports, re-export chains, or alias-heavy module patterns.",
+        "probability": "Medium",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Grade relations as exact, strong inferred, or weak inferred; retain evidence snippets and confidence so unresolved edges remain honest instead of overclaimed.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Schema inference may overstate API contracts",
+        "description": "Route discovery and serializer hints may expose shapes that are partial or framework-specific if validators are not tied back to handlers correctly.",
+        "probability": "Medium",
+        "impact": "Critical",
+        "score": "High",
+        "mitigation_plan": "Prefer explicit models and schema files first, require evidence sources on every endpoint contract, and preserve x-confidence metadata in generated OpenAPI.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Lower-trust parser families distort graph quality",
+        "description": "PHP, SQL, and CSS still rely on heuristic extraction, so promoting them into the canonical graph too early can pollute graph integrity.",
+        "probability": "High",
+        "impact": "Medium",
+        "score": "High",
+        "mitigation_plan": "Scope exact call-edge and endpoint work to Python and JS/TS first; fall back to inferred file-level edges with reduced confidence for heuristic parser families.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Benchmark drift hides regressions in semantic quality",
+        "description": "Current benchmarks emphasize parser extraction accuracy more than semantic graph correctness and contract stability.",
+        "probability": "Medium",
+        "impact": "Medium",
+        "score": "Medium",
+        "mitigation_plan": "Add semantic graph fixtures, OpenAPI snapshots, and confidence-ranking assertions to the test and benchmark layers before release packaging.",
+        "owner": "QA Maintainer",
+        "status": "Open"
+      }
+    ],
+    "change_log": [
+      {
+        "change_id": "CHG-001",
+        "date": "2026-05-09",
+        "requested_by": "Repository Maintainer",
+        "description": "Shipped baseline platform upgrades: AST-backed JS/TS parsing, parser trust metadata, public API exports, plugin registration, HTML output, and benchmark scaffolding.",
+        "impact": "Expanded the extractor from Markdown-only reporting into a more reusable analysis platform with confidence-aware behavior.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-002",
+        "date": "2026-05-10",
+        "requested_by": "Architecture Review",
+        "description": "Adopt a canonical semantic model for nodes, typed edges, endpoint contracts, and schema linkage before generating relations graphs or OpenAPI output.",
+        "impact": "Reorients future work away from file-level hint rendering toward machine-readable graph exports and contract generation from normalized semantic indexes.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-003",
+        "date": "2026-05-10",
+        "requested_by": "Repository Maintainer",
+        "description": "Corrected node.tasks.json from a generic starter template to a project-specific roadmap that reflects shipped work and the new semantic graph roadmap.",
+        "impact": "Restores task tracking integrity so future planning, review, and automation reflect the real project state.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      }
+    ],
+    "closure": {
+      "actual_end_date": null,
+      "delivered_on_time": null,
+      "delivered_on_budget": null,
+      "lessons_learned": [
+        "Parser trust and evidence need to remain attached to semantic exports, not just human-readable report sections.",
+        "A canonical intermediate model is the cleanest way to keep Markdown, structure JSON, graph exports, and API contracts consistent.",
+        "Heuristic parser families should degrade confidence explicitly instead of being presented as equivalent to AST-backed extraction."
+      ],
+      "sign_off_by": null,
+      "sign_off_date": null
+    }
+  },
+  "categories": [
+    {
+      "name": "Platform",
+      "description": "Core extraction, registry, packaging, and architectural foundation work.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Semantic Graph",
+      "description": "Canonical node, edge, symbol-resolution, and graph export work.",
+      "parent_category_name": null
+    },
+    {
+      "name": "API Contracts",
+      "description": "Endpoint discovery, schema linkage, and OpenAPI generation.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Quality",
+      "description": "Contract tests, snapshots, graph integrity validation, and benchmarks.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Documentation",
+      "description": "Specs, README guidance, and release-facing documentation.",
+      "parent_category_name": null
+    }
+  ],
+  "workers": [
+    {
+      "name": "Repository Maintainer",
+      "email": "maintainer@example.invalid",
+      "role": "Developer",
+      "skills": [
+        "Python",
+        "JavaScript",
+        "Static analysis",
+        "Architecture"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 40,
+      "timezone": "UTC"
+    },
+    {
+      "name": "QA Maintainer",
+      "email": "qa@example.invalid",
+      "role": "QA Engineer",
+      "skills": [
+        "Pytest",
+        "Contract testing",
+        "Snapshots",
+        "Benchmarking"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 20,
+      "timezone": "UTC"
+    }
+  ],
+  "tasks": [
+    {
+      "task_name": "Ship parser-confidence baseline and public integration surfaces",
+      "description": "Deliver the current stable baseline: AST-backed JS/TS parsing, parser trust metadata, public API exports, HTML output, plugin registration, and benchmark scaffolding.",
+      "acceptance_criteria": [
+        "AST-backed JS/TS parsing is wired into the core extractor",
+        "Parser trust metadata is rendered and available to automation",
+        "Public Python API exports and HTML output are documented and tested"
+      ],
+      "category_name": "Platform",
+      "sprint_name": "Wave 0 - Baseline Platform",
+      "start_date": "2026-05-01",
+      "end_date": "2026-05-09",
+      "due_date": "2026-05-09",
+      "priority": "Critical",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 28,
+      "actual_hours": 28,
+      "is_critical_path": true,
+      "tags": [
+        "baseline",
+        "parser-trust",
+        "public-api",
+        "html"
+      ],
+      "related_paths": [
+        "app.py",
+        "__init__.py",
+        "parsers/js_parser.py",
+        "parsers/js_ast_helper.mjs",
+        "README.md",
+        "benchmarks/**"
+      ],
+      "execution_context": {
+        "mode": "parallel",
+        "max_concurrency": 2,
+        "timeout_minutes": 90,
+        "working_directory": ".",
+        "tools_required": [
+          "python",
+          "node",
+          "npm",
+          "pytest"
+        ],
+        "output_artifacts": [
+          "PROJECT_SPEC.md",
+          "TEST_SPEC.md",
+          "benchmarks/results.json"
+        ]
+      },
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q",
+          "python app.py --root . --output PROJECT_SPEC.md",
+          "python app.py --root . --output TEST_SPEC.md --no-tree"
+        ],
+        "expected_outputs": [
+          "PROJECT_SPEC.md",
+          "TEST_SPEC.md"
+        ],
+        "success_signal": "The shipped baseline passes tests and produces confidence-aware project reports."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Replace regex JS extraction with Babel-backed helper",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-05-05"
+        },
+        {
+          "name": "Add parser trust, confidence, and fail-on-guarded behavior",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-05-06"
+        },
+        {
+          "name": "Ship public API, plugin examples, and HTML output",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-05-08"
+        },
+        {
+          "name": "Add benchmark scaffold and refresh specs",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-05-09"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Stabilize repository structure and analysis package boundaries",
+      "description": "Keep parser code, analysis modules, task templates, and ignore rules organized so later semantic graph work lands on a clean repository structure.",
+      "acceptance_criteria": [
+        "Non-parser analysis code is no longer stored under parsers/",
+        "Duplicated helper logic is centralized",
+        "Git initialization and ignore rules support local review without noise"
+      ],
+      "category_name": "Platform",
+      "sprint_name": "Wave 0 - Baseline Platform",
+      "start_date": "2026-05-08",
+      "end_date": "2026-05-10",
+      "due_date": "2026-05-10",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 10,
+      "actual_hours": 10,
+      "is_critical_path": false,
+      "tags": [
+        "cleanup",
+        "analysis",
+        "git",
+        "structure"
+      ],
+      "related_paths": [
+        "analysis/**",
+        "design/task-templates/**",
+        ".gitignore"
+      ],
+      "verification": {
+        "strategy": "command",
+        "commands": [
+          "git status --short",
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "analysis/__init__.py",
+          "analysis/api_surface.py",
+          "analysis/feature_exposure.py"
+        ],
+        "success_signal": "Project layout is coherent and tests remain green after the refactor."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Ship parser-confidence baseline and public integration surfaces",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Move API and exposure analysis into analysis package",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-05-09"
+        },
+        {
+          "name": "Deduplicate shared analysis helpers",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-05-09"
+        },
+        {
+          "name": "Rename task-template variants and review gitignore",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-10"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Define canonical semantic model for nodes, edges, endpoints, and schemas",
+      "description": "Introduce a typed intermediate model that captures symbols, imports, calls, routes, schemas, evidence, parser source, trust, and confidence separately from rendered output.",
+      "acceptance_criteria": [
+        "Data models define canonical IDs for file, module, class, function, method, constant, route, schema, CLI command, and MCP tool nodes",
+        "Typed edges cover imports, defines, calls, instantiates, inherits, decorates, reads, writes, exposes, validates-with, serializes-to, deserializes-from, route-handled-by, route-calls, and schema-describes",
+        "Each node and edge records source location, parser name, trust level, confidence, evidence, and inferred-vs-direct state"
+      ],
+      "category_name": "Semantic Graph",
+      "sprint_name": "Wave 1 - Canonical Model Design",
+      "start_date": "2026-05-10",
+      "end_date": "2026-05-14",
+      "due_date": "2026-05-14",
+      "priority": "Critical",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 12,
+      "actual_hours": 4,
+      "is_critical_path": true,
+      "tags": [
+        "semantic-model",
+        "graph",
+        "canonical"
+      ],
+      "related_paths": [
+        "app.py",
+        "analysis/api_surface.py",
+        "analysis/feature_exposure.py",
+        "tests/test_contracts.py"
+      ],
+      "verification": {
+        "strategy": "command",
+        "commands": [
+          "python -m pytest -q tests/test_contracts.py",
+          "python app.py --root . --output PROJECT_SPEC.md"
+        ],
+        "expected_outputs": [
+          "PROJECT_SPEC.md"
+        ],
+        "success_signal": "The semantic model is explicit enough that later graph and contract exports can be built without scraping report sections."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Stabilize repository structure and analysis package boundaries",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Define canonical node kinds and ID scheme",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-11"
+        },
+        {
+          "name": "Define typed edge vocabulary and confidence grading",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-05-12"
+        },
+        {
+          "name": "Define endpoint and schema component records",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-13"
+        },
+        {
+          "name": "Document export boundaries for Markdown, graph JSON, and OpenAPI",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-05-14"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Build symbol table and canonical node IDs",
+      "description": "Collect parsed definitions into a canonical symbol table keyed by stable IDs so imports, calls, routes, and schemas can resolve to internal symbols instead of raw file-level hints.",
+      "acceptance_criteria": [
+        "Every parsed definition can be assigned a stable canonical ID",
+        "Symbol table indexes symbols by file, module path, exported/public name, and kind",
+        "Internal references can resolve to file-level or symbol-level nodes with a recorded confidence tier"
+      ],
+      "category_name": "Semantic Graph",
+      "sprint_name": "Wave 2 - Graph Resolution",
+      "start_date": "2026-05-15",
+      "end_date": "2026-05-20",
+      "due_date": "2026-05-20",
+      "priority": "Critical",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 16,
+      "actual_hours": 16,
+      "is_critical_path": true,
+      "tags": [
+        "symbol-table",
+        "resolution",
+        "ids"
+      ],
+      "related_paths": [
+        "app.py",
+        "analysis/**",
+        "tests/test_contracts.py",
+        "tests/test_snapshots.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Define canonical semantic model for nodes, edges, endpoints, and schemas",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Index file and symbol nodes during project walk",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-05-17"
+        },
+        {
+          "name": "Resolve exported names and module aliases",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-05-19"
+        },
+        {
+          "name": "Persist canonical IDs into structure JSON and analysis APIs",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-05-20"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Resolve imports and definitions into typed relation edges",
+      "description": "Replace report-oriented relation lines with typed graph edges that preserve evidence, source location, parser metadata, and direct-vs-inferred confidence grades.",
+      "acceptance_criteria": [
+        "Import relations resolve to internal file or symbol targets when possible",
+        "Defines edges connect files/modules to declared symbols",
+        "Edges are graded as exact, strong inferred, or weak inferred with matching confidence values"
+      ],
+      "category_name": "Semantic Graph",
+      "sprint_name": "Wave 2 - Graph Resolution",
+      "start_date": "2026-05-18",
+      "end_date": "2026-05-24",
+      "due_date": "2026-05-24",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 18,
+      "actual_hours": 18,
+      "is_critical_path": true,
+      "tags": [
+        "relations",
+        "typed-edges",
+        "confidence"
+      ],
+      "related_paths": [
+        "app.py",
+        "analysis/**",
+        "tests/test_contracts.py",
+        "tests/test_snapshots.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Build symbol table and canonical node IDs",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Emit typed import and define edges from the canonical model",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-05-21"
+        },
+        {
+          "name": "Add evidence snippets and parser metadata to relation edges",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-05-22"
+        },
+        {
+          "name": "Render Markdown relations from graph export instead of ad hoc lines",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-05-24"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Add AST-backed call graph extraction for Python and JS/TS",
+      "description": "Extract precise call edges from the highest-confidence parser families first, then degrade to inferred file-level relations only when symbol resolution fails.",
+      "acceptance_criteria": [
+        "Python AST extraction emits call edges with handler/function source locations",
+        "JS/TS Babel-backed extraction emits call edges from the helper output",
+        "Call edges are stored as exact or inferred relations with evidence and confidence"
+      ],
+      "category_name": "Semantic Graph",
+      "sprint_name": "Wave 2 - Graph Resolution",
+      "start_date": "2026-05-20",
+      "end_date": "2026-05-30",
+      "due_date": "2026-05-30",
+      "priority": "High",
+      "complexity": "Very High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 22,
+      "actual_hours": 22,
+      "is_critical_path": true,
+      "tags": [
+        "call-graph",
+        "python-ast",
+        "babel"
+      ],
+      "related_paths": [
+        "parsers/python_parser.py",
+        "parsers/js_ast_helper.mjs",
+        "parsers/js_parser.py",
+        "tests/test_parsers.py",
+        "tests/test_contracts.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Build symbol table and canonical node IDs",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Extend Python parser output with call-site evidence",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-05-24"
+        },
+        {
+          "name": "Extend Babel helper output with call-site capture",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-05-27"
+        },
+        {
+          "name": "Resolve call targets against canonical symbol table",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-05-30"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Promote HTTP detection to canonical endpoint extraction",
+      "description": "Turn route discovery into first-class endpoint records that capture method, normalized path, handler symbol, parameters, evidence source, parser metadata, and confidence.",
+      "acceptance_criteria": [
+        "Route discovery supports framework decorators, router calls, and raw Node route guards through structured endpoint records",
+        "Each endpoint binds to a real handler symbol when the target can be resolved",
+        "Path and query parameter capture is normalized into endpoint metadata"
+      ],
+      "category_name": "API Contracts",
+      "sprint_name": "Wave 3 - Endpoint Contracts",
+      "start_date": "2026-06-01",
+      "end_date": "2026-06-07",
+      "due_date": "2026-06-07",
+      "priority": "Critical",
+      "complexity": "Very High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 20,
+      "actual_hours": 20,
+      "is_critical_path": true,
+      "tags": [
+        "routes",
+        "endpoints",
+        "handler-binding"
+      ],
+      "related_paths": [
+        "analysis/api_surface.py",
+        "analysis/feature_exposure.py",
+        "app.py",
+        "tests/test_app.py",
+        "tests/test_contracts.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Resolve imports and definitions into typed relation edges",
+          "type": "FS",
+          "lag_days": 0
+        },
+        {
+          "predecessor_task_name": "Add AST-backed call graph extraction for Python and JS/TS",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Normalize route discovery into endpoint records",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-06-03"
+        },
+        {
+          "name": "Bind endpoints to handlers and route-call edges",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 7,
+          "due_date": "2026-06-05"
+        },
+        {
+          "name": "Extract path and query parameters from known patterns",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-06-07"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Link schemas and validators to endpoint contracts",
+      "description": "Connect detected schemas, validation models, serializer functions, and request/response helpers to the canonical endpoint model so contract assembly has real evidence.",
+      "acceptance_criteria": [
+        "Endpoint contracts can reference explicit schema files or validation models when present",
+        "Request and response shapes are upgraded from generic defaults when real schema evidence exists",
+        "Schema linkage reuses detect_schemas and related exposure analysis instead of running a parallel disconnected path"
+      ],
+      "category_name": "API Contracts",
+      "sprint_name": "Wave 3 - Endpoint Contracts",
+      "start_date": "2026-06-05",
+      "end_date": "2026-06-12",
+      "due_date": "2026-06-12",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 16,
+      "actual_hours": 16,
+      "is_critical_path": true,
+      "tags": [
+        "schemas",
+        "validators",
+        "contracts"
+      ],
+      "related_paths": [
+        "analysis/feature_exposure.py",
+        "analysis/api_surface.py",
+        "docstring/docstring_checker.py",
+        "tests/test_contracts.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Promote HTTP detection to canonical endpoint extraction",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Map detect_schemas output into reusable canonical schema nodes",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-06-08"
+        },
+        {
+          "name": "Attach validators and serializers to request and response contracts",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-06-10"
+        },
+        {
+          "name": "Record schema evidence and confidence on endpoint components",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-06-12"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Export graph JSON and OpenAPI 3.1 from the canonical model",
+      "description": "Generate machine-readable graph and API contracts from the canonical semantic layer, keeping confidence and evidence available through vendor extensions and graph metadata.",
+      "acceptance_criteria": [
+        "Graph JSON export contains typed nodes, typed edges, evidence, parser metadata, and confidence",
+        "OpenAPI 3.1 export uses canonical endpoints and reusable component schemas",
+        "Confidence and evidence are preserved via export metadata or vendor extensions instead of being dropped during rendering"
+      ],
+      "category_name": "API Contracts",
+      "sprint_name": "Wave 3 - Endpoint Contracts",
+      "start_date": "2026-06-10",
+      "end_date": "2026-06-18",
+      "due_date": "2026-06-18",
+      "priority": "Critical",
+      "complexity": "Very High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 20,
+      "actual_hours": 20,
+      "is_critical_path": true,
+      "tags": [
+        "graph-json",
+        "openapi",
+        "export"
+      ],
+      "related_paths": [
+        "app.py",
+        "analysis/**",
+        "README.md",
+        "tests/test_snapshots.py"
+      ],
+      "execution_context": {
+        "mode": "serial",
+        "timeout_minutes": 90,
+        "working_directory": ".",
+        "tools_required": [
+          "python",
+          "pytest"
+        ],
+        "output_artifacts": [
+          "PROJECT_SPEC.md",
+          "TEST_SPEC.md",
+          "graph.json",
+          "openapi.json"
+        ]
+      },
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_contracts.py tests/test_snapshots.py",
+          "python app.py --root . --output PROJECT_SPEC.md"
+        ],
+        "expected_outputs": [
+          "PROJECT_SPEC.md",
+          "graph.json",
+          "openapi.json"
+        ],
+        "success_signal": "Downstream tools can consume graph and OpenAPI exports directly without scraping Markdown."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Resolve imports and definitions into typed relation edges",
+          "type": "FS",
+          "lag_days": 0
+        },
+        {
+          "predecessor_task_name": "Link schemas and validators to endpoint contracts",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Add graph JSON export path from canonical model",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 7,
+          "due_date": "2026-06-13"
+        },
+        {
+          "name": "Add OpenAPI 3.1 assembler and schema component lift",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-06-16"
+        },
+        {
+          "name": "Expose export flags and document confidence metadata",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-06-18"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Expand semantic graph and contract test coverage",
+      "description": "Add tests for symbol resolution, relation confidence, endpoint binding, parameter extraction, graph integrity, and OpenAPI stability so semantic regressions are visible immediately.",
+      "acceptance_criteria": [
+        "Tests verify imported names resolve to correct internal targets",
+        "Tests verify AST-backed edges rank above inferred edges",
+        "Graph integrity and OpenAPI snapshot tests cover canonical exports"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 3 - Endpoint Contracts",
+      "start_date": "2026-06-08",
+      "end_date": "2026-06-19",
+      "due_date": "2026-06-19",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 18,
+      "actual_hours": 18,
+      "is_critical_path": false,
+      "tags": [
+        "tests",
+        "graph-integrity",
+        "snapshots",
+        "openapi"
+      ],
+      "related_paths": [
+        "tests/test_contracts.py",
+        "tests/test_snapshots.py",
+        "tests/test_app.py",
+        "benchmarks/**"
+      ],
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        },
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Build symbol table and canonical node IDs",
+          "type": "FS",
+          "lag_days": 0
+        },
+        {
+          "predecessor_task_name": "Promote HTTP detection to canonical endpoint extraction",
+          "type": "FS",
+          "lag_days": 0
+        },
+        {
+          "predecessor_task_name": "Export graph JSON and OpenAPI 3.1 from the canonical model",
+          "type": "FF",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Add symbol resolution and relation confidence fixtures",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-06-12"
+        },
+        {
+          "name": "Add endpoint binding and parameter extraction tests",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-06-15"
+        },
+        {
+          "name": "Add graph integrity and OpenAPI snapshot tests",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-06-19"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Refresh documentation and future release guidance",
+      "description": "Update specs, README guidance, and next-step packaging notes so future contributors and downstream tools understand the canonical graph and contract export surfaces.",
+      "acceptance_criteria": [
+        "README documents graph JSON and OpenAPI export usage",
+        "Generated specs reflect the updated roadmap and semantic export direction",
+        "Future release guidance identifies packaging and adoption work as the next graph"
+      ],
+      "category_name": "Documentation",
+      "sprint_name": "Wave 3 - Endpoint Contracts",
+      "start_date": "2026-06-16",
+      "end_date": "2026-06-21",
+      "due_date": "2026-06-21",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Not Started",
+      "blocker_reason": null,
+      "progress_percentage": 0,
+      "estimated_hours": 8,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "docs",
+        "release",
+        "roadmap"
+      ],
+      "related_paths": [
+        "README.md",
+        "PROJECT_SPEC.md",
+        "TEST_SPEC.md",
+        "node.tasks.json"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Export graph JSON and OpenAPI 3.1 from the canonical model",
+          "type": "FS",
+          "lag_days": 0
+        },
+        {
+          "predecessor_task_name": "Expand semantic graph and contract test coverage",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Document semantic graph export workflow",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-06-18"
+        },
+        {
+          "name": "Document OpenAPI export confidence semantics",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-06-19"
+        },
+        {
+          "name": "Regenerate project specs and handoff notes",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-06-21"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    }
+  ],
+  "required_fields": [
+    "project.name",
+    "project.start_date",
+    "project.end_date",
+    "project.status",
+    "project.timezone",
+    "project.currency",
+    "project.project_manager",
+    "tasks[].task_name",
+    "tasks[].start_date",
+    "tasks[].end_date",
+    "tasks[].due_date",
+    "tasks[].priority",
+    "tasks[].status",
+    "tasks[].progress_percentage"
+  ],
+  "optional_fields": [
+    "project.description",
+    "project.budget",
+    "project.budget_spent",
+    "project.stakeholders",
+    "project.tags",
+    "project.milestones",
+    "project.sprints",
+    "project.risks",
+    "project.change_log",
+    "project.closure",
+    "tasks[].description",
+    "tasks[].acceptance_criteria",
+    "tasks[].category_name",
+    "tasks[].sprint_name",
+    "tasks[].complexity",
+    "tasks[].blocker_reason",
+    "tasks[].estimated_hours",
+    "tasks[].actual_hours",
+    "tasks[].is_critical_path",
+    "tasks[].tags",
+    "tasks[].related_paths",
+    "tasks[].execution_context",
+    "tasks[].verification",
+    "tasks[].assigned_workers",
+    "tasks[].reviewer",
+    "tasks[].dependencies",
+    "tasks[].subtasks",
+    "tasks[].attachments",
+    "tasks[].links",
+    "tasks[].comments",
+    "categories",
+    "workers"
+  ],
+  "changelog": [
+    {
+      "id": "CHG-004",
+      "date": "2026-05-10",
+      "description": "Completed Wave 1-3: canonical semantic model, symbol table, call graph extraction (Python + JS/TS), endpoint records, schema linkage, graph JSON / OpenAPI 3.1 export, and 19 new contract tests.",
+      "status": "Approved",
+      "impact": "High"
+    }
+  ]
+}

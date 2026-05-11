@@ -1,0 +1,151 @@
+{
+  "status": "ok",
+  "generated_at": "2026-05-09T17:35:19.090905+00:00",
+  "threshold_percent": 5.0,
+  "repos": [
+    {
+      "name": "psf/requests",
+      "sha": "v2.32.3",
+      "path": "D:\\tool\\extract_project_spec\\benchmarks\\repos\\requests",
+      "parsers": {
+        "unknown": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 0
+        },
+        "yaml_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 37
+        },
+        "md_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 183
+        },
+        "python_parser": {
+          "hits": 8,
+          "misses": 0,
+          "false_positives": 656
+        },
+        "css_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 21
+        },
+        "html_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 2
+        }
+      },
+      "file_count": 131
+    },
+    {
+      "name": "pallets/flask",
+      "sha": "3.0.3",
+      "path": "D:\\tool\\extract_project_spec\\benchmarks\\repos\\flask",
+      "parsers": {
+        "unknown": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 0
+        },
+        "yaml_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 28
+        },
+        "md_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 19
+        },
+        "json_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 6
+        },
+        "python_parser": {
+          "hits": 3,
+          "misses": 0,
+          "false_positives": 838
+        },
+        "html_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 14
+        },
+        "sql_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 2
+        },
+        "css_parser": {
+          "hits": 0,
+          "misses": 0,
+          "false_positives": 25
+        }
+      },
+      "file_count": 249
+    }
+  ],
+  "parsers": {
+    "unknown": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "yaml_parser": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 65.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "md_parser": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 202.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "python_parser": {
+      "hits": 11.0,
+      "misses": 0.0,
+      "false_positives": 1494.0,
+      "precision": 0.0073,
+      "recall": 1.0
+    },
+    "css_parser": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 46.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "html_parser": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 16.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "json_parser": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 6.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "sql_parser": {
+      "hits": 0.0,
+      "misses": 0.0,
+      "false_positives": 2.0,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  }
+}

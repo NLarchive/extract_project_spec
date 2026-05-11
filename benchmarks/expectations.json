@@ -1,0 +1,36 @@
+{
+  "psf/requests": {
+    "files": [
+      {
+        "path": "src/requests/api.py",
+        "expected_defs": [
+          "request",
+          "get",
+          "head",
+          "post",
+          "put",
+          "patch",
+          "delete",
+          "options"
+        ]
+      }
+    ]
+  },
+  "pallets/flask": {
+    "files": [
+      {
+        "path": "src/flask/app.py",
+        "expected_defs": [
+          "Flask"
+        ]
+      },
+      {
+        "path": "src/flask/helpers.py",
+        "expected_defs": [
+          "get_debug_flag",
+          "get_load_dotenv"
+        ]
+      }
+    ]
+  }
+}
