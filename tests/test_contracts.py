@@ -343,6 +343,45 @@ class TestSectionSchemas:
         lines = app._format_api_section(file_reports)
         assert lines[0] == "## API endpoints"
 
+    def test_parser_trust_section_is_list_of_strings(self, extractor_root):
+        """Verify the parser trust formatter returns a list of strings."""
+        file_reports = self._build_file_reports(extractor_root)
+        lines = app._format_parser_trust_section(file_reports)
+        assert isinstance(lines, list)
+        assert all(isinstance(ln, str) for ln in lines)
+
+    def test_parser_trust_section_contains_aggregate_table_header(self, extractor_root):
+        """Verify parser trust output includes the project-wide aggregate table."""
+        file_reports = self._build_file_reports(extractor_root)
+        lines = app._format_parser_trust_section(file_reports)
+        text = "\n".join(lines)
+        assert "| parser | mode | trust | avg confidence | files |" in text
+
+    def test_parser_trust_section_excludes_unsupported_from_aggregate_rows(self):
+        """Verify unsupported files are counted separately, not rendered as an unknown parser row."""
+        file_reports = [
+            ("README.txt", {"defs": [], "relations": [], "flow": [], "apis": []}),
+            (
+                "module.py",
+                {
+                    "defs": [],
+                    "relations": [],
+                    "flow": [],
+                    "apis": [],
+                    "parser": {
+                        "module_name": "python_parser",
+                        "parser_mode": "ast",
+                        "trust_level": "high",
+                        "confidence": 0.97,
+                    },
+                },
+            ),
+        ]
+        lines = app._format_parser_trust_section(file_reports)
+        joined = "\n".join(lines)
+        assert "| unknown |" not in joined
+        assert "[unsupported] 1 files used unsupported extensions" in joined
+
     def test_flow_lines_contain_only_valid_stages(self, extractor_root):
         """Verify every rendered flow tag uses a stage from the valid set.
 
@@ -486,6 +525,32 @@ class TestApiParser:
         files = [c["file"] for c in candidates]
         assert "lib/d3.v7.min.js" not in files
         assert "src/app.js" in files
+
+    def test_identify_core_surface_excludes_internal_parser_helpers(self):
+        """Verify parser-side JS helper scripts are excluded from API/MCP candidates."""
+        import analysis.api_surface as api_parser
+
+        file_reports = [
+            ("parsers/js_ast_helper.mjs", {"defs": [{"name": "clean", "type": "function"}] * 8, "flow": [], "apis": [], "relations": []}),
+            ("app.py", {"defs": [{"name": "parse_file_report", "type": "function"}] * 5, "flow": [{"stage": "transform"}], "apis": [], "relations": []}),
+        ]
+        candidates = api_parser.identify_core_surface(file_reports)
+        files = [c["file"] for c in candidates]
+        assert "parsers/js_ast_helper.mjs" not in files
+        assert "app.py" in files
+
+    def test_identify_core_surface_excludes_benchmark_files(self):
+        """Verify benchmark harness files are excluded from API/MCP candidates."""
+        import analysis.api_surface as api_parser
+
+        file_reports = [
+            ("benchmarks/run.py", {"defs": [{"name": "main", "type": "function"}] * 8, "flow": [{"stage": "transform"}], "apis": [], "relations": []}),
+            ("analysis/semantic_graph.py", {"defs": [{"name": "build_semantic_graph", "type": "function"}] * 5, "flow": [{"stage": "transform"}], "apis": [], "relations": []}),
+        ]
+        candidates = api_parser.identify_core_surface(file_reports)
+        files = [c["file"] for c in candidates]
+        assert "benchmarks/run.py" not in files
+        assert "analysis/semantic_graph.py" in files
 
     def test_format_api_surface_returns_list_of_strings(self, extractor_root):
         """Verify format_api_surface returns Markdown-ready string lines.

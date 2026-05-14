@@ -31,6 +31,7 @@ if _PARENT_DIR not in sys.path:
 
 import app
 
+# Git root for the sibling main repository when the wider workspace is available.
 _REPO_ROOT = app._find_git_root(_EXTRACTOR_ROOT) or os.path.dirname(
     os.path.dirname(_EXTRACTOR_ROOT)
 )

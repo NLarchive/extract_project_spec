@@ -1,65 +1,80 @@
 # Project Specification: extract_project_spec
-Generated: 2026-05-13 15:27
-<!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root D:\tool\extract_project_spec\ -->
+Generated: 2026-05-14 13:07
+<!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root . -->
 
 ## Folder structure
 
-D:\tool\extract_project_spec\analysis
-D:\tool\extract_project_spec\benchmarks
-D:\tool\extract_project_spec\docstring
-D:\tool\extract_project_spec\docstring\templates
-D:\tool\extract_project_spec\examples
-D:\tool\extract_project_spec\parsers
-D:\tool\extract_project_spec\tests
-D:\tool\extract_project_spec\tests\__snapshots__
-D:\tool\extract_project_spec\.dockerignore
-D:\tool\extract_project_spec\.gitignore
-D:\tool\extract_project_spec\__init__.py
-D:\tool\extract_project_spec\analysis\__init__.py
-D:\tool\extract_project_spec\analysis\api_surface.py
-D:\tool\extract_project_spec\analysis\feature_exposure.py
-D:\tool\extract_project_spec\analysis\semantic_graph.py
-D:\tool\extract_project_spec\analysis\utils.py
-D:\tool\extract_project_spec\api_server.py
-D:\tool\extract_project_spec\app.py
-D:\tool\extract_project_spec\benchmarks\expectations.json
-D:\tool\extract_project_spec\benchmarks\repos.json
-D:\tool\extract_project_spec\benchmarks\results.json
-D:\tool\extract_project_spec\benchmarks\run.py
-D:\tool\extract_project_spec\Dockerfile
-D:\tool\extract_project_spec\docstring\docstring_checker.py
-D:\tool\extract_project_spec\docstring\standards.yaml
-D:\tool\extract_project_spec\docstring\templates\javascript_template.js
-D:\tool\extract_project_spec\docstring\templates\python_template.py
-D:\tool\extract_project_spec\examples\__init__.py
-D:\tool\extract_project_spec\examples\custom_parser_plugin.py
-D:\tool\extract_project_spec\examples\toml_parser.py
-D:\tool\extract_project_spec\LICENSE
-D:\tool\extract_project_spec\node.tasks.json
-D:\tool\extract_project_spec\openapi.json
-D:\tool\extract_project_spec\package.json
-D:\tool\extract_project_spec\parsers\css_parser.py
-D:\tool\extract_project_spec\parsers\csv_parser.py
-D:\tool\extract_project_spec\parsers\html_parser.py
-D:\tool\extract_project_spec\parsers\js_ast_helper.mjs
-D:\tool\extract_project_spec\parsers\js_parser.py
-D:\tool\extract_project_spec\parsers\json_parser.py
-D:\tool\extract_project_spec\parsers\md_parser.py
-D:\tool\extract_project_spec\parsers\php_parser.py
-D:\tool\extract_project_spec\parsers\python_parser.py
-D:\tool\extract_project_spec\parsers\sql_parser.py
-D:\tool\extract_project_spec\parsers\yaml_parser.py
-D:\tool\extract_project_spec\pytest.ini
-D:\tool\extract_project_spec\README.md
-D:\tool\extract_project_spec\requirements.txt
-D:\tool\extract_project_spec\TEST_SPEC.md
-D:\tool\extract_project_spec\tests\__snapshots__\test_snapshots.ambr
-D:\tool\extract_project_spec\tests\conftest.py
-D:\tool\extract_project_spec\tests\test_app.py
-D:\tool\extract_project_spec\tests\test_contracts.py
-D:\tool\extract_project_spec\tests\test_parsers.py
-D:\tool\extract_project_spec\tests\test_property.py
-D:\tool\extract_project_spec\tests\test_snapshots.py
+.github
+.github/workflows
+analysis
+benchmarks
+benchmarks/fixtures
+benchmarks/fixtures/css_php_sql
+benchmarks/fixtures/css_php_sql/schema
+benchmarks/fixtures/css_php_sql/src
+benchmarks/fixtures/css_php_sql/styles
+docstring
+docstring/templates
+examples
+parsers
+tests
+.dockerignore
+.github/workflows/docker-publish.yml
+.github/workflows/release.yml
+.gitignore
+__init__.py
+ACCURACY.md
+analysis/__init__.py
+analysis/api_surface.py
+analysis/feature_exposure.py
+analysis/semantic_graph.py
+analysis/utils.py
+api_server.py
+app.py
+benchmarks/expectations.json
+benchmarks/fixtures/css_php_sql/schema/init.sql
+benchmarks/fixtures/css_php_sql/src/example.php
+benchmarks/fixtures/css_php_sql/styles/theme.css
+benchmarks/README.md
+benchmarks/repos.json
+benchmarks/results.json
+benchmarks/run.py
+Dockerfile
+docstring/__init__.py
+docstring/docstring_checker.py
+docstring/standards.yaml
+docstring/templates/javascript_template.js
+docstring/templates/python_template.py
+examples/__init__.py
+examples/custom_parser_plugin.py
+examples/toml_parser.py
+LICENSE
+node.tasks.json
+openapi.json
+package.json
+parsers/__init__.py
+parsers/css_parser.py
+parsers/csv_parser.py
+parsers/html_parser.py
+parsers/js_ast_helper.mjs
+parsers/js_parser.py
+parsers/json_parser.py
+parsers/md_parser.py
+parsers/php_parser.py
+parsers/python_parser.py
+parsers/sql_parser.py
+parsers/yaml_parser.py
+pyproject.toml
+pytest.ini
+README.md
+requirements.txt
+tests/conftest.py
+tests/test_app.py
+tests/test_benchmarks.py
+tests/test_contracts.py
+tests/test_parsers.py
+tests/test_property.py
+tests/test_snapshots.py
 
 ---
 
@@ -68,6 +83,14 @@ D:\tool\extract_project_spec\tests\test_snapshots.py
 structure from .dockerignore:  (no extractable definitions)
 
 structure from .gitignore:  (no extractable definitions)
+
+structure from ACCURACY.md:
+    [file-summary] Accuracy
+    [trust-moderate] [heading-1] # Accuracy
+    [trust-moderate] [heading-2] ## Aggregate parser metrics
+    [trust-moderate] [heading-2] ## Repository corpus
+    [trust-moderate] [heading-2] ## Thresholds
+    [trust-moderate] [heading-2] ## Notes
 
 structure from Dockerfile:  (no extractable definitions)
 
@@ -82,6 +105,9 @@ structure from README.md:
     [trust-moderate] [heading-2] ## CLI Usage
     [trust-moderate] [heading-2] ## HTTP API
     [trust-moderate] [heading-2] ## Docker
+    [trust-moderate] [heading-2] ## Release Packaging
+    [trust-moderate] [heading-2] ## Accuracy
+    [trust-moderate] [heading-2] ## Parser Roadmap
     [trust-moderate] [heading-2] ## Automation And Agent Integration
     [trust-moderate] [heading-2] ## Plugin Registry
     [trust-moderate] [heading-2] ## Test Documentation Guidance
@@ -93,22 +119,13 @@ structure from README.md:
     [trust-moderate] [heading-2] ## Structural vs Code Items
     [trust-moderate] [heading-2] ## Current Limitations
 
-structure from TEST_SPEC.md:
-    [file-summary] Project Specification: extract_project_spec
-    [trust-moderate] [heading-1] # Project Specification: extract_project_spec
-    [trust-moderate] [heading-2] ## File Structures
-    [trust-moderate] [heading-2] ## Parser trust
-    [trust-moderate] [heading-2] ## Relations structure
-    [trust-moderate] [heading-2] ## Flow structure
-    [trust-moderate] [heading-2] ## API endpoints
-
 structure from __init__.py:
     [file-summary] Public API for extract_project_spec.
-    VERSION = ...  «docstring: none»
+    VERSION = ...  «Public package version mirrored by the CLI and HTTP API surface.»
 
 structure from api_server.py:
     [file-summary] Lightweight HTTP API for extract_project_spec. Exposes the scanner over Python's standard-library HTTP server so the project ships a real provider API without adding a heavyweight web framework depend
-    SERVICE_VERSION = ...  «docstring: none»
+    SERVICE_VERSION = ...  «Version string exposed by the lightweight HTTP service contract.»
     class RouteRegistry  «Register callable handlers for HTTP method and path pairs.»:
         def __init__(self) -> None  «Initialize an empty in-memory route table.»
         def route(self, path: str, methods: Optional[List[str]]) -> Callable[[Callable[..., Dict[str, Any]]], Callable[..., Dict[str, Any]]]  «Register a function for one or more HTTP methods on a path.»
@@ -118,15 +135,20 @@ structure from api_server.py:
         def do_GET(self) -> None  «Handle GET requests using the registered route table.»
         def do_POST(self) -> None  «Handle POST requests using the registered route table.»
         def do_OPTIONS(self) -> None  «Handle CORS preflight for browser-based local tooling.»
-        def _dispatch(self) -> None  «docstring: none»
-        def _send_common_headers(self) -> None  «docstring: none»
-        def _send_json(self, status: HTTPStatus, payload: Dict[str, Any]) -> None  «docstring: none»
+        def _dispatch(self) -> None  «Route one HTTP request, execute handler logic, and serialize JSON errors.»
+        def _send_common_headers(self) -> None  «Write shared CORS and JSON response headers for all API responses.»
+        def _send_json(self, status: HTTPStatus, payload: Dict[str, Any]) -> None  «Send a JSON payload with the given HTTP status and content-length header.»
 
     def _normalize_root(root: str) -> str  «Return a normalized absolute project root and validate it exists.»
     def _normalize_file_path(path: str) -> str  «Return a normalized absolute file path and validate it exists.»
     def _collect_file_reports(root: str) -> List[Tuple[str, Dict[str, Any]]]  «Scan a root directory and return parsed file reports.»
     def _read_json_body(handler: BaseHTTPRequestHandler) -> Any  «Decode the request body as JSON when a payload is present.»
     def _body_object(body: Any) -> Dict[str, Any]  «Return a JSON object body or an empty mapping.»
+    def _parse_confidence(value: Any, default: float) -> float  «Parse and clamp a confidence value to the 0.0-1.0 range.»
+    def _query_min_confidence(query: Dict[str, List[str]]) -> float  «Return the minimum confidence requested by the query string.»
+    def _report_confidence(report: Dict[str, Any]) -> float  «Return the parser confidence associated with a file report.»
+    def _filter_report_items(report: Dict[str, Any], minimum: float) -> Dict[str, Any]  «Filter list-valued report fields by confidence when available.»
+    def _filter_exposure(exposure: Dict[str, Any], minimum: float) -> Dict[str, Any]  «Filter exposure lists by confidence while preserving structure.»
     def build_service_openapi() -> Dict[str, Any]  «Build the static OpenAPI contract for the stdlib HTTP service.»
     def health_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]  «Return a simple JSON health response for container and service checks.»
     def parse_file_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any]  «Parse one file and return its normalized extractor report.»
@@ -134,6 +156,107 @@ structure from api_server.py:
     def openapi_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]  «Return the OpenAPI contract for the stdlib service layer.»
     def serve_api(host: str, port: int) -> None  «Start the stdlib HTTP API server and block until interrupted.»
     def main() -> None  «Parse CLI arguments and launch the HTTP API server.»
+
+structure from app.py:
+    [file-summary] Walks the web project, respects .gitignore rules, dispatches each file to the appropriate language parser (PHP, JS/TS, Python, CSS/SCSS, HTML, SQL, Markdown), and writes a Markdown specification docum
+    _SCRIPT_DIR = ...  «Resolve the parsers directory»
+    _PARSERS_DIR = ...  «Resolve the parsers directory»
+    _ANALYSIS_DIR = ...  «Resolve the parsers directory»
+    _EXT_MAP: ...  «Declarative parser registry»
+    _PARSER_SPECS: ...  «Declarative parser registry»
+    _TEMPLATE_PATH_RE = ...  «Path hints used to classify template-like, schema-like, and task metadata files.»
+    _SCHEMA_PATH_RE = ...  «Path hints used to classify template-like, schema-like, and task metadata files.»
+    _TASK_METADATA_PATH_RE = ...  «Path hints used to classify template-like, schema-like, and task metadata files.»
+    _STRUCTURAL_ITEM_TYPES: ...  «Item types that represent structural or non-code entities and therefore cannot carry a JSDoc docstring. The missing-doc »
+    _CODE_DOC_TYPES: ...  «Code file extensions for which a missing module-level docstring is noteworthy.»
+    _PROJECT_DOCS_BASENAME = ...  «Companion audit file name for missing docstring entries.»
+    _ALWAYS_SKIP_FILES: ...  «Files always excluded regardless of .gitignore (lock files, generated artefacts)»
+    _ALWAYS_SKIP_DIRS: ...  «Directories always excluded, regardless of .gitignore»
+    _MAX_FILE_BYTES = ...  «Skip files larger than this (bytes)»
+    _PARSER_CACHE: ...  «In-process cache for imported parser modules keyed by module name.»
+    _FAIL_ON_GUARDED_THRESHOLD = ...  «Minimum parser confidence required when --fail-on-guarded is enabled.»
+    _LEADING_DOCBLOCK_RE = ...  «Leading module comment extractors used for file-summary inference.»
+    _LEADING_PHPDOC_RE = ...  «Leading module comment extractors used for file-summary inference.»
+    _LEADING_CSS_COMMENT_RE = ...  «Leading module comment extractors used for file-summary inference.»
+    _LEADING_SQL_COMMENT_RE = ...  «Leading module comment extractors used for file-summary inference.»
+    _CSV_COMMENT_RE = ...  «Leading module comment extractors used for file-summary inference.»
+    _JS_IMPORT_RE = ...  «Relation extraction patterns for JS/CSS/HTML assets.»
+    _JS_EXPORT_FROM_RE = ...  «Relation extraction patterns for JS/CSS/HTML assets.»
+    _JS_REQUIRE_RE = ...  «Relation extraction patterns for JS/CSS/HTML assets.»
+    _CSS_IMPORT_RE = ...  «Relation extraction patterns for JS/CSS/HTML assets.»
+    _HTML_ASSET_RE = ...  «Relation extraction patterns for JS/CSS/HTML assets.»
+    _YAML_SUMMARY_RE = ...  «YAML front fields commonly used as one-line file summaries.»
+    _JS_EXPRESS_ROUTE_RE = ...  «API / endpoint detection patterns Express/Koa: app.get('/path'), router.post('/path')»
+    _JS_PATH_GUARD_RE = ...  «Raw Node/worker routing: if (pathname === '/api/...') / if (path === '/api/...')»
+    _JS_REQUEST_METHOD_RE = ...  «Method guards inside raw Node/worker handlers: if (req.method === 'GET')»
+    _PY_ROUTE_RE = ...  «Python Flask/FastAPI: @app.route('/path'), @router.get('/path')»
+    _FLOW_STAGE_RULES: ...  «Python Flask/FastAPI: @app.route('/path'), @router.get('/path')»
+    _CORE_PUBLIC_FILE_HINTS: ...  «Python Flask/FastAPI: @app.route('/path'), @router.get('/path')»
+    _SUPPORTING_ROOT_HINTS: ...  «Python Flask/FastAPI: @app.route('/path'), @router.get('/path')»
+    class GitignoreFilter  «Minimal .gitignore semantics using fnmatch (no external deps).»:
+        def __init__(self, root: str, root_only: bool) -> None  «Initialize a gitignore filter scoped to a project root.»
+        def _load_cascade(self, from_dir: str, to_dir: str) -> None  «Load ``.gitignore`` files from one directory down to another.»
+        def maybe_load(self, directory: str) -> None  «Load a directory-local ``.gitignore`` file if not already seen.»
+        def _load(self, directory: str) -> None  «Load ignore rules from a single directory-level ``.gitignore`` file.»
+        def _matches_rule(self, abs_path: str, pattern: str, base: str, dir_only: bool, is_dir: bool) -> bool  «Return True when a concrete path matches one ignore rule.»
+        def is_ignored(self, abs_path: str) -> bool  «Return True when a path should be excluded by loaded ignore rules.»
+
+    def register_parser(extensions: List[str], module_name: str, spec: Dict[str, Any]) -> None  «Register a parser module and the file extensions it handles.»
+    def _find_git_root(start_dir: str) -> Optional[str]  «Walk upward from a directory to find the nearest Git root.»
+    def _default_project_root() -> str  «Pick a sensible default root for the current working directory.»
+    def _get_parser(module_name: str) -> Optional[Any]  «Import and cache a parser module by name.»
+    def _parser_spec_metadata(module_name: str) -> Dict[str, Any]  «Return parser registry metadata for a parser module.»
+    def _classify_file(abs_path: str, module_name: str) -> Dict[str, Any]  «Classify a file into parser family and graph subgroup metadata.»
+    def _make_diagnostic(level: str, code: str, message: str) -> Dict[str, str]  «Build a normalized parser diagnostic record.»
+    def _collect_parser_diagnostics(abs_path: str, parser_meta: Dict[str, Any], defs: List[Dict[str, Any]], content: Optional[str]) -> List[Dict[str, str]]  «Collect explicit parse diagnostics for formats with silent fallbacks.»
+    def _diagnostic_note_defs(diagnostics: List[Dict[str, str]]) -> List[Dict[str, Any]]  «Convert diagnostics into note entries for visible file-structure output.»
+    def _evaluate_completeness(abs_path: str, parser_meta: Dict[str, Any], defs: List[Dict[str, Any]], diagnostics: List[Dict[str, str]]) -> Dict[str, Any]  «Evaluate completeness gates for major structured format classes.»
+    def _compact_text(text: str, limit: int) -> str  «Collapse whitespace and truncate text to a fixed character limit.»
+    def _normalize_file_summary_text(text: str) -> str  «Normalize a module docstring so it becomes a clean file summary.»
+    def _docblock_summary(raw: str) -> str  «Extract the first narrative paragraph from a block comment body.»
+    def _normalize_summary_from_mapping(data: Any) -> str  «Build a one-line summary from common mapping keys.»
+    def _read_text_file(abs_path: str) -> str  «Read a text file as UTF-8 with replacement semantics.»
+    def _first_def(defs: List[Dict[str, Any]], types: Set[str]) -> Optional[Dict[str, Any]]  «Return the first parsed definition whose type matches a given set.»
+    def _extract_python_module_docstring(content: str) -> str  «Extract a module docstring from Python source without building a full AST.»
+    def _extract_file_summary(abs_path: str, defs: List[Dict[str, Any]], content: Optional[str]) -> str  «Infer a short file summary from content and parsed definitions.»
+    def _dedupe_named_entries(entries: List[Dict[str, str]]) -> List[Dict[str, str]]  «Deduplicate relation-like entries while preserving order.»
+    def _extract_relations(abs_path: str, content: Optional[str]) -> List[Dict[str, str]]  «Extract import and asset relations declared within a file.»
+    def _looks_like_http_endpoint(path_value: str) -> bool  «Return True when a path string looks like a documented HTTP endpoint.»
+    def _extract_braced_block(content: str, open_brace_index: int) -> str  «Return a balanced brace-delimited block from source text.»
+    def _extract_js_guarded_routes(content: str) -> List[Dict[str, str]]  «Extract raw Node or worker routes guarded by path and method checks.»
+    def _string_values_from_ast(node: ast.AST) -> List[str]  «Return string literal values from a simple AST node shape.»
+    def _extract_python_decorated_routes(content: str) -> List[Dict[str, str]]  «Extract Python HTTP routes from decorator calls using the AST.»
+    def _is_test_rel_path(rel_path: str) -> bool  «Return True when a project-relative path points to a test file.»
+    def _extract_apis(abs_path: str, content: Optional[str]) -> List[Dict[str, str]]  «Detect provider-defined HTTP endpoints declared in a file.»
+    def _infer_flow(defs: List[Dict[str, Any]]) -> List[Dict[str, Any]]  «Infer high-level flow stages from parsed symbol names.»
+    def _normalize_report(abs_path: str, raw: Any) -> Dict[str, Any]  «Normalize parser output into the standard per-file report shape.»
+    def parse_file_report(abs_path: str) -> Dict[str, Any]  «Parse one file and return the normalized report plus derived metadata.»
+    def parse_file(abs_path: str) -> List[Dict[str, Any]]  «Parse one file and return only its extracted definition entries.»
+    def _build_flat_listing(root: str, gi: GitignoreFilter, output_path: Optional[str]) -> List[str]  «Return a flat, sorted listing of directories and files under a root.»
+    def _build_folder_structure_lines(root: str, gi: GitignoreFilter, output_path: Optional[str]) -> List[str]  «Return the rendered folder structure listing using relative paths.»
+    def _build_tree(directory: str, gi: GitignoreFilter, prefix: str, depth: int, max_depth: int) -> List[str]  «Build a printable tree representation for a directory hierarchy.»
+    def _fmt_doc(doc: str, missing_label: str, quality_label: str) -> str  «Return a truncated single-line annotation for a symbol docstring.»
+    def _trust_badge_prefix(parser_meta: Dict[str, Any]) -> str  «Return an inline trust badge prefix for non-high-confidence parsers.»
+    def _format_file_section(rel_path: str, defs_or_report: Any, missing_label: str, include_file_summary: bool) -> List[str]  «Render the file-structure block for one parsed file.»
+    def _format_parser_trust_section(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[str]  «Render parser trust, diagnostics posture, and roadmap notes.»
+    def _format_benchmarks_section(root: str) -> List[str]  «Render a benchmark summary section when benchmark artifacts are available.»
+    def _format_project_tasks_section(root: str) -> List[str]  «Render a compact summary of node.tasks.json when present.»
+    def _format_docstring_audit_section(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[str]  «Render a concise docstring coverage section for PROJECT_SPEC.md.»
+    def _format_missing_docs_section(file_reports: List[Tuple[str, Dict[str, Any]]], missing_label: str) -> List[str]  «Render a compact audit file for symbols with no docstring.»
+    def _slugify(text: str) -> str  «Return a stable anchor-friendly slug for headings and file ids.»
+    def _html_badge(parser_meta: Dict[str, Any]) -> str  «Render a trust badge for the HTML report.»
+    def _render_html_report(project_name: str, generated_at: str, root: str, folder_lines: List[str], file_reports: List[Tuple[str, Dict[str, Any]]], parser_trust_lines: List[str], relation_lines: List[str], flow_lines: List[str], api_lines: List[str], exposure_lines: Optional[List[str]]) -> str  «Render a self-contained HTML report for structure, trust, relations, and flow.»
+    def _format_relations_section(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[str]  «Render the project-wide relations section.»
+    def _format_flow_section(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[str]  «Render the project-wide flow section.»
+    def _collect_api_methods(file_reports: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Set[str]]  «Collect HTTP methods grouped by API path across all file reports.»
+    def _build_report_index(file_reports: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Dict[str, Any]]  «Build a lookup map from POSIX relative path to report dict.»
+    def _summarize_core_file_hint(report: Dict[str, Any], fallback: str) -> str  «Return the best summary text for a suggested core file.»
+    def _format_project_focus_section(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[str]  «Render the optional project-focus section for public web apps.»
+    def _format_api_context(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[str]  «Render contextual API posture notes inferred from the scanned project.»
+    def _format_api_section(file_reports: List[Tuple[str, Dict[str, Any]]], root: str) -> List[str]  «Render the full API section including context and detected endpoints.»
+    def walk_project(root: str, gi: GitignoreFilter) -> List[Tuple[str, str]]  «Walk a project tree and collect all non-ignored files.»
+    def build_structure_json(file_reports: List[Tuple[str, Dict[str, Any]]], project_name: str) -> Dict[str, Any]  «Build a graph-display-compatible structure from collected file reports.»
+    def main() -> None  «Parse CLI arguments, scan the project, and write all requested outputs.»
 
 structure from node.tasks.json:
     [file-summary] Project task graph for extract_project_spec. Tracks shipped parser/reporting capabilities plus the next semantic graph and OpenAPI development wave.
@@ -166,9 +289,28 @@ structure from package.json:
     [json-key] license: "MIT"
     [json-key] dependencies: {@babel/parser}
 
+structure from pyproject.toml:  (no extractable definitions)
+
 structure from pytest.ini:  (no extractable definitions)
 
 structure from requirements.txt:  (no extractable definitions)
+
+structure from .github/workflows/docker-publish.yml:
+    [file-summary] docker-publish
+    [yaml-key] name: "docker-publish"
+    [yaml-key] True: {workflow_dispatch, push}
+    [yaml-key] permissions: {contents, packages}
+    [yaml-key] jobs: {publish}
+    [yaml-job] job: publish (6 steps)
+
+structure from .github/workflows/release.yml:
+    [file-summary] release
+    [yaml-key] name: "release"
+    [yaml-key] True: {workflow_dispatch, push}
+    [yaml-key] permissions: {contents}
+    [yaml-key] jobs: {build, publish-pypi}
+    [yaml-job] job: build (9 steps)
+    [yaml-job] job: publish-pypi (2 steps)
 
 structure from analysis/__init__.py:
     [file-summary] Analysis helpers for API surface and feature exposure.
@@ -184,28 +326,32 @@ structure from analysis/api_surface.py:
     _PY_TYPER_RE = ...  «CLI detection patterns»
     _PY_MAIN_GUARD_RE = ...  «CLI detection patterns»
     _JS_PROCESS_ARGV_RE = ...  «CLI detection patterns»
-    _CODE_EXTS: ...  «Helpers»
-    _CLI_KIND_LABELS: ...  «docstring: none»
+    _CODE_EXTS: ...  «Source file extensions considered when scoring API and MCP candidates.»
+    _CLI_KIND_LABELS: ...  «Human-readable labels for CLI entry-point kinds detected in source files.»
     def detect_mcp_tools(root: str, file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]  «Return MCP tool and MCP import entries found across the project.»
     def detect_cli_entries(root: str, file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]  «Return CLI entry-point entries found across the project.»
     def _pick_public_names(callable_defs: List[Dict[str, Any]], limit: int) -> List[str]  «Return up to *limit* callable names, preferring public symbols first.»
     def _is_test_file(rel_posix: str) -> bool  «Return True when a relative path points to a test file.»
     def _is_vendor_or_minified(rel_posix: str) -> bool  «Return True for vendored or minified files that should be skipped.»
+    def _is_internal_parser_helper(rel_posix: str) -> bool  «Return True for internal parser-side helper scripts not meant as public API.»
+    def _is_benchmark_file(rel_posix: str) -> bool  «Return True for benchmark harness files that should not be suggested as APIs.»
     def identify_core_surface(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, Any]]  «Identify files with high-value callable surface suitable for API/MCP exposure.»
     def format_api_surface(file_reports: List[Tuple[str, Dict[str, Any]]], root: str) -> List[str]  «Build tagged lines describing the project's API surface.»
 
 structure from analysis/feature_exposure.py:
     [file-summary] Feature exposure detection for extract_project_spec. Scans file_reports to identify: - Data formats a project can produce/consume (JSON, CSV, ICS, NDJSON …) - Connector/adapter patterns (BaseConnector
-    _CODE_EXTS: ...  «docstring: none»
-    _JSON_WRITE_RE = ...  «docstring: none»
-    _CSV_WRITE_RE = ...  «docstring: none»
-    _ICS_WRITE_RE = ...  «docstring: none»
-    _NDJSON_WRITE_RE = ...  «docstring: none»
-    _JSON_READ_RE = ...  «docstring: none»
-    _CSV_READ_RE = ...  «docstring: none»
-    _ICS_READ_RE = ...  «docstring: none»
-    _CONNECTOR_CLASS_RE = ...  «docstring: none»
-    _MAP_FUNCTION_RE = ...  «docstring: none»
+    _CODE_EXTS: ...  «Source file extensions that participate in feature-exposure heuristics.»
+    _JSON_WRITE_RE = ...  «Heuristics for project code that writes specific interchange formats.»
+    _CSV_WRITE_RE = ...  «Heuristics for project code that writes specific interchange formats.»
+    _ICS_WRITE_RE = ...  «Heuristics for project code that writes specific interchange formats.»
+    _NDJSON_WRITE_RE = ...  «Heuristics for project code that writes specific interchange formats.»
+    _JSON_READ_RE = ...  «Heuristics for project code that reads specific interchange formats.»
+    _CSV_READ_RE = ...  «Heuristics for project code that reads specific interchange formats.»
+    _ICS_READ_RE = ...  «Heuristics for project code that reads specific interchange formats.»
+    _CONNECTOR_CLASS_RE = ...  «Naming patterns for connector and mapping code worth surfacing in reports.»
+    _MAP_FUNCTION_RE = ...  «Naming patterns for connector and mapping code worth surfacing in reports.»
+    def _report_confidence(report: Dict[str, Any]) -> float  «Return the parser confidence associated with a file report.»
+    def _item(file_path: str, confidence: float, **extra) -> Dict[str, Any]  «Build a scored exposure item dictionary.»
     def _is_test_file(rel_posix: str) -> bool  «Return True when a relative path points to a test file.»
     def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Any]  «Detect data formats a project can produce and consume.»
     def detect_schemas(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]  «Find JSON-schema, OpenAPI, and data template files.»
@@ -269,36 +415,74 @@ structure from analysis/utils.py:
     def read_text(abs_path: str) -> str  «Read a source file as UTF-8 text with replacement semantics.»
     def to_posix(path: str) -> str  «Normalize a path string to use forward slashes.»
 
+structure from benchmarks/README.md:
+    [file-summary] Benchmarks
+    [trust-moderate] [heading-1] # Benchmarks
+    [trust-moderate] [heading-2] ## Contents
+    [trust-moderate] [heading-2] ## Reproducing a run
+    [trust-moderate] [heading-2] ## Interpreting results
+    [trust-moderate] [heading-2] ## Adding repositories
+
 structure from benchmarks/expectations.json:
     [json-key] psf/requests: {files}
     [json-key] pallets/flask: {files}
+    [json-key] local/css-php-sql-fixtures: {files}
+    [json-key] thresholds: {default, python_parser, css_parser, php_parser, sql_parser}
 
 structure from benchmarks/repos.json:
-    [json-key] repos: [2 items]
+    [json-key] repos: [3 items]
 
 structure from benchmarks/results.json:
     [json-key] status: "ok"
-    [json-key] generated_at: "2026-05-09T17:35:19.090905+00:00"
+    [json-key] generated_at: "2026-05-14T17:06:25.005452+00:00"
     [json-key] threshold_percent: 5.0
-    [json-key] repos: [2 items]
-    [json-key] parsers: {unknown, yaml_parser, md_parser, python_parser, css_parser, +3 more}
+    [json-key] repos: [3 items]
+    [json-key] parsers: {python_parser, css_parser, php_parser, sql_parser}
 
 structure from benchmarks/run.py:
     [file-summary] Benchmark runner for extract_project_spec. Clones fixed-SHA repositories, runs the extractor, and aggregates parser hit, miss, and false-positive counts from a curated expectation file when present.
-    ROOT = ...  «docstring: none»
-    MANIFEST_PATH = ...  «docstring: none»
-    RESULTS_PATH = ...  «docstring: none»
-    EXPECTATIONS_PATH = ...  «docstring: none»
-    REPOS_DIR = ...  «docstring: none»
-    DEFAULT_THRESHOLD = ...  «docstring: none»
-    def _load_json(path: Path, default: Any) -> Any  «docstring: none»
-    def _run(command: List[str], cwd: Path | None) -> None  «docstring: none»
-    def _ensure_repo(entry: Dict[str, str]) -> Path  «docstring: none»
-    def _build_file_reports(repo_path: Path) -> List[Dict[str, Any]]  «docstring: none»
-    def _score_repo(repo_name: str, reports: List[Dict[str, Any]], expectations: Dict[str, Any]) -> Dict[str, Dict[str, int]]  «docstring: none»
-    def _merge_totals(repo_scores: List[Dict[str, Dict[str, int]]]) -> Dict[str, Dict[str, float]]  «docstring: none»
-    def _compare_with_previous(previous: Dict[str, Any], current: Dict[str, Any], threshold_percent: float) -> List[str]  «docstring: none»
-    def main() -> None  «docstring: none»
+    ROOT = ...  «Directory that contains the benchmark runner and its committed artifacts.»
+    MANIFEST_PATH = ...  «Manifest of benchmark repositories and their pinned SHAs.»
+    RESULTS_PATH = ...  «Output JSON containing the last verified aggregate benchmark results.»
+    EXPECTATIONS_PATH = ...  «Expected parser hits and threshold configuration for regression checks.»
+    REPOS_DIR = ...  «Local clone cache for benchmark repositories.»
+    ACCURACY_PATH = ...  «Published markdown summary generated from benchmark results.»
+    DEFAULT_THRESHOLD = ...  «Default allowed recall regression percentage versus the previous baseline.»
+    def _load_json(path: Path, default: Any) -> Any  «Return parsed JSON from *path* or *default* when the file does not exist.»
+    def _run(command: List[str], cwd: Path | None) -> None  «Run a subprocess command and raise on non-zero exit status.»
+    def _run_capture(command: List[str], cwd: Path | None) -> str  «Run a subprocess command and return stripped stdout text.»
+    def _ref_is_available(repo_path: Path, ref: str) -> bool  «Return True when a Git ref is already present in a local repository.»
+    def _ensure_repo(entry: Dict[str, str], offline: bool) -> Path  «Clone or update one benchmark repository and checkout its pinned SHA.»
+    def _build_file_reports(repo_path: Path) -> List[Dict[str, Any]]  «Scan one repository and return compact parser-report records per file.»
+    def _score_repo(repo_name: str, reports: List[Dict[str, Any]], expectations: Dict[str, Any]) -> Dict[str, Dict[str, int]]  «Score one repository by parser hits, misses, and false positives.»
+    def _merge_totals(repo_scores: List[Dict[str, Dict[str, int]]]) -> Dict[str, Dict[str, float]]  «Merge per-repo parser counters and compute precision/recall aggregates.»
+    def _compare_with_previous(previous: Dict[str, Any], current: Dict[str, Any], threshold_percent: float) -> List[str]  «Return recall regressions that exceed the configured percentage threshold.»
+    def _check_thresholds(current: Dict[str, Any], expectations: Dict[str, Any]) -> List[str]  «Validate parser metrics against explicit expectations thresholds.»
+    def _results_status(results: Dict[str, Any]) -> str  «Return a high-level status label for one benchmark result set.»
+    def _render_accuracy_markdown(results: Dict[str, Any], expectations: Dict[str, Any]) -> str  «Render benchmark results as a publishable Markdown report.»
+    def _write_accuracy_report(path: Path, results: Dict[str, Any], expectations: Dict[str, Any]) -> None  «Write the Markdown accuracy report next to the committed JSON results.»
+    def main() -> None  «Run benchmark repositories, write aggregated results, and fail on regressions.»
+
+structure from benchmarks/fixtures/css_php_sql/schema/init.sql:
+    [file-summary] Canonical users table
+    [trust-moderate] [table] CREATE TABLE analytics.users  «Canonical users table»
+    [trust-moderate] [view] CREATE VIEW active_users  «Active users view»
+
+structure from benchmarks/fixtures/css_php_sql/src/example.php:
+    [file-summary] Service that fetches user records.
+    [trust-moderate] const APP_ENV  «docstring: none»
+    [trust-moderate] final class UserService  «Service that fetches user records.»:
+        [trust-moderate] public function fetchById(int $id) : array  «Fetch a user by identifier.»
+
+    [trust-moderate] function helper_format(string $value) : string  «docstring: none»
+
+structure from benchmarks/fixtures/css_php_sql/styles/theme.css:
+    [trust-moderate] [section] /* === Theme === */
+    [trust-moderate] [css-variable] --brand-color
+    [trust-moderate] [selector] .button
+
+structure from docstring/__init__.py:
+    [file-summary] Docstring quality helpers for extract_project_spec.
 
 structure from docstring/docstring_checker.py:
     [file-summary] Docstring quality checker for extract_project_spec. Validates each parsed definition against the universal standard defined in ``docstring/standards.yaml``. Re-reads source files to inspect full docst
@@ -360,8 +544,11 @@ structure from examples/custom_parser_plugin.py:
 
 structure from examples/toml_parser.py:
     [file-summary] Minimal TOML parser example for the extract_project_spec plugin registry.
-    def _summarize(value: Any) -> str  «docstring: none»
-    def parse(file_path: str) -> List[Dict[str, Any]]  «docstring: none»
+    def _summarize(value: Any) -> str  «Return a compact structural summary for one TOML value.»
+    def parse(file_path: str) -> List[Dict[str, Any]]  «Parse a TOML file and emit top-level key entries for the plugin example.»
+
+structure from parsers/__init__.py:
+    [file-summary] Builtin parsers for extract_project_spec.
 
 structure from parsers/css_parser.py:
     [file-summary] Extracts named sections (from /* === ... === */ or /* --- ... --- */ banners), CSS custom properties from :root, SCSS mixins/functions, and key top-level selectors from CSS / SCSS / SASS files. Return
@@ -373,6 +560,9 @@ structure from parsers/css_parser.py:
     _INCLUDE_RE = ...  «SCSS @include (for documenting usage of mixins)»
     _TOP_SELECTOR_RE = ...  «Top-level (non-nested) selectors — heuristic: lines NOT starting with spaces/tabs»
     _SKIP_SELECTORS = ...  «Selectors to skip — too generic or are at-rules»
+    def _node_text(content: str, node: Any) -> str  «Return source text covered by one Tree-sitter node.»
+    def _walk(node: Any)  «Yield one Tree-sitter node and all descendants.»
+    def _parse_with_tree_sitter(content: str) -> List[Dict[str, Any]]  «Parse CSS selectors and variables using Tree-sitter when available.»
     def _lineno(content: str, offset: int) -> int  «Convert a byte offset into a 1-based line number.»
     def parse(file_path: str) -> List[Dict[str, Any]]  «Parse a CSS or SCSS file and return structured definition entries.»
 
@@ -397,36 +587,36 @@ structure from parsers/html_parser.py:
     def parse(file_path: str) -> List[Dict[str, Any]]  «Parse an HTML file and return semantic structure entries.»
 
 structure from parsers/js_ast_helper.mjs:
-    [file-summary] No top-level file docstring detected
-    const _SKIP_CALLEES  «docstring: none»
-    const _FUNC_NODE_TYPES  «docstring: none»
-    function clean(value)  «docstring: none»
-    function slice(node)  «docstring: none»
-    function lineFor(node)  «docstring: none»
-    function nameFor(node)  «docstring: none»
-    function paramsText(params)  «docstring: none»
-    function returnTypeText(node)  «docstring: none»
-    function docSummary(comments)  «docstring: none»
-    function calleeLabel(callee)  «docstring: none»
-    function firstStringArg(args)  «docstring: none»
-    function isFunctionLike(node)  «docstring: none»
-    function functionSignature(node, name)  «docstring: none»
-    function arrowSignature(name, node)  «docstring: none»
-    function methodSignature(node, name)  «docstring: none»
-    function classSignature(node, name)  «docstring: none»
-    function add(entry)  «docstring: none»
-    function addCall(entry)  «docstring: none»
-    function walkCalls(node, fnName, depth)  «docstring: none»
-    function processClass(node, comments)  «docstring: none»
-    function processVariableDeclaration(node, comments)  «docstring: none»
-    function processStatement(node, inheritedComments = [])  «docstring: none»
-    function processExpression(node, comments, fallbackLine)  «docstring: none»
+    [file-summary] AST helper for parsers/js_parser.py.
+    const _SKIP_CALLEES  «Callee roots to ignore because they are framework/test boilerplate.»
+    const _FUNC_NODE_TYPES  «Function-like Babel node types that define local call-graph scope.»
+    function clean(value)  «Normalize whitespace and coerce nullish values to an empty string.»
+    function slice(node)  «Return the raw source substring covered by an AST node.»
+    function lineFor(node)  «Return the 1-based source line for a node, or 0 when unavailable.»
+    function nameFor(node)  «Resolve a readable symbol name from identifier-like Babel nodes.»
+    function paramsText(params)  «Render parameter nodes as a compact comma-separated signature fragment.»
+    function returnTypeText(node)  «Render a compact return-type annotation for TS/Flow function nodes.»
+    function docSummary(comments)  «Extract a short summary from the nearest preceding JSDoc block.»
+    function calleeLabel(callee)  «Convert a callee AST expression into a dotted call label.»
+    function firstStringArg(args)  «Return the first string-like argument value from a call expression.»
+    function isFunctionLike(node)  «Return true when the node represents a function-like construct.»
+    function functionSignature(node, name)  «Build a function signature string for declarations/expressions.»
+    function arrowSignature(name, node)  «Build a signature string for arrow function expressions.»
+    function methodSignature(node, name)  «Build a method signature string for class members.»
+    function classSignature(node, name)  «Build a signature string for class declarations.»
+    function add(entry)  «Add one definition entry if it has not already been emitted.»
+    function addCall(entry)  «Add one call-site entry if it has not already been emitted.»
+    function walkCalls(node, fnName, depth)  «Recursively walk an AST node and collect call sites under a function scope.»
+    function processClass(node, comments)  «Extract class and method entries from a class declaration node.»
+    function processVariableDeclaration(node, comments)  «Extract function/constant entries from one variable declaration.»
+    function processStatement(node, inheritedComments = [])  «Process one statement node and dispatch to the appropriate extractor.»
+    function processExpression(node, comments, fallbackLine)  «Process an expression node and extract test/describe blocks when present.»
 
 structure from parsers/js_parser.py:
     [file-summary] AST-backed JavaScript and TypeScript parser. Uses a small Node.js helper powered by @babel/parser to extract classes, methods, functions, constants, and test blocks from JS/TS source files. Returns li
-    _SCRIPT_DIR = ...  «docstring: none»
-    _HELPER_PATH = ...  «docstring: none»
-    _PROJECT_ROOT = ...  «docstring: none»
+    _SCRIPT_DIR = ...  «Directory that contains this parser module and the bundled Node helper.»
+    _HELPER_PATH = ...  «Absolute path to the Babel-based helper used for JS/TS AST extraction.»
+    _PROJECT_ROOT = ...  «Project root used as the Node subprocess working directory.»
     def _run_helper_raw(file_path: str) -> Dict[str, Any]  «Invoke the Babel AST helper and return the parsed ``{defs, calls}`` dict.»
     def parse(file_path: str) -> List[Dict[str, Any]]  «Parse a JavaScript or TypeScript file into definition entries.»
     def parse_report(file_path: str) -> Dict[str, Any]  «Parse a JavaScript or TypeScript file and return defs plus call-site data.»
@@ -454,12 +644,19 @@ structure from parsers/php_parser.py:
     _FUNCTION_RE = ...  «Matches methods AND top-level functions; visibility prefix is the indicator»
     _CONST_DECL_RE = ...  «Matches methods AND top-level functions; visibility prefix is the indicator»
     _DEFINE_RE = ...  «Matches methods AND top-level functions; visibility prefix is the indicator»
+    _TS_CLASS_TYPE_MAP = ...  «Matches methods AND top-level functions; visibility prefix is the indicator»
+    def _node_text(content: str, node: Any) -> str  «Return source text covered by one Tree-sitter node.»
+    def _node_name(content: str, node: Any) -> str  «Return the canonical name field text for one syntax node.»
+    def _compact_signature(signature: str, limit: int) -> str  «Collapse whitespace and trim overly-long signature text.»
+    def _walk(node: Any)  «Yield one Tree-sitter node and all descendants.»
     def _lineno(content: str, offset: int) -> int  «Convert a character offset into a 1-based line number.»
     def _phpdoc_summary(raw: str) -> str  «Return the first paragraph before any PHPDoc tag.»
     def _preceding_doc(content: str, start: int) -> str  «Return PHPDoc summary for the /** */ block immediately before *start*.»
     def _build_class_ranges(content: str) -> List[Tuple[str, int, int]]  «Return class body ranges by brace counting.»
     def _class_at(ranges: List[Tuple[str, int, int]], pos: int) -> str  «Return the innermost class name whose block contains *pos*.»
     def _clean_params(params: str) -> str  «Collapse internal whitespace in a PHP parameter list.»
+    def _parse_with_tree_sitter(content: str) -> List[Dict[str, Any]]  «Parse PHP symbols using Tree-sitter when available.»
+    def _parse_with_regex(content: str) -> List[Dict[str, Any]]  «Parse PHP symbols with the legacy regex implementation.»
     def parse(file_path: str) -> List[Dict[str, Any]]  «Parse a PHP file and return structured definition entries.»
 
 structure from parsers/python_parser.py:
@@ -499,7 +696,7 @@ structure from tests/conftest.py:
     _TEST_DIR = ...  «Canonical project paths»
     _EXTRACTOR_ROOT = ...  «Canonical project paths»
     _PARENT_DIR = ...  «Canonical project paths»
-    _REPO_ROOT = ...  «docstring: none»
+    _REPO_ROOT = ...  «Git root for the sibling main repository when the wider workspace is available.»
     def repo_root() -> str  «Return the absolute path to the main repository root.»
     def extractor_root() -> str  «Return the absolute path to the extractor project root.»
     def gi_repo(repo_root: str) -> app.GitignoreFilter  «Return a GitignoreFilter configured for the main repository.»
@@ -509,7 +706,7 @@ structure from tests/conftest.py:
     def make_py_file(tmp_path) -> Callable[[str, str], str]  «Return a factory that writes a Python file inside the temp directory.»
 
 structure from tests/test_app.py:
-    [file-summary] No top-level file docstring detected
+    [file-summary] Integration and end-to-end tests for the main extractor application module.
     _TEST_DIR = ...  «Paths to the two real projects used for integration validation. Derived from this test file's own location so they work »
     _EXTRACTOR_ROOT = ...  «Paths to the two real projects used for integration validation. Derived from this test file's own location so they work »
     _REPO_ROOT = ...  «Paths to the two real projects used for integration validation. Derived from this test file's own location so they work »
@@ -518,7 +715,7 @@ structure from tests/test_app.py:
         def test_parse_file_imports_python_parser_from_parsers_subfolder(self)  «Verify Python files are dispatched to the bundled Python parser.»
         def test_parse_file_imports_css_parser_and_extracts_selectors(self)  «Verify CSS files are dispatched to the CSS parser and yield structure entries.»
         def test_build_flat_listing_includes_directories_and_files(self)  «Verify the flat listing includes both discovered directories and files.»
-        def test_build_folder_structure_lines_use_absolute_paths(self)  «Verify the rendered folder-structure lines use absolute paths.»
+        def test_build_folder_structure_lines_use_relative_paths(self)  «Verify the rendered folder-structure lines use root-relative paths.»
         def test_parse_file_report_adds_file_summary_relations_and_flow(self)  «Verify parse_file_report fills summary, relations, and flow metadata.»
         def test_parse_file_report_surfaces_json_diagnostics_and_parser_trust(self)  «Verify malformed structured files surface diagnostics and parser metadata.»
         def test_parse_file_report_does_not_mark_code_examples_partial(self)  «Verify code files under examples/templates are not flagged partial by template gates.»
@@ -548,6 +745,8 @@ structure from tests/test_app.py:
         def test_extractor_parent_gitignore_blocks_without_root_only(self)  «Without root_only=True the parent .gitignore blocks the extractor directory.»
         def test_extractor_root_only_does_not_block_app_py(self)  «With root_only=True the parent .gitignore rule is ignored so app.py is accessible.»
         def test_spec_generation_for_extractor_emits_all_four_sections(self)  «Full spec generation for the extractor project produces all four sections.»
+        def test_cli_generated_spec_for_extractor_contains_app_and_core_sections(self)  «CLI-generated spec for the extractor root should include app.py and all major sections.»
+        def test_section_formatters_render_fallback_text_when_empty(self)  «Section formatters should still emit section headers when no data is detected.»
         def test_spec_generation_for_main_repo_writes_valid_markdown(self)  «Spec generated for the main repo contains expected Markdown headers.»
         def test_build_structure_json_for_extractor_produces_valid_graph(self)  «build_structure_json returns career-schema-compatible output.»
         def test_build_structure_json_flow_only_callable_types(self)  «After the flow fix, constants must not appear as flow signals.»
@@ -555,6 +754,14 @@ structure from tests/test_app.py:
         def test_parse_file_report_detects_api_endpoints(self)  «Express-style routes in a JS file are extracted as provider endpoints.»
         def test_parse_file_report_detects_raw_node_route_methods(self)  «Raw Node route guards infer concrete HTTP methods for a single path.»
         def test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints(self)  «Client fetch() calls are not rendered as provider endpoints.»
+
+
+structure from tests/test_benchmarks.py:
+    [file-summary] Tests for benchmark result publication helpers.
+    class BenchmarkRunnerTests(TestCase)  «Unit tests for benchmark markdown publication helpers.»:
+        def test_render_accuracy_markdown_includes_core_sections(self) -> None  «Verify the markdown renderer emits the aggregate and corpus tables.»
+        def test_write_accuracy_report_persists_markdown_file(self) -> None  «Verify the accuracy writer creates the requested markdown file.»
+        def test_score_repo_only_counts_curated_expectation_paths(self) -> None  «Verify uncurated files do not inflate false positives in benchmark scoring.»
 
 
 structure from tests/test_contracts.py:
@@ -596,6 +803,9 @@ structure from tests/test_contracts.py:
         def test_flow_section_starts_with_header(self, extractor_root)  «Verify the flow section begins with its Markdown header.»
         def test_api_section_is_list_of_strings(self, extractor_root)  «Verify the API formatter returns a list of strings.»
         def test_api_section_starts_with_header(self, extractor_root)  «Verify the API section begins with its Markdown header.»
+        def test_parser_trust_section_is_list_of_strings(self, extractor_root)  «Verify the parser trust formatter returns a list of strings.»
+        def test_parser_trust_section_contains_aggregate_table_header(self, extractor_root)  «Verify parser trust output includes the project-wide aggregate table.»
+        def test_parser_trust_section_excludes_unsupported_from_aggregate_rows(self)  «Verify unsupported files are counted separately, not rendered as an unknown parser row.»
         def test_flow_lines_contain_only_valid_stages(self, extractor_root)  «Verify every rendered flow tag uses a stage from the valid set.»
 
     class TestStructureJsonSchema  «build_structure_json must conform to the career-graph schema.»:
@@ -611,6 +821,8 @@ structure from tests/test_contracts.py:
         def test_detect_cli_entries_finds_no_tests(self, extractor_root)  «Verify detected CLI entries never point at test files.»
         def test_identify_core_surface_excludes_tests(self, extractor_root)  «Verify core-surface candidates exclude files from test directories.»
         def test_identify_core_surface_excludes_minified(self)  «Verify minified vendor files are excluded from core-surface candidates.»
+        def test_identify_core_surface_excludes_internal_parser_helpers(self)  «Verify parser-side JS helper scripts are excluded from API/MCP candidates.»
+        def test_identify_core_surface_excludes_benchmark_files(self)  «Verify benchmark harness files are excluded from API/MCP candidates.»
         def test_format_api_surface_returns_list_of_strings(self, extractor_root)  «Verify format_api_surface returns Markdown-ready string lines.»
         def test_format_api_surface_no_longer_reports_missing_http_surface(self, extractor_root)  «Verify the extractor project no longer reports a missing HTTP surface.»
         def test_format_api_surface_includes_candidates(self, extractor_root)  «Verify the formatted API surface includes candidate entries.»
@@ -674,16 +886,19 @@ structure from tests/test_contracts.py:
     def _validate_report(abs_path: str) -> FileReport  «Parse a file and validate the result against the FileReport schema.»
 
 structure from tests/test_parsers.py:
-    [file-summary] No top-level file docstring detected
+    [file-summary] Smoke tests for each built-in parser using small temporary source fixtures.
     class ParserSmokeTests(TestCase)  «Smoke tests covering the individual parser modules on small fixtures.»:
         def _write_temp_file(self, suffix: str, content: str) -> str  «Write a temporary file for a parser smoke test and return its path.»
         def test_python_parser_parses_class_function_and_constant(self)  «Verify the Python parser extracts functions and constants from a simple module.»
         def test_html_parser_parses_title_meta_and_headings(self)  «Verify the HTML parser extracts title, meta, and heading entries.»
         def test_js_parser_parses_class_and_function(self)  «Verify the JS parser extracts a class and its documented method.»
         def test_css_parser_parses_selectors_variables_and_mixins(self)  «Verify the CSS parser extracts variables, mixins, and selectors.»
+        def test_css_parser_deduplicates_banner_sections(self)  «Verify repeated banner comments are collapsed to a single section entry.»
         def test_markdown_parser_parses_frontmatter_and_headings(self)  «Verify the Markdown parser extracts front matter and heading entries.»
         def test_php_parser_parses_class_function_and_constant(self)  «Verify the PHP parser extracts classes, functions, and constants.»
+        def test_php_parser_keeps_docblock_with_attribute_blocks(self)  «Verify PHP 8 attributes between a docblock and symbol do not break docstring capture.»
         def test_sql_parser_parses_tables_and_procedures(self)  «Verify the SQL parser extracts tables and procedures with names intact.»
+        def test_sql_parser_handles_schema_qualified_tables_and_views(self)  «Verify schema-qualified CREATE statements are still recognized.»
         def test_js_parser_excludes_nested_arrow_functions(self)  «Arrow functions defined inside another function must not appear as top-level items.»
         def test_js_parser_parses_method_with_nested_paren_default(self)  «Class methods with default params containing () must be captured correctly.»
         def test_js_parser_parses_function_with_nested_paren_default(self)  «Function signatures with call-expression defaults must not be truncated.»
@@ -727,27 +942,39 @@ structure from tests/test_snapshots.py:
 
     def _extractor_file_reports(extractor_root: str) -> List[Tuple[str, Dict[str, Any]]]  «Build normalized file reports for the extractor project itself.»
 
-structure from tests/__snapshots__/test_snapshots.ambr:  (no extractable definitions)
-
 ---
 
 ## Parser trust
 
 per parser:
-    [trust-moderate] parsers/css_parser.py — Regex and section-banner parser for CSS/SCSS selectors, variables, and mixins. Mode: regex; confidence 0.66.
+    [trust-moderate] parsers/css_parser.py — Tree-sitter-first CSS parser with regex fallback for SCSS/SASS-specific constructs. Mode: tree-sitter+regex; confidence 0.76.
     [trust-moderate] parsers/csv_parser.py — CSV/TSV parser that uses delimiter sniffing and header extraction for tabular files. Mode: dialect-sniff; confidence 0.84.
     [trust-high] parsers/html_parser.py — Structured HTML parser built on Python's standard html.parser streaming API. Mode: html.parser; confidence 0.90.
     [trust-high] parsers/js_parser.py — AST-backed JS/TS parser powered by Babel syntax analysis with support for modern class fields, optional chaining, and nested destructuring. Mode: babel-ast; confidence 0.88.
     [trust-high] parsers/json_parser.py — JSON decoder-backed parser with stable top-level key and array extraction. Mode: decoder; confidence 0.92.
     [trust-moderate] parsers/md_parser.py — Heading and front-matter parser for Markdown with predictable structural extraction. Mode: regex; confidence 0.80.
-    [trust-guarded] parsers/php_parser.py — Regex-first PHP parser that recovers common classes, methods, and PHPDoc but remains heuristic. Mode: regex; confidence 0.60.
+    [trust-moderate] parsers/php_parser.py — Tree-sitter-first PHP parser with regex fallback for broad compatibility. Mode: tree-sitter+regex; confidence 0.78.
     [trust-high] parsers/python_parser.py — AST-backed parser with full signature, constant, and docstring extraction. Mode: ast; confidence 0.97.
     [trust-moderate] parsers/sql_parser.py — Statement-pattern parser for SQL DDL with reliable named object capture on conventional syntax. Mode: regex; confidence 0.64.
     [trust-high] parsers/yaml_parser.py — Structured YAML parser when PyYAML is installed, with regex fallback kept for portability. Mode: pyyaml; confidence 0.88.
 
+project-wide parser coverage:
+
+| parser | mode | trust | avg confidence | files |
+| --- | --- | --- | ---: | ---: |
+| css_parser | tree-sitter+regex | moderate | 0.76 | 1 |
+| js_parser | babel-ast | high | 0.88 | 2 |
+| json_parser | decoder | high | 0.92 | 6 |
+| md_parser | regex | moderate | 0.80 | 3 |
+| php_parser | tree-sitter+regex | moderate | 0.78 | 1 |
+| python_parser | ast | high | 0.97 | 33 |
+| sql_parser | regex | moderate | 0.64 | 1 |
+| yaml_parser | pyyaml | high | 0.88 | 3 |
+
 current posture:
     [diagnostics] 0 parser errors and 0 parser warnings were surfaced explicitly in this scan.
     [completeness] 0 files are currently marked partial by JSON, YAML, or template completeness gates.
+    [unsupported] 7 files used unsupported extensions and were excluded from parser coverage metrics.
 
 market-facing gaps:
     [gap] PHP, SQL, and CSS extraction still depend on heuristic parsers, so low-confidence outputs remain concentrated outside the JS/TS path.
@@ -762,6 +989,28 @@ roadmap:
 
 overall assessment:
     [score] 8.0/10 — a stronger analysis platform now that parser trust, confidence-aware behavior, public API, plugin registration, and HTML output are shipped, though several parser families remain heuristic-heavy.
+
+---
+
+## Benchmarks
+
+benchmark summary:
+    [status] within bounds
+    [repos] 3 benchmark repositories
+    [threshold] regression threshold 5.0%
+    [parsers] 4 parser score buckets
+    [expectations] 5 threshold groups configured
+
+---
+
+## Project tasks
+
+task summary:
+    [project] extract_project_spec
+    [categories] 6
+    [workers] 3
+    [tasks] 14
+    [task-Done] 14
 
 ---
 
@@ -786,6 +1035,29 @@ relations from api_server.py:
     [import] app
     [import-from] analysis.feature_exposure
     [import-from] analysis.semantic_graph
+
+relations from app.py:
+    [import-from] __future__
+    [import] argparse
+    [import] ast
+    [import] datetime
+    [import] fnmatch
+    [import] html
+    [import] io
+    [import] importlib
+    [import] json
+    [import] os
+    [import] re
+    [import] subprocess
+    [import] sys
+    [import] tokenize
+    [import-from] pathlib
+    [import-from] typing
+    [import] analysis.api_surface
+    [import] analysis.feature_exposure
+    [import] docstring.docstring_checker
+    [import-from] analysis.semantic_graph
+    [import] yaml
 
 relations from analysis/api_surface.py:
     [import] os
@@ -856,6 +1128,7 @@ relations from examples/toml_parser.py:
 relations from parsers/css_parser.py:
     [import] re
     [import-from] typing
+    [import-from] tree_sitter_languages
 
 relations from parsers/csv_parser.py:
     [import-from] __future__
@@ -891,6 +1164,7 @@ relations from parsers/md_parser.py:
 relations from parsers/php_parser.py:
     [import] re
     [import-from] typing
+    [import-from] tree_sitter_languages
 
 relations from parsers/python_parser.py:
     [import] ast
@@ -930,6 +1204,13 @@ relations from tests/test_app.py:
     [import] extract_project_spec
     [import] docstring.docstring_checker
     [import] importlib
+
+relations from tests/test_benchmarks.py:
+    [import-from] __future__
+    [import] tempfile
+    [import] unittest
+    [import-from] pathlib
+    [import-from] benchmarks
 
 relations from tests/test_contracts.py:
     [import-from] __future__
@@ -980,9 +1261,15 @@ flow from api_server.py:
     [transform] resolve, _normalize_root, _normalize_file_path, _collect_file_reports
     [output] _send_common_headers, _send_json, serve_api
 
+flow from app.py:
+    input -> transform -> output
+    [input] _load_cascade, maybe_load, _load, _read_text_file
+    [transform] register_parser, _get_parser, _parser_spec_metadata, _collect_parser_diagnostics
+    [output] _render_html_report
+
 flow from analysis/api_surface.py:
     transform
-    [transform] format_api_surface
+    [transform] _is_internal_parser_helper, format_api_surface
 
 flow from analysis/feature_exposure.py:
     transform
@@ -999,9 +1286,16 @@ flow from analysis/utils.py:
     [input] read_text
 
 flow from benchmarks/run.py:
-    input -> transform
+    input -> transform -> state -> output
     [input] _load_json
     [transform] _build_file_reports
+    [state] _write_accuracy_report
+    [output] _render_accuracy_markdown
+
+flow from benchmarks/fixtures/css_php_sql/src/example.php:
+    input -> transform
+    [input] fetchById
+    [transform] helper_format
 
 flow from docstring/docstring_checker.py:
     input -> transform
@@ -1024,7 +1318,7 @@ flow from examples/toml_parser.py:
 
 flow from parsers/css_parser.py:
     transform
-    [transform] parse
+    [transform] _parse_with_tree_sitter, parse
 
 flow from parsers/csv_parser.py:
     transform
@@ -1052,7 +1346,7 @@ flow from parsers/md_parser.py:
 
 flow from parsers/php_parser.py:
     transform
-    [transform] _phpdoc_summary, _build_class_ranges, parse
+    [transform] _phpdoc_summary, _build_class_ranges, _parse_with_tree_sitter, _parse_with_regex
 
 flow from parsers/python_parser.py:
     transform -> state
@@ -1074,14 +1368,19 @@ flow from tests/conftest.py:
 flow from tests/test_app.py:
     input -> transform -> state -> output
     [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_api_server_scan_endpoint_returns_structure, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
-    [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_absolute_paths
+    [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_relative_paths
     [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
     [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_api_server_health_endpoint, test_api_server_scan_endpoint_returns_structure
+
+flow from tests/test_benchmarks.py:
+    state -> output
+    [state] test_write_accuracy_report_persists_markdown_file
+    [output] test_render_accuracy_markdown_includes_core_sections
 
 flow from tests/test_contracts.py:
     input -> transform -> state -> output
     [input] test_detect_data_formats_from_synthetic_csv_read, TestOpenAPIExport, test_openapi_has_required_fields, test_build_openapi_produces_valid_structure
-    [transform] _validate_report, _build_file_reports, _build_structure, TestApiParser
+    [transform] _validate_report, _build_file_reports, test_parser_trust_section_is_list_of_strings, test_parser_trust_section_contains_aggregate_table_header
     [state] test_detect_data_formats_from_synthetic_json_write
     [output] test_real_server_js_conforms_to_schema, test_python_parser_emits_calls, TestOpenAPIExport, test_export_graph_json_structure
 
@@ -1105,17 +1404,18 @@ flow from tests/test_snapshots.py:
 
 cli entry points:
     [cli] api_server.py — argparse CLI
+    [cli] app.py — argparse CLI
     [cli] benchmarks/run.py — argparse CLI
     [cli] docstring/docstring_checker.py — argparse CLI
     [cli] parsers/js_ast_helper.mjs — process.argv CLI
 
 core surface candidates for API/MCP exposure:
+    [candidate] app.py: register_parser, GitignoreFilter, maybe_load, is_ignored, parse_file_report (+3 more)
     [candidate] analysis/feature_exposure.py: detect_data_formats, detect_schemas, detect_connectors, detect_http_apis, build_exposure (+3 more)
     [candidate] analysis/semantic_graph.py: NodeKind, EdgeKind, Confidence, SemanticNode, to_dict (+3 more)
     [candidate] docstring/docstring_checker.py: load_standards, get_full_docstring, check_def, check_file_report, format_quality_label (+3 more)
-    [candidate] parsers/js_ast_helper.mjs: clean, slice, lineFor, nameFor, paramsText (+3 more)
     [candidate] parsers/python_parser.py: visit_FunctionDef, visit_AsyncFunctionDef, visit_Call, parse, parse_report (+3 more)
-    [candidate] benchmarks/run.py: main, _load_json, _run, _ensure_repo, _build_file_reports (+3 more)
+    [candidate] docstring/templates/javascript_template.js: parseFile, buildReport, ExampleService, constructor, execute (+2 more)
 
 automation suggestions:
     [suggest-mcp] wrap core functions with MCP SDK tool decorators for agent integration
@@ -1126,4 +1426,14 @@ api from api_server.py:
     [route] POST /api/scan
 
 ---
-*47 files indexed · generated by extract_project_spec.py*
+
+## Docstring audit
+
+docstring coverage:
+    [coverage] 99.7% (578/580)
+    [missing] 2
+    [top-missing] files with the highest missing-doc counts:
+    [missing-file] benchmarks/fixtures/css_php_sql/src/example.php: 2
+
+---
+*57 files indexed · generated by extract_project_spec.py*

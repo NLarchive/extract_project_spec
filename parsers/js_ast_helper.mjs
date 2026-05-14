@@ -1,3 +1,9 @@
+/**
+ * AST helper for parsers/js_parser.py.
+ *
+ * Parses JS/TS source with Babel, extracts definition records, and emits
+ * lightweight call-site entries used by parse_report() in Python.
+ */
 import fs from "node:fs";
 import { parse as babelParse } from "@babel/parser";
 
@@ -10,10 +16,12 @@ if (!filePath) {
 
 const content = fs.readFileSync(filePath, "utf8");
 
+/** Normalize whitespace and coerce nullish values to an empty string. */
 function clean(value) {
   return String(value || "").replace(/\s+/g, " ").trim();
 }
 
+/** Return the raw source substring covered by an AST node. */
 function slice(node) {
   if (!node || typeof node.start !== "number" || typeof node.end !== "number") {
     return "";
@@ -21,10 +29,12 @@ function slice(node) {
   return content.slice(node.start, node.end);
 }
 
+/** Return the 1-based source line for a node, or 0 when unavailable. */
 function lineFor(node) {
   return node?.loc?.start?.line || 0;
 }
 
+/** Resolve a readable symbol name from identifier-like Babel nodes. */
 function nameFor(node) {
   if (!node) {
     return "";
@@ -41,15 +51,18 @@ function nameFor(node) {
   return clean(slice(node));
 }
 
+/** Render parameter nodes as a compact comma-separated signature fragment. */
 function paramsText(params) {
   return params.map((param) => clean(slice(param))).join(", ");
 }
 
+/** Render a compact return-type annotation for TS/Flow function nodes. */
 function returnTypeText(node) {
   const raw = clean(slice(node?.returnType));
   return raw || "";
 }
 
+/** Extract a short summary from the nearest preceding JSDoc block. */
 function docSummary(comments) {
   if (!Array.isArray(comments)) {
     return "";
@@ -84,6 +97,7 @@ function docSummary(comments) {
   return "";
 }
 
+/** Convert a callee AST expression into a dotted call label. */
 function calleeLabel(callee) {
   if (!callee) {
     return "";
@@ -99,6 +113,7 @@ function calleeLabel(callee) {
   return "";
 }
 
+/** Return the first string-like argument value from a call expression. */
 function firstStringArg(args) {
   if (!Array.isArray(args) || !args.length) {
     return "";
@@ -116,6 +131,7 @@ function firstStringArg(args) {
   return "";
 }
 
+/** Return true when the node represents a function-like construct. */
 function isFunctionLike(node) {
   return Boolean(
     node &&
@@ -129,6 +145,7 @@ function isFunctionLike(node) {
   );
 }
 
+/** Build a function signature string for declarations/expressions. */
 function functionSignature(node, name) {
   const prefix = [];
   if (node.async) {
@@ -143,11 +160,13 @@ function functionSignature(node, name) {
   return clean(signature);
 }
 
+/** Build a signature string for arrow function expressions. */
 function arrowSignature(name, node) {
   const prefix = node.async ? "async " : "";
   return clean(`${name} = ${prefix}(${paramsText(node.params || [])}) =>`);
 }
 
+/** Build a method signature string for class members. */
 function methodSignature(node, name) {
   const mods = [];
   if (node.static) {
@@ -168,6 +187,7 @@ function methodSignature(node, name) {
   return clean(signature);
 }
 
+/** Build a signature string for class declarations. */
 function classSignature(node, name) {
   const raw = clean(content.slice(node.start, node.body.start));
   return raw || `class ${name}`;
@@ -201,6 +221,7 @@ try {
 const results = [];
 const seen = new Set();
 
+/** Add one definition entry if it has not already been emitted. */
 function add(entry) {
   const key = `${entry.line}:${entry.type}:${entry.parent}:${entry.name}`;
   if (seen.has(key)) {
@@ -215,6 +236,7 @@ function add(entry) {
 const callResults = [];
 const seenCalls = new Set();
 
+/** Add one call-site entry if it has not already been emitted. */
 function addCall(entry) {
   const key = `${entry.line}:${entry.name}:${entry.parent}`;
   if (!seenCalls.has(key)) {
@@ -223,12 +245,14 @@ function addCall(entry) {
   }
 }
 
+/** Callee roots to ignore because they are framework/test boilerplate. */
 const _SKIP_CALLEES = new Set([
   "describe", "it", "test", "xit", "xtest", "suite",
   "beforeEach", "afterEach", "beforeAll", "afterAll",
   "expect", "require", "console",
 ]);
 
+/** Function-like Babel node types that define local call-graph scope. */
 const _FUNC_NODE_TYPES = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -238,6 +262,7 @@ const _FUNC_NODE_TYPES = new Set([
   "ObjectMethod",
 ]);
 
+/** Recursively walk an AST node and collect call sites under a function scope. */
 function walkCalls(node, fnName, depth) {
   if (!node || typeof node !== "object" || depth > 40) return;
 
@@ -295,6 +320,7 @@ function walkCalls(node, fnName, depth) {
   }
 }
 
+/** Extract class and method entries from a class declaration node. */
 function processClass(node, comments) {
   const className = nameFor(node.id) || "AnonymousClass";
   add({
@@ -335,6 +361,7 @@ function processClass(node, comments) {
   }
 }
 
+/** Extract function/constant entries from one variable declaration. */
 function processVariableDeclaration(node, comments) {
   for (const decl of node.declarations || []) {
     const name = nameFor(decl.id);
@@ -381,6 +408,7 @@ function processVariableDeclaration(node, comments) {
   }
 }
 
+/** Process one statement node and dispatch to the appropriate extractor. */
 function processStatement(node, inheritedComments = []) {
   if (!node) {
     return;
@@ -441,6 +469,7 @@ function processStatement(node, inheritedComments = []) {
   }
 }
 
+/** Process an expression node and extract test/describe blocks when present. */
 function processExpression(node, comments, fallbackLine) {
   if (!node) {
     return;

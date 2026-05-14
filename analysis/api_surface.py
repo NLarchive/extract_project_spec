@@ -48,6 +48,7 @@ _JS_PROCESS_ARGV_RE = re.compile(r"process\.argv")
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+# Source file extensions considered when scoring API and MCP candidates.
 _CODE_EXTS: Set[str] = {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".php"}
 
 
@@ -201,6 +202,29 @@ def _is_vendor_or_minified(rel_posix: str) -> bool:
     )
 
 
+def _is_internal_parser_helper(rel_posix: str) -> bool:
+    """Return True for internal parser-side helper scripts not meant as public API.
+
+    @param rel_posix: Project-relative path using forward slashes.
+    @returns: True when the file is a JS helper under the parsers directory.
+    """
+    rel_lower = rel_posix.lower().lstrip("./")
+    if not rel_lower.startswith("parsers/"):
+        return False
+    suffix = Path(rel_lower).suffix.lower()
+    return suffix in {".js", ".mjs", ".cjs"}
+
+
+def _is_benchmark_file(rel_posix: str) -> bool:
+    """Return True for benchmark harness files that should not be suggested as APIs.
+
+    @param rel_posix: Project-relative path using forward slashes.
+    @returns: True when the file lives under the benchmarks directory.
+    """
+    rel_lower = rel_posix.lower().lstrip("./")
+    return rel_lower.startswith("benchmarks/")
+
+
 def identify_core_surface(
     file_reports: List[Tuple[str, Dict[str, Any]]],
 ) -> List[Dict[str, Any]]:
@@ -225,7 +249,13 @@ def identify_core_surface(
         ext = Path(rel_posix).suffix.lower()
         if ext not in _CODE_EXTS:
             continue
-        if _is_test_file(rel_posix) or _is_vendor_or_minified(rel_posix) or report.get("apis"):
+        if (
+            _is_test_file(rel_posix)
+            or _is_vendor_or_minified(rel_posix)
+            or _is_internal_parser_helper(rel_posix)
+            or _is_benchmark_file(rel_posix)
+            or report.get("apis")
+        ):
             continue
 
         defs = report.get("defs") or []
@@ -259,6 +289,7 @@ def identify_core_surface(
     return candidates[:6]
 
 
+# Human-readable labels for CLI entry-point kinds detected in source files.
 _CLI_KIND_LABELS: Dict[str, str] = {
     "cli-argparse": "argparse CLI",
     "cli-click": "click CLI",

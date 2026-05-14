@@ -11,6 +11,13 @@ Returns list of dicts: name, type, parent, signature, docstring, line
 import re
 from typing import List, Dict, Any, Set
 
+try:
+    from tree_sitter_languages import get_parser
+
+    _TS_CSS_PARSER = get_parser("css")
+except Exception:  # pragma: no cover - optional dependency
+    _TS_CSS_PARSER = None
+
 # ── Patterns ───────────────────────────────────────────────────────────────
 
 # Section banner comments: /* === Title === */ or /* --- Title --- */ or /* Title */
@@ -51,6 +58,79 @@ _SKIP_SELECTORS = re.compile(
 )
 
 
+def _node_text(content: str, node: Any) -> str:
+    """Return source text covered by one Tree-sitter node."""
+    return content[node.start_byte: node.end_byte]
+
+
+def _walk(node: Any):
+    """Yield one Tree-sitter node and all descendants."""
+    yield node
+    for child in node.children:
+        yield from _walk(child)
+
+
+def _parse_with_tree_sitter(content: str) -> List[Dict[str, Any]]:
+    """Parse CSS selectors and variables using Tree-sitter when available."""
+    if _TS_CSS_PARSER is None:
+        return []
+
+    try:
+        tree = _TS_CSS_PARSER.parse(content.encode("utf-8"))
+    except Exception:
+        return []
+
+    root = tree.root_node
+    results: List[Dict[str, Any]] = []
+    seen_selectors: Set[str] = set()
+    seen_vars: Set[str] = set()
+
+    for node in _walk(root):
+        node_type = node.type
+
+        # Selector extraction from rule-like nodes.
+        if "rule" in node_type and node.child_count > 0:
+            head = _node_text(content, node).split("{", 1)[0].strip()
+            if head and not head.startswith("@"):
+                for selector in [part.strip() for part in head.split(",") if part.strip()]:
+                    if selector in seen_selectors or _SKIP_SELECTORS.match(selector):
+                        continue
+                    seen_selectors.add(selector)
+                    results.append(
+                        {
+                            "name": selector,
+                            "type": "selector",
+                            "parent": "",
+                            "signature": selector,
+                            "docstring": "",
+                            "line": node.start_point[0] + 1,
+                        }
+                    )
+
+        # CSS variable extraction from declarations.
+        if "declaration" in node_type:
+            decl = _node_text(content, node)
+            match = re.match(r"\s*(--[\w-]+)\s*:", decl)
+            if not match:
+                continue
+            var_name = match.group(1)
+            if var_name in seen_vars:
+                continue
+            seen_vars.add(var_name)
+            results.append(
+                {
+                    "name": var_name,
+                    "type": "css-variable",
+                    "parent": ":root",
+                    "signature": var_name,
+                    "docstring": "",
+                    "line": node.start_point[0] + 1,
+                }
+            )
+
+    return results
+
+
 def _lineno(content: str, offset: int) -> int:
     """Convert a byte offset into a 1-based line number.
 
@@ -74,6 +154,7 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
         return []
 
     results: List[Dict[str, Any]] = []
+    ext = file_path.lower().rsplit(".", 1)[-1] if "." in file_path else ""
 
     # ── Named section banners ──────────────────────────────────────────────
     seen_titles: Set[str] = set()
@@ -140,25 +221,57 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             }
         )
 
-    # ── Top-level CSS/SCSS selectors ───────────────────────────────────────
-    seen_selectors: Set[str] = set()
-    for m in _TOP_SELECTOR_RE.finditer(content):
-        selector = m.group("sel").strip()
-        if not selector or _SKIP_SELECTORS.match(selector):
-            continue
-        if selector in seen_selectors:
-            continue
-        seen_selectors.add(selector)
-        results.append(
-            {
-                "name": selector,
-                "type": "selector",
-                "parent": "",
-                "signature": selector,
-                "docstring": "",
-                "line": _lineno(content, m.start()),
-            }
-        )
+    # Tree-sitter CSS extraction runs for plain CSS files and falls back silently.
+    if ext == "css":
+        results.extend(_parse_with_tree_sitter(content))
 
-    results.sort(key=lambda d: d["line"])
-    return results
+    # Regex fallback remains for SCSS/SASS and for CSS when Tree-sitter yields no entries.
+    has_selector = any(item.get("type") == "selector" for item in results)
+    if ext in {"scss", "sass"} or not has_selector:
+        seen_selectors: Set[str] = set()
+        for m in _TOP_SELECTOR_RE.finditer(content):
+            selector = m.group("sel").strip()
+            if not selector or _SKIP_SELECTORS.match(selector):
+                continue
+            if selector in seen_selectors:
+                continue
+            seen_selectors.add(selector)
+            results.append(
+                {
+                    "name": selector,
+                    "type": "selector",
+                    "parent": "",
+                    "signature": selector,
+                    "docstring": "",
+                    "line": _lineno(content, m.start()),
+                }
+            )
+
+    has_css_var = any(item.get("type") == "css-variable" for item in results)
+    if ext in {"scss", "sass"} or not has_css_var:
+        for root_m in _ROOT_BLOCK_RE.finditer(content):
+            body = root_m.group(1)
+            body_start = root_m.start(1)
+            for m in _CSS_VAR_RE.finditer(body):
+                results.append(
+                    {
+                        "name": m.group("name"),
+                        "type": "css-variable",
+                        "parent": ":root",
+                        "signature": m.group("name"),
+                        "docstring": "",
+                        "line": _lineno(content, body_start + m.start()),
+                    }
+                )
+
+    deduped: List[Dict[str, Any]] = []
+    seen_keys: Set[str] = set()
+    for item in results:
+        key = f"{item.get('type')}::{item.get('parent')}::{item.get('name')}"
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        deduped.append(item)
+
+    deduped.sort(key=lambda d: d["line"])
+    return deduped

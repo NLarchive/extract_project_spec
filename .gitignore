@@ -1,3 +1,5 @@
+__snapshots__/
+
 # === Python bytecode ===
 __pycache__/
 *.py[cod]
@@ -57,3 +59,4 @@ secrets.yaml
 # === Temporary one-shot scripts (pattern: _name.py) ===
 _update_tasks.py
 
+.issues

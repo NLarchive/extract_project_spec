@@ -1,3 +1,5 @@
+"""Smoke tests for each built-in parser using small temporary source fixtures."""
+
 import importlib
 import tempfile
 import unittest
@@ -120,6 +122,29 @@ function greet() {}
 
             os.remove(path)
 
+    def test_css_parser_deduplicates_banner_sections(self):
+        """Verify repeated banner comments are collapsed to a single section entry."""
+        css_parser = importlib.import_module("parsers.css_parser")
+        content = """
+/* === Layout === */
+
+.layout {
+  display: grid;
+}
+
+/* === Layout === */
+    """
+        path = self._write_temp_file(".css", content)
+        try:
+            results = css_parser.parse(path)
+            sections = [item for item in results if item["type"] == "section"]
+            self.assertEqual(len(sections), 1)
+            self.assertEqual(sections[0]["name"], "Layout")
+        finally:
+          import os
+
+          os.remove(path)
+
     def test_markdown_parser_parses_frontmatter_and_headings(self):
         """Verify the Markdown parser extracts front matter and heading entries."""
         md_parser = importlib.import_module("parsers.md_parser")
@@ -156,6 +181,35 @@ const API_KEY = 'x';
 
             os.remove(path)
 
+    def test_php_parser_keeps_docblock_with_attribute_blocks(self):
+        """Verify PHP 8 attributes between a docblock and symbol do not break docstring capture."""
+        php_parser = importlib.import_module("parsers.php_parser")
+        content = """
+<?php
+/**
+ * User entity.
+ */
+#[Entity]
+readonly class User {
+  /** Load a user by id. */
+  #[Route('/users/{id}')]
+  public function load(int $id): User {
+    return $this;
+  }
+}
+"""
+        path = self._write_temp_file(".php", content)
+        try:
+            results = php_parser.parse(path)
+            user = next(item for item in results if item["type"] == "class" and item["name"] == "User")
+            load = next(item for item in results if item["type"] == "method" and item["name"] == "load")
+            self.assertEqual(user["docstring"], "User entity.")
+            self.assertEqual(load["docstring"], "Load a user by id.")
+        finally:
+            import os
+
+            os.remove(path)
+
     def test_sql_parser_parses_tables_and_procedures(self):
         """Verify the SQL parser extracts tables and procedures with names intact."""
         sql_parser = importlib.import_module("parsers.sql_parser")
@@ -173,6 +227,26 @@ END;
             results = sql_parser.parse(path)
             self.assertTrue(any(r["type"] == "table" and r["name"] == "customers" for r in results))
             self.assertTrue(any(r["type"] == "procedure" and r["name"] == "add_customer" for r in results))
+        finally:
+            import os
+
+            os.remove(path)
+
+    def test_sql_parser_handles_schema_qualified_tables_and_views(self):
+        """Verify schema-qualified CREATE statements are still recognized."""
+        sql_parser = importlib.import_module("parsers.sql_parser")
+        content = """
+-- Analytics fact table
+CREATE TABLE analytics.fact_events (event_id INT);
+
+CREATE OR REPLACE VIEW recent_events AS
+SELECT event_id FROM analytics.fact_events;
+    """
+        path = self._write_temp_file(".sql", content)
+        try:
+            results = sql_parser.parse(path)
+            self.assertTrue(any(item["type"] == "table" and item["name"] == "fact_events" and item["parent"] == "analytics" for item in results))
+            self.assertTrue(any(item["type"] == "view" and item["name"] == "recent_events" for item in results))
         finally:
             import os
 

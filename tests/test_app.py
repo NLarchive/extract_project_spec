@@ -1,3 +1,5 @@
+"""Integration and end-to-end tests for the main extractor application module."""
+
 import json
 import os
 import subprocess
@@ -82,8 +84,8 @@ button {
             self.assertIn(os.path.normpath("src\\app\\App.js"), listing)
             self.assertIn(os.path.normpath("README.md"), listing)
 
-    def test_build_folder_structure_lines_use_absolute_paths(self):
-        """Verify the rendered folder-structure lines use absolute paths."""
+    def test_build_folder_structure_lines_use_relative_paths(self):
+        """Verify the rendered folder-structure lines use root-relative paths."""
         with tempfile.TemporaryDirectory() as tempdir:
             os.makedirs(os.path.join(tempdir, "src"), exist_ok=True)
             file_path = os.path.join(tempdir, "src", "App.js")
@@ -93,9 +95,9 @@ button {
             gi = app.GitignoreFilter(tempdir, root_only=True)
             listing = app._build_folder_structure_lines(tempdir, gi)
 
-            self.assertTrue(all(os.path.isabs(item) for item in listing))
-            self.assertIn(os.path.normpath(os.path.join(tempdir, "src")), listing)
-            self.assertIn(os.path.normpath(file_path), listing)
+            self.assertTrue(all(not os.path.isabs(item) for item in listing))
+            self.assertIn("src", listing)
+            self.assertIn("src/App.js", listing)
 
     def test_parse_file_report_adds_file_summary_relations_and_flow(self):
         """Verify parse_file_report fills summary, relations, and flow metadata."""
@@ -597,8 +599,8 @@ class RealProjectIntegrationTests(unittest.TestCase):
         normed = {p.replace("\\", "/") for p in listing}
         self.assertIn("app.py", normed)
 
-        abs_listing = app._build_folder_structure_lines(_EXTRACTOR_ROOT, gi)
-        self.assertIn(os.path.normpath(os.path.join(_EXTRACTOR_ROOT, "app.py")), abs_listing)
+        rel_listing = app._build_folder_structure_lines(_EXTRACTOR_ROOT, gi)
+        self.assertIn("app.py", rel_listing)
 
         # 2. File structures: app.py defs include known symbols
         app_report = next((r for rel, r in file_reports if rel.replace("\\", "/") == "app.py"), None)
@@ -617,8 +619,68 @@ class RealProjectIntegrationTests(unittest.TestCase):
         self.assertTrue(len(flow_lines) > 0, "Expected non-empty flow section")
         self.assertIn("## Flow structure", flow_lines)
 
+        api_lines = app._format_api_section(file_reports, root=_EXTRACTOR_ROOT)
+        self.assertIn("## API endpoints", api_lines)
+
+        parser_lines = app._format_parser_trust_section(file_reports)
+        parser_text = "\n".join(parser_lines)
+        self.assertIn("## Parser trust", parser_lines)
+        self.assertIn("| parser | mode | trust | avg confidence | files |", parser_text)
+
+        benchmark_lines = app._format_benchmarks_section(_EXTRACTOR_ROOT)
+        self.assertIn("## Benchmarks", benchmark_lines)
+
+        task_lines = app._format_project_tasks_section(_EXTRACTOR_ROOT)
+        self.assertIn("## Project tasks", task_lines)
+
+        docs_lines = app._format_docstring_audit_section(file_reports)
+        self.assertIn("## Docstring audit", docs_lines)
+
         # Sanity: at least 5 files indexed
         self.assertGreaterEqual(len(file_reports), 5)
+
+    def test_cli_generated_spec_for_extractor_contains_app_and_core_sections(self):
+        """CLI-generated spec for the extractor root should include app.py and all major sections."""
+        with tempfile.TemporaryDirectory() as tempdir:
+            out_path = os.path.join(tempdir, "PROJECT_SPEC.md")
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(_EXTRACTOR_ROOT, "app.py"),
+                    "--root",
+                    _EXTRACTOR_ROOT,
+                    "--output",
+                    out_path,
+                ],
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            with open(out_path, "r", encoding="utf-8") as fh:
+                text = fh.read()
+
+            self.assertIn("structure from app.py:", text)
+            self.assertIn("## Parser trust", text)
+            self.assertIn("## Relations structure", text)
+            self.assertIn("## Flow structure", text)
+            self.assertIn("## API endpoints", text)
+
+    def test_section_formatters_render_fallback_text_when_empty(self):
+        """Section formatters should still emit section headers when no data is detected."""
+        empty_reports: list[tuple[str, dict]] = []
+
+        relation_lines = app._format_relations_section(empty_reports)
+        self.assertIn("## Relations structure", relation_lines)
+        self.assertIn("No relations detected.", relation_lines)
+
+        flow_lines = app._format_flow_section(empty_reports)
+        self.assertIn("## Flow structure", flow_lines)
+        self.assertIn("No flow stages detected.", flow_lines)
+
+        api_lines = app._format_api_section(empty_reports)
+        self.assertIn("## API endpoints", api_lines)
+        self.assertIn("No API endpoints detected.", api_lines)
 
     def test_spec_generation_for_main_repo_writes_valid_markdown(self):
         """Spec generated for the main repo contains expected Markdown headers."""

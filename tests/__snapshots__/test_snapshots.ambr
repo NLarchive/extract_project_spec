@@ -318,6 +318,18 @@
       'type': 'function',
     }),
     dict({
+      'name': '_format_benchmarks_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_project_tasks_section',
+      'type': 'function',
+    }),
+    dict({
+      'name': '_format_docstring_audit_section',
+      'type': 'function',
+    }),
+    dict({
       'name': '_format_missing_docs_section',
       'type': 'function',
     }),
@@ -388,7 +400,6 @@
     'examples',
     'parsers',
     'tests',
-    'tests/__snapshots__',
     '.dockerignore',
     '.gitignore',
     '__init__.py',
@@ -400,10 +411,13 @@
     'api_server.py',
     'app.py',
     'benchmarks/expectations.json',
+    'benchmarks/README.md',
     'benchmarks/repos.json',
     'benchmarks/results.json',
     'benchmarks/run.py',
+    'CHANGELOG.md',
     'Dockerfile',
+    'docstring/__init__.py',
     'docstring/docstring_checker.py',
     'docstring/standards.yaml',
     'docstring/templates/javascript_template.js',
@@ -415,6 +429,7 @@
     'node.tasks.json',
     'openapi.json',
     'package.json',
+    'parsers/__init__.py',
     'parsers/css_parser.py',
     'parsers/csv_parser.py',
     'parsers/html_parser.py',
@@ -427,11 +442,11 @@
     'parsers/sql_parser.py',
     'parsers/yaml_parser.py',
     'PROJECT_SPEC.md',
+    'pyproject.toml',
     'pytest.ini',
     'README.md',
     'requirements.txt',
     'TEST_SPEC.md',
-    'tests/__snapshots__/test_snapshots.ambr',
     'tests/conftest.py',
     'tests/test_app.py',
     'tests/test_contracts.py',
@@ -458,7 +473,7 @@
   
   flow from analysis/api_surface.py:
       transform
-      [transform] format_api_surface
+      [transform] _is_internal_parser_helper, format_api_surface
   
   flow from analysis/feature_exposure.py:
       transform
@@ -550,14 +565,14 @@
   flow from tests/test_app.py:
       input -> transform -> state -> output
       [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_api_server_scan_endpoint_returns_structure, test_parse_file_report_ignores_js_fetch_calls_for_api_endpoints
-      [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_absolute_paths
+      [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_relative_paths
       [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
       [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_api_server_health_endpoint, test_api_server_scan_endpoint_returns_structure
   
   flow from tests/test_contracts.py:
       input -> transform -> state -> output
       [input] test_detect_data_formats_from_synthetic_csv_read, TestOpenAPIExport, test_openapi_has_required_fields, test_build_openapi_produces_valid_structure
-      [transform] _validate_report, _build_file_reports, _build_structure, TestApiParser
+      [transform] _validate_report, _build_file_reports, test_parser_trust_section_is_list_of_strings, test_parser_trust_section_contains_aggregate_table_header
       [state] test_detect_data_formats_from_synthetic_json_write
       [output] test_real_server_js_conforms_to_schema, test_python_parser_emits_calls, TestOpenAPIExport, test_export_graph_json_structure
   

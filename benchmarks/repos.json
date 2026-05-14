@@ -9,6 +9,11 @@
       "name": "pallets/flask",
       "clone_url": "https://github.com/pallets/flask.git",
       "sha": "3.0.3"
+    },
+    {
+      "name": "local/css-php-sql-fixtures",
+      "local_path": "benchmarks/fixtures/css_php_sql",
+      "sha": "local-fixture-v1"
     }
   ]
 }

@@ -20,6 +20,7 @@ from analysis.feature_exposure import build_exposure
 from analysis.semantic_graph import build_openapi_31, build_semantic_graph, export_graph_json
 
 
+# Version string exposed by the lightweight HTTP service contract.
 SERVICE_VERSION = "0.1.0"
 
 
@@ -106,6 +107,74 @@ def _body_object(body: Any) -> Dict[str, Any]:
     return body
 
 
+def _parse_confidence(value: Any, default: float = 0.0) -> float:
+    """Parse and clamp a confidence value to the 0.0-1.0 range."""
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        parsed = default
+    return max(0.0, min(1.0, parsed))
+
+
+def _query_min_confidence(query: Dict[str, List[str]]) -> float:
+    """Return the minimum confidence requested by the query string."""
+    values = query.get("min_confidence") or []
+    if not values:
+        return 0.0
+    return _parse_confidence(values[-1], 0.0)
+
+
+def _report_confidence(report: Dict[str, Any]) -> float:
+    """Return the parser confidence associated with a file report."""
+    parser_meta = report.get("parser") or {}
+    return _parse_confidence(parser_meta.get("confidence"), 0.0)
+
+
+def _filter_report_items(report: Dict[str, Any], minimum: float) -> Dict[str, Any]:
+    """Filter list-valued report fields by confidence when available."""
+    if minimum <= 0.0:
+        return report
+
+    filtered = dict(report)
+
+    if "file_reports" in filtered and isinstance(filtered.get("file_reports"), list):
+        filtered["file_reports"] = [
+            item for item in filtered["file_reports"]
+            if _parse_confidence((item.get("report") or {}).get("parser", {}).get("confidence"), 0.0) >= minimum
+        ]
+
+    exposure = filtered.get("feature_exposure")
+    if isinstance(exposure, dict):
+        filtered["feature_exposure"] = _filter_exposure(exposure, minimum)
+
+    return filtered
+
+
+def _filter_exposure(exposure: Dict[str, Any], minimum: float) -> Dict[str, Any]:
+    """Filter exposure lists by confidence while preserving structure."""
+    if minimum <= 0.0:
+        return exposure
+
+    filtered = dict(exposure)
+    formats = filtered.get("formats")
+    if isinstance(formats, dict):
+        for direction in ("produce", "consume"):
+            buckets = formats.get(direction)
+            if not isinstance(buckets, dict):
+                continue
+            filtered_buckets: Dict[str, List[Dict[str, Any]]] = {}
+            for fmt, items in buckets.items():
+                kept = [item for item in items if _parse_confidence(item.get("confidence"), 0.0) >= minimum]
+                if kept:
+                    filtered_buckets[fmt] = kept
+            formats[direction] = filtered_buckets
+    for key in ("schemas", "connectors", "http_apis"):
+        items = filtered.get(key)
+        if isinstance(items, list):
+            filtered[key] = [item for item in items if _parse_confidence(item.get("confidence"), 0.0) >= minimum]
+    return filtered
+
+
 def build_service_openapi() -> Dict[str, Any]:
     """Build the static OpenAPI contract for the stdlib HTTP service."""
     return {
@@ -161,6 +230,15 @@ def build_service_openapi() -> Dict[str, Any]:
                 "post": {
                     "operationId": "scanProject",
                     "summary": "Scan a project root and return machine-friendly outputs.",
+                    "parameters": [
+                        {
+                            "name": "min_confidence",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+                            "description": "Hide list items whose confidence is below this threshold.",
+                        }
+                    ],
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -219,6 +297,7 @@ def build_service_openapi() -> Dict[str, Any]:
                     "required": ["path", "report"],
                     "properties": {
                         "path": {"type": "string"},
+                        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
                         "report": {"type": "object"},
                     },
                 },
@@ -241,6 +320,7 @@ def build_service_openapi() -> Dict[str, Any]:
                         "project": {"type": "string"},
                         "root": {"type": "string"},
                         "files_indexed": {"type": "integer"},
+                        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
                         "file_reports": {"type": "array", "items": {"type": "object"}},
                         "structure": {"type": "object"},
                         "feature_exposure": {"type": "object"},
@@ -264,7 +344,8 @@ def parse_file_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any
     """Parse one file and return its normalized extractor report."""
     payload = _body_object(body)
     abs_path = _normalize_file_path(str(payload.get("path") or ""))
-    return {"path": abs_path, "report": app.parse_file_report(abs_path)}
+    report = app.parse_file_report(abs_path)
+    return {"path": abs_path, "confidence": _report_confidence(report), "report": report}
 
 
 @api.route("/api/scan", methods=["POST"])
@@ -273,6 +354,7 @@ def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, A
     payload = _body_object(body)
     root = _normalize_root(str(payload.get("root") or ""))
     project_name = os.path.basename(root)
+    min_confidence = _query_min_confidence(_query)
     include_file_reports = bool(payload.get("include_file_reports", False))
     include_structure = bool(payload.get("include_structure", True))
     include_exposure = bool(payload.get("include_exposure", True))
@@ -280,22 +362,29 @@ def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, A
     include_openapi = bool(payload.get("include_openapi", False))
 
     file_reports = _collect_file_reports(root)
+    filtered_reports = [
+        (rel_path, report)
+        for rel_path, report in file_reports
+        if _report_confidence(report) >= min_confidence
+    ]
+    response_confidence = min((_report_confidence(report) for _, report in filtered_reports), default=1.0)
     response: Dict[str, Any] = {
         "project": project_name,
         "root": root,
         "files_indexed": len(file_reports),
+        "confidence": round(response_confidence, 4),
     }
     if include_file_reports:
         response["file_reports"] = [
             {"path": rel_path, "report": report}
-            for rel_path, report in file_reports
+            for rel_path, report in filtered_reports
         ]
     if include_structure:
-        response["structure"] = app.build_structure_json(file_reports, project_name=project_name)
+        response["structure"] = app.build_structure_json(filtered_reports, project_name=project_name)
     if include_exposure:
-        response["feature_exposure"] = build_exposure(root, file_reports, project_name)
+        response["feature_exposure"] = _filter_exposure(build_exposure(root, filtered_reports, project_name), min_confidence)
     if include_graph or include_openapi:
-        graph = build_semantic_graph(file_reports, root=root)
+        graph = build_semantic_graph(filtered_reports, root=root)
         if include_graph:
             response["graph"] = export_graph_json(graph, project_name=project_name)
         if include_openapi:
@@ -329,6 +418,7 @@ class ApiRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _dispatch(self) -> None:
+        """Route one HTTP request, execute handler logic, and serialize JSON errors."""
         parsed = urlparse(self.path)
         handler = api.resolve(self.command, parsed.path)
         if handler is None:
@@ -347,12 +437,14 @@ class ApiRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "internal-error", "message": str(exc)})
 
     def _send_common_headers(self) -> None:
+        """Write shared CORS and JSON response headers for all API responses."""
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 
     def _send_json(self, status: HTTPStatus, payload: Dict[str, Any]) -> None:
+        """Send a JSON payload with the given HTTP status and content-length header."""
         raw = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self._send_common_headers()

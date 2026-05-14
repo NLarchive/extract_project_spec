@@ -61,6 +61,20 @@
       "post": {
         "operationId": "scanProject",
         "summary": "Scan a project root and return machine-friendly outputs.",
+        "parameters": [
+          {
+            "name": "min_confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "description": "Hide list items whose confidence is below this threshold."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -138,13 +152,14 @@
       },
       "ParseFileResponse": {
         "type": "object",
-        "required": [
-          "path",
-          "report"
-        ],
         "properties": {
           "path": {
             "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           },
           "report": {
             "type": "object"
@@ -198,6 +213,11 @@
           },
           "files_indexed": {
             "type": "integer"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           },
           "file_reports": {
             "type": "array",

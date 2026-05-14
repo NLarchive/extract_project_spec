@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "extract-project-spec"
+version = "0.1.0"
+description = "Confidence-aware project specification extractor and report generator"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [
+  { name = "GitHub Copilot" }
+]
+keywords = ["documentation", "inventory", "static-analysis", "openapi", "code-intelligence"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Documentation",
+  "Topic :: Software Development :: Documentation",
+  "Topic :: Software Development :: Libraries :: Python Modules"
+]
+dependencies = [
+  "PyYAML>=6.0,<7.0",
+  "tree-sitter-languages>=1.10,<2.0"
+]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2,<2",
+  "pydantic>=2,<3",
+  "pytest>=8,<9",
+  "syrupy>=4,<5",
+  "twine>=5,<6"
+]
+
+[project.scripts]
+extract-project-spec = "app:main"
+extract-project-spec-api = "api_server:main"
+
+[tool.setuptools]
+include-package-data = true
+py-modules = ["app", "api_server", "_update_tasks"]
+packages = ["extract_project_spec", "analysis", "docstring", "examples", "parsers"]
+
+[tool.setuptools.package-dir]
+extract_project_spec = "."
+
+[tool.setuptools.package-data]
+parsers = ["js_ast_helper.mjs"]

@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Mapping, Sequence, cast
 
 
 def _summarize(value: Any) -> str:
+    """Return a compact structural summary for one TOML value."""
     if isinstance(value, dict):
         mapping = cast(Mapping[Any, Any], value)
         keys = [str(key) for key in tuple(mapping.keys())[:5]]
@@ -18,6 +19,7 @@ def _summarize(value: Any) -> str:
 
 
 def parse(file_path: str) -> List[Dict[str, Any]]:
+    """Parse a TOML file and emit top-level key entries for the plugin example."""
     with open(file_path, "rb") as fh:
         data = tomllib.load(fh)
     entries: List[Dict[str, Any]] = []

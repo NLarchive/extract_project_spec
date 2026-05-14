@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "generated_at": "2026-05-09T17:35:19.090905+00:00",
+  "generated_at": "2026-05-14T17:06:25.005452+00:00",
   "threshold_percent": 5.0,
   "repos": [
     {
@@ -8,35 +8,10 @@
       "sha": "v2.32.3",
       "path": "D:\\tool\\extract_project_spec\\benchmarks\\repos\\requests",
       "parsers": {
-        "unknown": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 0
-        },
-        "yaml_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 37
-        },
-        "md_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 183
-        },
         "python_parser": {
           "hits": 8,
           "misses": 0,
-          "false_positives": 656
-        },
-        "css_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 21
-        },
-        "html_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 2
+          "false_positives": 0
         }
       },
       "file_count": 131
@@ -46,106 +21,66 @@
       "sha": "3.0.3",
       "path": "D:\\tool\\extract_project_spec\\benchmarks\\repos\\flask",
       "parsers": {
-        "unknown": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 0
-        },
-        "yaml_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 28
-        },
-        "md_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 19
-        },
-        "json_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 6
-        },
         "python_parser": {
           "hits": 3,
           "misses": 0,
-          "false_positives": 838
-        },
-        "html_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 14
-        },
-        "sql_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 2
-        },
-        "css_parser": {
-          "hits": 0,
-          "misses": 0,
-          "false_positives": 25
+          "false_positives": 48
         }
       },
       "file_count": 249
+    },
+    {
+      "name": "local/css-php-sql-fixtures",
+      "sha": "local-fixture-v1",
+      "path": "D:\\tool\\extract_project_spec\\benchmarks\\fixtures\\css_php_sql",
+      "parsers": {
+        "css_parser": {
+          "hits": 3,
+          "misses": 0,
+          "false_positives": 0
+        },
+        "php_parser": {
+          "hits": 4,
+          "misses": 0,
+          "false_positives": 0
+        },
+        "sql_parser": {
+          "hits": 2,
+          "misses": 0,
+          "false_positives": 0
+        }
+      },
+      "file_count": 3
     }
   ],
   "parsers": {
-    "unknown": {
-      "hits": 0.0,
-      "misses": 0.0,
-      "false_positives": 0.0,
-      "precision": 0.0,
-      "recall": 0.0
-    },
-    "yaml_parser": {
-      "hits": 0.0,
-      "misses": 0.0,
-      "false_positives": 65.0,
-      "precision": 0.0,
-      "recall": 0.0
-    },
-    "md_parser": {
-      "hits": 0.0,
-      "misses": 0.0,
-      "false_positives": 202.0,
-      "precision": 0.0,
-      "recall": 0.0
-    },
     "python_parser": {
       "hits": 11.0,
       "misses": 0.0,
-      "false_positives": 1494.0,
-      "precision": 0.0073,
+      "false_positives": 48.0,
+      "precision": 0.1864,
       "recall": 1.0
     },
     "css_parser": {
-      "hits": 0.0,
+      "hits": 3.0,
       "misses": 0.0,
-      "false_positives": 46.0,
-      "precision": 0.0,
-      "recall": 0.0
+      "false_positives": 0.0,
+      "precision": 1.0,
+      "recall": 1.0
     },
-    "html_parser": {
-      "hits": 0.0,
+    "php_parser": {
+      "hits": 4.0,
       "misses": 0.0,
-      "false_positives": 16.0,
-      "precision": 0.0,
-      "recall": 0.0
-    },
-    "json_parser": {
-      "hits": 0.0,
-      "misses": 0.0,
-      "false_positives": 6.0,
-      "precision": 0.0,
-      "recall": 0.0
+      "false_positives": 0.0,
+      "precision": 1.0,
+      "recall": 1.0
     },
     "sql_parser": {
-      "hits": 0.0,
+      "hits": 2.0,
       "misses": 0.0,
-      "false_positives": 2.0,
-      "precision": 0.0,
-      "recall": 0.0
+      "false_positives": 0.0,
+      "precision": 1.0,
+      "recall": 1.0
     }
   }
 }

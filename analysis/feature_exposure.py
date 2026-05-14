@@ -16,8 +16,10 @@ from typing import Any, Dict, List, Set, Tuple
 
 from analysis.utils import read_text, to_posix
 
+# Source file extensions that participate in feature-exposure heuristics.
 _CODE_EXTS: Set[str] = {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".php"}
 
+# Heuristics for project code that writes specific interchange formats.
 _JSON_WRITE_RE = re.compile(
     r"JSON\.stringify|json\.dumps|writeFile.*\.json|saveToLocalStorage|stateToJson",
     re.IGNORECASE,
@@ -31,6 +33,8 @@ _ICS_WRITE_RE = re.compile(
     re.IGNORECASE,
 )
 _NDJSON_WRITE_RE = re.compile(r"\.ndjson|ndjson|appendFile.*json|changes\.ndjson", re.IGNORECASE)
+
+# Heuristics for project code that reads specific interchange formats.
 _JSON_READ_RE = re.compile(
     r"JSON\.parse|json\.loads?|readFile.*\.json|loadStateFromFile|parseStateFromJson|loadFromLocalStorage",
     re.IGNORECASE,
@@ -43,10 +47,42 @@ _ICS_READ_RE = re.compile(
     r"parseStateFromICS|BEGIN:VCALENDAR|unescapeICS|\.ics['\"]\s*\)|parseICS|fromICSDateTime",
     re.IGNORECASE,
 )
+
+# Naming patterns for connector and mapping code worth surfacing in reports.
 _CONNECTOR_CLASS_RE = re.compile(r"class\s+(\w+(?:Connector|Adapter|Bridge|Sync|Client))\b")
 _MAP_FUNCTION_RE = re.compile(
     r"(?:function\s+|(?:export\s+)?(?:async\s+)?function\s+|def\s+|(?:const|let|var)\s+|\b)((?:map|convert|transform|parse)\w+(?:To|From)\w+)\s*[\(=]",
 )
+
+
+def _report_confidence(report: Dict[str, Any]) -> float:
+    """Return the parser confidence associated with a file report.
+
+    @param report: Parsed file report from ``app.parse_file_report``.
+    @returns: Normalized confidence score between 0.0 and 1.0.
+    """
+    parser_meta = report.get("parser") or {}
+    try:
+        value = float(parser_meta.get("confidence", 0.0))
+    except (TypeError, ValueError):
+        value = 0.0
+    return max(0.0, min(1.0, value))
+
+
+def _item(file_path: str, confidence: float, **extra: Any) -> Dict[str, Any]:
+    """Build a scored exposure item dictionary.
+
+    @param file_path: Relative file path for the detected item.
+    @param confidence: Confidence score assigned to the detection.
+    @param extra: Additional properties to merge into the item payload.
+    @returns: Exposure item with a file path and confidence.
+    """
+    item: Dict[str, Any] = {
+        "file": file_path,
+        "confidence": round(max(0.0, min(1.0, confidence)), 4),
+    }
+    item.update(extra)
+    return item
 
 
 def _is_test_file(rel_posix: str) -> bool:
@@ -64,10 +100,10 @@ def _is_test_file(rel_posix: str) -> bool:
 
 def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Any]:
     """Detect data formats a project can produce and consume."""
-    produce: Dict[str, List[str]] = {"json": [], "csv": [], "ics": [], "ndjson": []}
-    consume: Dict[str, List[str]] = {"json": [], "csv": [], "ics": []}
+    produce: Dict[str, List[Dict[str, Any]]] = {"json": [], "csv": [], "ics": [], "ndjson": []}
+    consume: Dict[str, List[Dict[str, Any]]] = {"json": [], "csv": [], "ics": []}
 
-    for rel_path, _report in file_reports:
+    for rel_path, report in file_reports:
         abs_path = os.path.join(root, rel_path)
         ext = Path(abs_path).suffix.lower()
         if ext not in _CODE_EXTS:
@@ -78,34 +114,36 @@ def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]
         content = read_text(abs_path)
         if not content:
             continue
+        parser_confidence = _report_confidence(report)
 
         if _JSON_WRITE_RE.search(content):
-            produce["json"].append(rp)
+            produce["json"].append(_item(rp, parser_confidence, mode="write"))
         if _CSV_WRITE_RE.search(content):
-            produce["csv"].append(rp)
+            produce["csv"].append(_item(rp, parser_confidence, mode="write"))
         if _ICS_WRITE_RE.search(content):
-            produce["ics"].append(rp)
+            produce["ics"].append(_item(rp, parser_confidence, mode="write"))
         if _NDJSON_WRITE_RE.search(content):
-            produce["ndjson"].append(rp)
+            produce["ndjson"].append(_item(rp, parser_confidence, mode="write"))
 
         if _JSON_READ_RE.search(content):
-            consume["json"].append(rp)
+            consume["json"].append(_item(rp, parser_confidence, mode="read"))
         if _CSV_READ_RE.search(content):
-            consume["csv"].append(rp)
+            consume["csv"].append(_item(rp, parser_confidence, mode="read"))
         if _ICS_READ_RE.search(content):
-            consume["ics"].append(rp)
+            consume["ics"].append(_item(rp, parser_confidence, mode="read"))
 
-    for rel_path, _report in file_reports:
+    for rel_path, report in file_reports:
         rp = to_posix(rel_path)
         ext = Path(rp).suffix.lower()
         if _is_test_file(rp):
             continue
+        parser_confidence = _report_confidence(report)
         if ext == ".json" and "schema" not in rp.lower() and rp not in produce["json"]:
-            produce["json"].append(rp)
+            produce["json"].append(_item(rp, max(0.55, parser_confidence * 0.75), mode="extension"))
         if ext == ".csv" and rp not in produce["csv"]:
-            produce["csv"].append(rp)
+            produce["csv"].append(_item(rp, max(0.55, parser_confidence * 0.72), mode="extension"))
         if ext == ".ndjson" and rp not in produce["ndjson"]:
-            produce["ndjson"].append(rp)
+            produce["ndjson"].append(_item(rp, max(0.55, parser_confidence * 0.72), mode="extension"))
 
     return {
         "produce": {key: value for key, value in produce.items() if value},
@@ -116,18 +154,19 @@ def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]
 def detect_schemas(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]:
     """Find JSON-schema, OpenAPI, and data template files."""
     results: List[Dict[str, str]] = []
-    for rel_path, _report in file_reports:
+    for rel_path, report in file_reports:
         rp = to_posix(rel_path)
         lower = rp.lower()
         ext = Path(rp).suffix.lower()
+        parser_confidence = _report_confidence(report)
         if "schema" in lower and ext in {".json", ".yaml", ".yml"}:
-            results.append({"file": rp, "kind": "schema"})
+            results.append(_item(rp, max(0.72, parser_confidence), kind="schema"))
         elif "template" in lower and ext in {".json", ".csv"}:
-            results.append({"file": rp, "kind": "data-template"})
+            results.append(_item(rp, max(0.68, parser_confidence * 0.9), kind="data-template"))
         elif ("openapi" in lower or "swagger" in lower) and ext in {".json", ".yaml", ".yml"}:
-            results.append({"file": rp, "kind": "openapi"})
+            results.append(_item(rp, max(0.8, parser_confidence), kind="openapi"))
         elif ext == ".json" and ("state" in lower or "empty" in lower or "sample" in lower):
-            results.append({"file": rp, "kind": "data-template"})
+            results.append(_item(rp, max(0.6, parser_confidence * 0.85), kind="data-template"))
     return results
 
 
@@ -135,7 +174,7 @@ def detect_connectors(root: str, file_reports: List[Tuple[str, Dict[str, Any]]])
     """Find connector classes and mapping functions in project code."""
     results: List[Dict[str, str]] = []
     seen: Set[Tuple[str, str, str]] = set()
-    for rel_path, _report in file_reports:
+    for rel_path, report in file_reports:
         abs_path = os.path.join(root, rel_path)
         ext = Path(abs_path).suffix.lower()
         if ext not in _CODE_EXTS:
@@ -146,16 +185,17 @@ def detect_connectors(root: str, file_reports: List[Tuple[str, Dict[str, Any]]])
         content = read_text(abs_path)
         if not content:
             continue
+        parser_confidence = _report_confidence(report)
         for match in _CONNECTOR_CLASS_RE.finditer(content):
             key = (rp, "connector", match.group(1))
             if key not in seen:
                 seen.add(key)
-                results.append({"file": rp, "kind": "connector", "name": match.group(1)})
+                results.append(_item(rp, max(0.7, parser_confidence * 0.9), kind="connector", name=match.group(1)))
         for match in _MAP_FUNCTION_RE.finditer(content):
             key = (rp, "mapping", match.group(1))
             if key not in seen:
                 seen.add(key)
-                results.append({"file": rp, "kind": "mapping", "name": match.group(1)})
+                results.append(_item(rp, max(0.66, parser_confidence * 0.85), kind="mapping", name=match.group(1)))
     return results
 
 
@@ -163,12 +203,14 @@ def detect_http_apis(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dic
     """Collect all HTTP route APIs already detected by the main extractor."""
     results: List[Dict[str, str]] = []
     for rel_path, report in file_reports:
+        parser_confidence = _report_confidence(report)
         for api in report.get("apis") or []:
-            results.append({
-                "file": to_posix(rel_path),
-                "method": api.get("method", "GET"),
-                "path": api.get("path", ""),
-            })
+            results.append(_item(
+                to_posix(rel_path),
+                max(0.75, parser_confidence),
+                method=api.get("method", "GET"),
+                path=api.get("path", ""),
+            ))
     return results
 
 
@@ -292,20 +334,28 @@ def format_exposure_section(exposure: Dict[str, Any]) -> List[str]:
     if produce or consume:
         lines.append(f"data formats ({name}):")
         for fmt, files in sorted(produce.items()):
-            sample = files[0] if files else ""
+            sample_item = files[0] if files else {}
+            sample = sample_item.get("file", sample_item) if isinstance(sample_item, dict) else sample_item
             extra = f" (+{len(files) - 1} more)" if len(files) > 1 else ""
-            lines.append(f"    [format-produce] {fmt}: {sample}{extra}")
+            confidence = sample_item.get("confidence") if isinstance(sample_item, dict) else None
+            confidence_text = f" · confidence {confidence:.2f}" if isinstance(confidence, (int, float)) else ""
+            lines.append(f"    [format-produce] {fmt}: {sample}{confidence_text}{extra}")
         for fmt, files in sorted(consume.items()):
-            sample = files[0] if files else ""
+            sample_item = files[0] if files else {}
+            sample = sample_item.get("file", sample_item) if isinstance(sample_item, dict) else sample_item
             extra = f" (+{len(files) - 1} more)" if len(files) > 1 else ""
-            lines.append(f"    [format-consume] {fmt}: {sample}{extra}")
+            confidence = sample_item.get("confidence") if isinstance(sample_item, dict) else None
+            confidence_text = f" · confidence {confidence:.2f}" if isinstance(confidence, (int, float)) else ""
+            lines.append(f"    [format-consume] {fmt}: {sample}{confidence_text}{extra}")
         lines.append("")
 
     schemas = exposure.get("schemas", [])
     if schemas:
         lines.append("schemas and templates:")
         for schema in schemas:
-            lines.append(f"    [{schema['kind']}] {schema['file']}")
+            confidence = schema.get("confidence")
+            confidence_text = f" · confidence {confidence:.2f}" if isinstance(confidence, (int, float)) else ""
+            lines.append(f"    [{schema['kind']}] {schema['file']}{confidence_text}")
         lines.append("")
 
     connectors = exposure.get("connectors", [])
@@ -313,14 +363,18 @@ def format_exposure_section(exposure: Dict[str, Any]) -> List[str]:
         lines.append("connectors and mappings:")
         for connector in connectors:
             label = connector.get("name", connector.get("file", ""))
-            lines.append(f"    [{connector['kind']}] {connector['file']}: {label}")
+            confidence = connector.get("confidence")
+            confidence_text = f" · confidence {confidence:.2f}" if isinstance(confidence, (int, float)) else ""
+            lines.append(f"    [{connector['kind']}] {connector['file']}: {label}{confidence_text}")
         lines.append("")
 
     http_apis = exposure.get("http_apis", [])
     if http_apis:
         lines.append("http endpoints:")
         for api in http_apis:
-            lines.append(f"    [route] {api['method']} {api['path']} ({api['file']})")
+            confidence = api.get("confidence")
+            confidence_text = f" · confidence {confidence:.2f}" if isinstance(confidence, (int, float)) else ""
+            lines.append(f"    [route] {api['method']} {api['path']} ({api['file']}){confidence_text}")
         lines.append("")
 
     return lines

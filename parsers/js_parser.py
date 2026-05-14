@@ -16,8 +16,11 @@ import os
 import subprocess
 from typing import Any, Dict, List, cast
 
+# Directory that contains this parser module and the bundled Node helper.
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+# Absolute path to the Babel-based helper used for JS/TS AST extraction.
 _HELPER_PATH = os.path.join(_SCRIPT_DIR, "js_ast_helper.mjs")
+# Project root used as the Node subprocess working directory.
 _PROJECT_ROOT = os.path.dirname(_SCRIPT_DIR)
 
 

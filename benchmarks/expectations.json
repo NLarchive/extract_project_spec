@@ -32,5 +32,55 @@
         ]
       }
     ]
+  },
+  "local/css-php-sql-fixtures": {
+    "files": [
+      {
+        "path": "styles/theme.css",
+        "expected_defs": [
+          "Theme",
+          "--brand-color",
+          ".button"
+        ]
+      },
+      {
+        "path": "src/example.php",
+        "expected_defs": [
+          "UserService",
+          "fetchById",
+          "helper_format",
+          "APP_ENV"
+        ]
+      },
+      {
+        "path": "schema/init.sql",
+        "expected_defs": [
+          "users",
+          "active_users"
+        ]
+      }
+    ]
+  },
+  "thresholds": {
+    "default": {
+      "recall_min": 0.0,
+      "precision_min": 0.0
+    },
+    "python_parser": {
+      "recall_min": 1.0,
+      "precision_min": 0.007
+    },
+    "css_parser": {
+      "recall_min": 1.0,
+      "precision_min": 0.90
+    },
+    "php_parser": {
+      "recall_min": 1.0,
+      "precision_min": 0.75
+    },
+    "sql_parser": {
+      "recall_min": 1.0,
+      "precision_min": 1.0
+    }
   }
 }

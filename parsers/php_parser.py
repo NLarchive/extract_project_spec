@@ -12,6 +12,13 @@ Returns list of dicts: name, type, parent, signature, docstring, line
 import re
 from typing import List, Dict, Any, Tuple
 
+try:
+    from tree_sitter_languages import get_parser
+
+    _TS_PHP_PARSER = get_parser("php")
+except Exception:  # pragma: no cover - optional dependency
+    _TS_PHP_PARSER = None
+
 # ── Compiled patterns ──────────────────────────────────────────────────────
 
 _PHPDOC_RE = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)
@@ -41,6 +48,41 @@ _CONST_DECL_RE = re.compile(
 )
 
 _DEFINE_RE = re.compile(r"""\bdefine\s*\(\s*['"](?P<name>\w+)['"]\s*,""")
+
+_TS_CLASS_TYPE_MAP = {
+    "class_declaration": "class",
+    "interface_declaration": "interface",
+    "trait_declaration": "trait",
+    "enum_declaration": "enum",
+}
+
+
+def _node_text(content: str, node: Any) -> str:
+    """Return source text covered by one Tree-sitter node."""
+    return content[node.start_byte: node.end_byte]
+
+
+def _node_name(content: str, node: Any) -> str:
+    """Return the canonical name field text for one syntax node."""
+    name_node = node.child_by_field_name("name")
+    if name_node is None:
+        return ""
+    return _node_text(content, name_node).strip()
+
+
+def _compact_signature(signature: str, limit: int = 220) -> str:
+    """Collapse whitespace and trim overly-long signature text."""
+    collapsed = re.sub(r"\s+", " ", signature.strip())
+    if len(collapsed) <= limit:
+        return collapsed
+    return f"{collapsed[: limit - 1]}..."
+
+
+def _walk(node: Any):
+    """Yield one Tree-sitter node and all descendants."""
+    yield node
+    for child in node.children:
+        yield from _walk(child)
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -146,21 +188,67 @@ def _clean_params(params: str) -> str:
     return re.sub(r"\s+", " ", params.strip())
 
 
-# ── Public API ─────────────────────────────────────────────────────────────
-
-
-def parse(file_path: str) -> List[Dict[str, Any]]:
-    """Parse a PHP file and return structured definition entries.
-
-    @param file_path: Absolute path to the PHP file to parse.
-    @returns: Ordered definition entries for classes, methods, functions, and constants.
-    """
-    try:
-        with open(file_path, "r", encoding="utf-8", errors="replace") as fh:
-            content = fh.read()
-    except OSError:
+def _parse_with_tree_sitter(content: str) -> List[Dict[str, Any]]:
+    """Parse PHP symbols using Tree-sitter when available."""
+    if _TS_PHP_PARSER is None:
         return []
 
+    try:
+        tree = _TS_PHP_PARSER.parse(content.encode("utf-8"))
+    except Exception:
+        return []
+
+    results: List[Dict[str, Any]] = []
+    class_stack: List[str] = []
+
+    def visit(node: Any) -> None:
+        node_type = node.type
+        pushed = False
+
+        if node_type in _TS_CLASS_TYPE_MAP:
+            name = _node_name(content, node)
+            if name:
+                class_stack.append(name)
+                pushed = True
+                results.append(
+                    {
+                        "name": name,
+                        "type": _TS_CLASS_TYPE_MAP[node_type],
+                        "parent": "",
+                        "signature": _compact_signature(_node_text(content, node).split("{", 1)[0]),
+                        "docstring": _preceding_doc(content, node.start_byte),
+                        "line": node.start_point[0] + 1,
+                    }
+                )
+
+        if node_type in {"method_declaration", "function_definition"}:
+            name = _node_name(content, node)
+            if name:
+                parent = class_stack[-1] if (node_type == "method_declaration" and class_stack) else ""
+                sig = _compact_signature(_node_text(content, node).split("{", 1)[0].rstrip(";"))
+                results.append(
+                    {
+                        "name": name,
+                        "type": "method" if parent else "function",
+                        "parent": parent,
+                        "signature": sig,
+                        "docstring": _preceding_doc(content, node.start_byte),
+                        "line": node.start_point[0] + 1,
+                    }
+                )
+
+        for child in node.children:
+            visit(child)
+
+        if pushed:
+            class_stack.pop()
+
+    visit(tree.root_node)
+    return results
+
+
+def _parse_with_regex(content: str) -> List[Dict[str, Any]]:
+    """Parse PHP symbols with the legacy regex implementation."""
     results: List[Dict[str, Any]] = []
     class_ranges = _build_class_ranges(content)
 
@@ -206,6 +294,30 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             }
         )
 
+    return results
+
+
+# ── Public API ─────────────────────────────────────────────────────────────
+
+
+def parse(file_path: str) -> List[Dict[str, Any]]:
+    """Parse a PHP file and return structured definition entries.
+
+    @param file_path: Absolute path to the PHP file to parse.
+    @returns: Ordered definition entries for classes, methods, functions, and constants.
+    """
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="replace") as fh:
+            content = fh.read()
+    except OSError:
+        return []
+
+    results = _parse_with_tree_sitter(content)
+    if not results:
+        results = _parse_with_regex(content)
+
+    class_ranges = _build_class_ranges(content)
+
     # ── Constants ─────────────────────────────────────────────────────────
     for m in _CONST_DECL_RE.finditer(content):
         parent = _class_at(class_ranges, m.start())
@@ -232,5 +344,12 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             }
         )
 
-    results.sort(key=lambda d: d["line"])
-    return results
+    deduped: List[Dict[str, Any]] = []
+    seen_keys = set()
+    for item in sorted(results, key=lambda d: d["line"]):
+        key = (item.get("type"), item.get("parent"), item.get("name"), item.get("line"))
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        deduped.append(item)
+    return deduped

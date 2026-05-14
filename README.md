@@ -220,6 +220,45 @@ docker run --rm -p 8000:8000 extract-project-spec
 
 The image installs Python dependencies plus the local Node/Babel dependency chain so JavaScript and TypeScript parsing still works inside the container.
 
+GitHub Actions can publish the same container to GHCR through `.github/workflows/docker-publish.yml`.
+
+## Release Packaging
+
+The project now has a PyPI-oriented `pyproject.toml`, source-distribution manifest, and release workflow.
+
+Build and validate a release locally:
+
+```powershell
+python -m pip install -e .[dev]
+python -m build
+python -m twine check dist/*
+```
+
+For GitHub-hosted releases, `.github/workflows/release.yml` builds the wheel and sdist on every `v*` tag and can publish to PyPI through trusted publishing.
+
+Repository settings required for publishing:
+
+- PyPI trusted publishing: in the PyPI project, add this repository workflow as a trusted publisher for `.github/workflows/release.yml` and the `pypi` environment.
+- GHCR permissions: in repository settings, keep Actions workflow permissions set to `Read and write permissions` and allow package publish so `.github/workflows/docker-publish.yml` can push `ghcr.io/<owner>/<repo>` tags.
+
+## Accuracy
+
+Benchmark results are now published directly to `ACCURACY.md` from the same JSON artifacts used for regression checks.
+
+Refresh both `benchmarks/results.json` and `ACCURACY.md`:
+
+```powershell
+python benchmarks/run.py --offline --accuracy-output ACCURACY.md
+```
+
+Use `--offline` when the pinned benchmark repositories already exist under `benchmarks/repos/` and you want a reproducible local rerun without depending on network fetches.
+
+The benchmark corpus now includes local fixture files under `benchmarks/fixtures/css_php_sql/` so CSS, PHP, and SQL parser thresholds can be tightened without relying on large third-party repositories for those languages.
+
+## Parser Roadmap
+
+The current trust gap is concentrated in CSS, PHP, and SQL. The migration recommendation is documented in `PARSER_BACKENDS.md`, including why CSS and PHP should move to Tree-sitter while SQL should move to `sqlglot` instead of another regex layer.
+
 ## Automation And Agent Integration
 
 `extract_project_spec` is still CLI-first, but it now also exposes a versioned in-process Python API.
