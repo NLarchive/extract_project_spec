@@ -1,6 +1,6 @@
 # Project Specification: extract_project_spec
-Generated: 2026-05-11 16:25
-<!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root . --output PROJECT_SPEC.md -->
+Generated: 2026-05-13 15:27
+<!-- To update this file, run: python D:\tool\extract_project_spec\app.py --root D:\tool\extract_project_spec\ -->
 
 ## Folder structure
 
