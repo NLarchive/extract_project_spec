@@ -1,5 +1,5 @@
 # Project Specification: extract_project_spec
-Generated: 2026-05-19 20:45
+Generated: 2026-05-19 22:12
 <!-- To update this file, run: python D:\tools\context\extract_project_spec\app.py --root . -->
 
 ## Folder structure
@@ -811,6 +811,9 @@ structure from scanner/report_normalize.py:
     _JS_EXPORT_FROM_RE = ...  «Matches re-export statements with from-clause targets.»
     _JS_REQUIRE_RE = ...  «Matches CommonJS require() dependency targets.»
     _CSS_IMPORT_RE = ...  «Matches CSS @import targets including url() variant.»
+    _PHP_USE_RE = ...  «Matches PHP namespace use-import statements (use Foo\Bar; / use Foo\Bar as Baz;).»
+    _PHP_REQUIRE_RE = ...  «Matches PHP require/include file-dependency statements.»
+    _JVM_IMPORT_RE = ...  «Matches Java and Kotlin import statements.»
     _HTML_ASSET_RE = ...  «Matches HTML script/link/img asset references by src or href.»
     _YAML_SUMMARY_RE = ...  «Matches YAML summary-like fields for one-line file description extraction.»
     _JS_EXPRESS_ROUTE_RE = ...  «Matches Express/Koa route provider calls with method and path.»

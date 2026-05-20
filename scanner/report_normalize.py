@@ -57,6 +57,21 @@ _JS_REQUIRE_RE = re.compile(r"require\(\s*['\"](?P<target>[^'\"]+)['\"]\s*\)")
 _CSS_IMPORT_RE = re.compile(
     r"@import\s+(?:url\()?['\"](?P<target>[^'\")]+)['\"]", re.IGNORECASE
 )
+# Matches PHP namespace use-import statements (use Foo\Bar; / use Foo\Bar as Baz;).
+_PHP_USE_RE = re.compile(
+    r"^\s*use\s+(?:function\s+|const\s+)?(?P<target>[\w\\]+(?:\\[\w]+)*)\s*(?:as\s+\w+)?\s*;",
+    re.MULTILINE,
+)
+# Matches PHP require/include file-dependency statements.
+_PHP_REQUIRE_RE = re.compile(
+    r"\b(?:require_once|require|include_once|include)\s+(?:__DIR__\s*\.\s*)?['\"](?P<target>[^'\"]+)['\"]",
+    re.MULTILINE,
+)
+# Matches Java and Kotlin import statements.
+_JVM_IMPORT_RE = re.compile(
+    r"^\s*import\s+(?:static\s+)?(?P<target>[A-Za-z_][\w.]*)\s*;?",
+    re.MULTILINE,
+)
 # Matches HTML script/link/img asset references by src or href.
 _HTML_ASSET_RE = re.compile(
     r"<(?:script|img)\b[^>]*\bsrc\s*=\s*['\"](?P<src>[^'\"]+)['\"]|"
@@ -314,6 +329,17 @@ def extract_relations(abs_path: str, content: Optional[str] = None) -> List[Dict
             target = match.group("src") or match.group("href")
             if target:
                 entries.append({"kind": "asset", "target": target})
+    elif ext == ".php":
+        for match in _PHP_USE_RE.finditer(content):
+            entries.append({"kind": "import", "target": match.group("target")})
+        for match in _PHP_REQUIRE_RE.finditer(content):
+            entries.append({"kind": "require", "target": match.group("target")})
+    elif ext in {".java"}:
+        for match in _JVM_IMPORT_RE.finditer(content):
+            entries.append({"kind": "import", "target": match.group("target")})
+    elif ext in {".kt", ".kts"}:
+        for match in _JVM_IMPORT_RE.finditer(content):
+            entries.append({"kind": "import", "target": match.group("target")})
     return dedupe_named_entries(entries)
 
 
