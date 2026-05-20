@@ -37,6 +37,14 @@ jobs:
       - name: Run test suite
         run: pytest -q
 
+      - name: Regenerate openapi.json
+        run: |
+          python -c "import json, api_server; spec = api_server.build_service_openapi(); open('openapi.json', 'w', encoding='utf-8').write(json.dumps(spec, indent=2))"
+
+      - name: Fail if openapi.json is stale
+        run: |
+          git diff --exit-code openapi.json || (echo "openapi.json is out of sync. Regenerate it with the OpenAPI builder." && exit 1)
+
       - name: Build distributions
         run: python -m build
 

@@ -152,6 +152,10 @@
       },
       "ParseFileResponse": {
         "type": "object",
+        "required": [
+          "path",
+          "report"
+        ],
         "properties": {
           "path": {
             "type": "string"

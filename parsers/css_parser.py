@@ -18,6 +18,23 @@ try:
 except Exception:  # pragma: no cover - optional dependency
     _TS_CSS_PARSER = None
 
+
+def capability_status() -> Dict[str, Any]:
+    """Report runtime parser capability and fallback status."""
+    if _TS_CSS_PARSER is None:
+        return {
+            "warning": True,
+            "code": "css-tree-sitter-fallback",
+            "message": "Tree-sitter CSS backend is unavailable; CSS extraction is running in regex fallback mode.",
+            "mode": "regex-fallback",
+        }
+    return {
+        "warning": False,
+        "code": "css-tree-sitter-active",
+        "message": "Tree-sitter CSS backend is active.",
+        "mode": "tree-sitter",
+    }
+
 # ── Patterns ───────────────────────────────────────────────────────────────
 
 # Section banner comments: /* === Title === */ or /* --- Title --- */ or /* Title */

@@ -19,6 +19,23 @@ try:
 except Exception:  # pragma: no cover - optional dependency
     _TS_PHP_PARSER = None
 
+
+def capability_status() -> Dict[str, Any]:
+    """Report runtime parser capability and fallback status."""
+    if _TS_PHP_PARSER is None:
+        return {
+            "warning": True,
+            "code": "php-tree-sitter-fallback",
+            "message": "Tree-sitter PHP backend is unavailable; PHP extraction is running in regex fallback mode.",
+            "mode": "regex-fallback",
+        }
+    return {
+        "warning": False,
+        "code": "php-tree-sitter-active",
+        "message": "Tree-sitter PHP backend is active.",
+        "mode": "tree-sitter",
+    }
+
 # ── Compiled patterns ──────────────────────────────────────────────────────
 
 _PHPDOC_RE = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)

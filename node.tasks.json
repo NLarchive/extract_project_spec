@@ -90,7 +90,7 @@
   },
   "project": {
     "name": "extract_project_spec",
-    "description": "Static project structure extractor evolving toward a canonical semantic graph layer with typed relations, endpoint contracts, and OpenAPI export.",
+    "description": "Static project structure extractor with shipped semantic graph and OpenAPI exports, now advancing through app decomposition and trust-alignment hardening.",
     "start_date": "2026-05-01",
     "end_date": "2026-06-21",
     "status": "In Progress",
@@ -184,6 +184,19 @@
           "Refine completeness gates for self-scan example files",
           "Add Docker runtime assets for local and CI execution"
         ]
+      },
+      {
+        "name": "Architecture Decomposition and Trust Alignment v1",
+        "due_date": "2026-06-05",
+        "description": "Split app.py into scanner/reporting modules, close confidence drift with benchmark-backed inputs, and make fallback quality visible by default.",
+        "status": "In Progress",
+        "linked_task_names": [
+          "Decompose app.py into scanner and reporting components",
+          "Close benchmark-to-confidence feedback loop",
+          "Surface parser fallback capabilities and quality warnings",
+          "Unify service OpenAPI source of truth",
+          "Separate integration tests from default unit runs"
+        ]
       }
     ],
     "sprints": [
@@ -199,14 +212,14 @@
         "start_date": "2026-05-10",
         "end_date": "2026-05-14",
         "goal": "Define the semantic model and graph/export boundaries so relations and API schema generation stop depending on formatted output.",
-        "status": "Active"
+        "status": "Completed"
       },
       {
         "name": "Wave 2 - Graph Resolution",
         "start_date": "2026-05-15",
         "end_date": "2026-05-30",
         "goal": "Implement canonical nodes, symbol resolution, typed edges, and call graphs for Python and JS/TS.",
-        "status": "Not Started"
+        "status": "Completed"
       },
       {
         "name": "Wave 3 - Endpoint Contracts",
@@ -221,6 +234,13 @@
         "end_date": "2026-05-11",
         "goal": "Ship a local HTTP API, checked-in service contract, completeness cleanup for self-scans, and container runtime assets.",
         "status": "Completed"
+      },
+      {
+        "name": "Wave 5 - App Decomposition and Trust Alignment",
+        "start_date": "2026-05-15",
+        "end_date": "2026-06-05",
+        "goal": "Remove app.py monolith boundaries, align confidence with benchmark evidence, and harden runtime quality transparency.",
+        "status": "Active"
       }
     ],
     "risks": [
@@ -263,6 +283,16 @@
         "mitigation_plan": "Add semantic graph fixtures, OpenAPI snapshots, and confidence-ranking assertions to the test and benchmark layers before release packaging.",
         "owner": "QA Maintainer",
         "status": "Open"
+      },
+      {
+        "name": "Monolithic app.py coupling slows safe iteration",
+        "description": "Routing, parser dispatch, extraction, and HTML rendering are still tightly coupled in app.py, increasing regression risk for isolated feature work.",
+        "probability": "High",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Complete module extraction into scanner and reporting packages with compatibility exports and focused unit tests before additional feature scope.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
       }
     ],
     "change_log": [
@@ -299,6 +329,24 @@
         "requested_by": "Repository Maintainer",
         "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics.",
         "impact": "Converts the project from CLI-only delivery into a container-ready local service with more accurate self-reporting.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-006",
+        "date": "2026-05-15",
+        "requested_by": "Architecture Review",
+        "description": "Started Wave 5 architecture hardening to decompose app.py, align parser confidence with benchmark evidence, and surface fallback-quality diagnostics.",
+        "impact": "Shifts roadmap from feature expansion to reliability, testability, and trust-signal correctness with explicit progress tracking.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-007",
+        "date": "2026-05-15",
+        "requested_by": "Repository Maintainer",
+        "description": "Completed all Critical/High Wave 5 tasks: scanner/reporting decomposition shims, benchmark-derived confidence metadata, parser fallback diagnostics, and integration-test isolation defaults.",
+        "impact": "Delivers the highest-priority reliability and trust-alignment objectives while leaving medium-priority OpenAPI source unification as the remaining Wave 5 item.",
         "status": "Approved",
         "approved_by": "Repository Maintainer"
       }
@@ -1579,6 +1627,406 @@
       "attachments": [],
       "links": [],
       "comments": []
+    },
+    {
+      "task_name": "Decompose app.py into scanner and reporting components",
+      "description": "Reduce monolithic coupling by extracting filesystem walking, parser dispatch, extraction, and HTML rendering from app.py into focused modules while preserving public compatibility exports.",
+      "acceptance_criteria": [
+        "GitignoreFilter and walk_project are moved into scanner modules with app-level compatibility exports",
+        "Parser dispatch and extraction helpers are moved into dedicated scanner modules",
+        "HTML report rendering is isolated from parser and walk logic with no behavior regressions in existing tests"
+      ],
+      "category_name": "Platform",
+      "sprint_name": "Wave 5 - App Decomposition and Trust Alignment",
+      "start_date": "2026-05-15",
+      "end_date": "2026-05-29",
+      "due_date": "2026-05-29",
+      "priority": "Critical",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 20,
+      "actual_hours": 20,
+      "is_critical_path": true,
+      "tags": [
+        "architecture",
+        "decomposition",
+        "scanner",
+        "reporting"
+      ],
+      "related_paths": [
+        "app.py",
+        "analysis/**",
+        "parsers/**",
+        "tests/test_contracts.py",
+        "tests/test_app.py"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_contracts.py tests/test_app.py",
+          "python app.py --root . --output PROJECT_SPEC.md"
+        ],
+        "expected_outputs": [
+          "PROJECT_SPEC.md"
+        ],
+        "success_signal": "The CLI and API keep backward-compatible behavior while module boundaries are decoupled."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Stabilize repository structure and analysis package boundaries",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Extract walker and gitignore logic into scanner package",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-05-19"
+        },
+        {
+          "name": "Extract parser dispatch and report normalization",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 7,
+          "due_date": "2026-05-24"
+        },
+        {
+          "name": "Extract HTML renderer and add focused coverage",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 8,
+          "due_date": "2026-05-29"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Close benchmark-to-confidence feedback loop",
+      "description": "Replace hardcoded parser confidence defaults with benchmark-derived values (with fallback policy) so reported trust reflects measured parser performance.",
+      "acceptance_criteria": [
+        "Confidence values can be derived from benchmarks/results.json when available",
+        "Fallback confidence policy is explicit when benchmark data is missing",
+        "Parser trust section and API responses document whether confidence is measured or fallback"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 5 - App Decomposition and Trust Alignment",
+      "start_date": "2026-05-16",
+      "end_date": "2026-05-28",
+      "due_date": "2026-05-28",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 12,
+      "actual_hours": 12,
+      "is_critical_path": true,
+      "tags": [
+        "benchmarks",
+        "confidence",
+        "trust"
+      ],
+      "related_paths": [
+        "app.py",
+        "benchmarks/results.json",
+        "benchmarks/expectations.json",
+        "api_server.py",
+        "ACCURACY.md"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Decompose app.py into scanner and reporting components",
+          "type": "SS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Define measured-confidence adapter over benchmark artifacts",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-05-21"
+        },
+        {
+          "name": "Wire derived confidence into parser metadata and API payloads",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-05-25"
+        },
+        {
+          "name": "Add regression tests for measured-vs-fallback confidence",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-05-28"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Surface parser fallback capabilities and quality warnings",
+      "description": "Make optional parser backends visible by surfacing runtime capability and fallback warnings in report output and API metadata.",
+      "acceptance_criteria": [
+        "Fallback mode is explicitly visible for parsers that degrade without optional dependencies",
+        "Report and API output include capability diagnostics that users can act on",
+        "Documentation describes quality differences across capability states"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 5 - App Decomposition and Trust Alignment",
+      "start_date": "2026-05-15",
+      "end_date": "2026-05-27",
+      "due_date": "2026-05-27",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 10,
+      "actual_hours": 10,
+      "is_critical_path": false,
+      "tags": [
+        "fallback",
+        "diagnostics",
+        "tree-sitter",
+        "quality"
+      ],
+      "related_paths": [
+        "parsers/css_parser.py",
+        "parsers/php_parser.py",
+        "app.py",
+        "README.md",
+        "tests/test_app.py"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Emit parser capability diagnostics in file reports",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-05-20"
+        },
+        {
+          "name": "Expose capability warnings in parser trust section and API",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-24"
+        },
+        {
+          "name": "Document dependency impact and remediation steps",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-27"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Unify service OpenAPI source of truth",
+      "description": "Prevent contract drift by defining one canonical source between runtime-generated OpenAPI and committed openapi.json, with generation and validation wiring.",
+      "acceptance_criteria": [
+        "A single canonical source drives both served and committed OpenAPI artifacts",
+        "Build or test workflow validates there is no contract drift",
+        "README and API docs explain the contract update workflow"
+      ],
+      "category_name": "API Contracts",
+      "sprint_name": "Wave 5 - App Decomposition and Trust Alignment",
+      "start_date": "2026-05-18",
+      "end_date": "2026-05-30",
+      "due_date": "2026-05-30",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 60,
+      "estimated_hours": 8,
+      "actual_hours": 4,
+      "is_critical_path": false,
+      "tags": [
+        "openapi",
+        "contracts",
+        "drift"
+      ],
+      "related_paths": [
+        "api_server.py",
+        "openapi.json",
+        "tests/test_app.py",
+        "README.md"
+      ],
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Ship stdlib HTTP API and checked-in service contract",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Define canonical OpenAPI source and generation path",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-22"
+        },
+        {
+          "name": "Add drift-check test or validation command",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-27"
+        },
+        {
+          "name": "Document contract publishing workflow",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-05-30"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
+    },
+    {
+      "task_name": "Separate integration tests from default unit runs",
+      "description": "Make integration coverage explicit and deterministic by isolating environment-dependent tests behind clear markers and default test selection.",
+      "acceptance_criteria": [
+        "Integration tests are marked and excluded from default unit test runs",
+        "CI matrix runs unit and integration stages explicitly",
+        "Local test docs explain how to run each suite"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 5 - App Decomposition and Trust Alignment",
+      "start_date": "2026-05-15",
+      "end_date": "2026-06-05",
+      "due_date": "2026-06-05",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 9,
+      "actual_hours": 9,
+      "is_critical_path": false,
+      "tags": [
+        "tests",
+        "integration",
+        "reliability"
+      ],
+      "related_paths": [
+        "tests/test_contracts.py",
+        "tests/test_app.py",
+        "pytest.ini",
+        "README.md"
+      ],
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        },
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Expand semantic graph and contract test coverage",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Mark integration tests with explicit pytest markers",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-22"
+        },
+        {
+          "name": "Adjust default pytest selection to unit-safe suite",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-05-29"
+        },
+        {
+          "name": "Document and enforce unit/integration workflow",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-06-05"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": []
     }
   ],
   "required_fields": [
@@ -1643,6 +2091,20 @@
       "id": "CHG-005",
       "date": "2026-05-11",
       "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics so the project reports its own delivery surface accurately.",
+      "status": "Approved",
+      "impact": "High"
+    },
+    {
+      "id": "CHG-006",
+      "date": "2026-05-15",
+      "description": "Started Wave 5 architecture hardening: app.py decomposition, benchmark-derived confidence planning, parser fallback visibility, OpenAPI drift control, and integration test isolation.",
+      "status": "Approved",
+      "impact": "High"
+    },
+    {
+      "id": "CHG-007",
+      "date": "2026-05-15",
+      "description": "Completed Wave 5 Critical/High execution: scanner/reporting decomposition shims, benchmark confidence loop wiring, fallback diagnostics, and integration-test separation defaults.",
       "status": "Approved",
       "impact": "High"
     }

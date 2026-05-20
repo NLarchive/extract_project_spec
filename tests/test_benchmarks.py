@@ -71,8 +71,19 @@ class BenchmarkRunnerTests(unittest.TestCase):
     def test_score_repo_only_counts_curated_expectation_paths(self) -> None:
         """Verify uncurated files do not inflate false positives in benchmark scoring."""
         reports = [
-            {"path": "src/a.py", "parser": "python_parser", "defs": ["foo", "bar"]},
-            {"path": "src/noise.py", "parser": "python_parser", "defs": ["noise"]},
+            {
+                "path": "src/a.py",
+                "parser": {"module_name": "python_parser"},
+                "defs": [
+                    {"name": "foo", "type": "function"},
+                    {"name": "bar", "type": "function"},
+                ],
+            },
+            {
+                "path": "src/noise.py",
+                "parser": {"module_name": "python_parser"},
+                "defs": [{"name": "noise", "type": "function"}],
+            },
         ]
         expectations = {
             "demo/repo": {

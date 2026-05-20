@@ -111,6 +111,9 @@ export function renderAppointmentList(root, appointments) {
 Current parser dispatch supports:
 
 - JavaScript / TypeScript: `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`
+- Jupyter Notebooks: `.ipynb`
+- Kotlin / Android Kotlin: `.kt`, `.kts`
+- Java: `.java`
 - JSON: `.json`
 - YAML: `.yml`, `.yaml`
 - HTML
@@ -254,6 +257,8 @@ python benchmarks/run.py --offline --accuracy-output ACCURACY.md
 Use `--offline` when the pinned benchmark repositories already exist under `benchmarks/repos/` and you want a reproducible local rerun without depending on network fetches.
 
 The benchmark corpus now includes local fixture files under `benchmarks/fixtures/css_php_sql/` so CSS, PHP, and SQL parser thresholds can be tightened without relying on large third-party repositories for those languages.
+
+For parser parity validation across multiple languages, a shared template fixture pack lives under `tests/fixtures/cross_language_template/`.
 
 ## Parser Roadmap
 

@@ -545,15 +545,12 @@ def _print_summary(root: str) -> None:
 
     @param root: Absolute path to the project root to scan.
     """
-    # Late import to avoid circular dependency when used as a library
-    _script_dir = os.path.dirname(os.path.abspath(__file__))
-    if _script_dir not in sys.path:
-        sys.path.insert(0, _script_dir)
+    # Late imports avoid runtime cycles when this module is used as a library.
+    from scanner.parser_dispatch import parse_file_report  # noqa: PLC0415
+    from scanner.walker import GitignoreFilter, walk_project  # noqa: PLC0415
 
-    import app as _app  # type: ignore
-
-    gi = _app.GitignoreFilter(root, root_only=True)
-    files = _app.walk_project(root, gi)
+    gi = GitignoreFilter(root, root_only=True)
+    files = walk_project(root, gi)
 
     counts: Dict[str, int] = {"missing": 0, "minimal": 0, "acceptable": 0, "complete": 0}
     issues: List[str] = []
@@ -562,7 +559,7 @@ def _print_summary(root: str) -> None:
         ext = Path(abs_path).suffix.lower()
         if ext not in {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".php"}:
             continue
-        report = _app.parse_file_report(abs_path)
+        report = parse_file_report(abs_path)
         standards = load_standards(abs_path)
         quality_map = check_file_report(abs_path, report, standards)
         rel_posix = rel_path.replace("\\", "/")

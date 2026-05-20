@@ -82,5 +82,9 @@
       "recall_min": 1.0,
       "precision_min": 1.0
     }
+  },
+  "parser_confidence_floors": {
+    "python_parser": 0.88,
+    "js_parser": 0.82
   }
 }

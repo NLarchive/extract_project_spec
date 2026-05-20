@@ -1,8 +1,11 @@
 """Smoke tests for each built-in parser using small temporary source fixtures."""
 
 import importlib
+import os
 import tempfile
 import unittest
+
+import app
 
 
 class ParserSmokeTests(unittest.TestCase):
@@ -338,6 +341,132 @@ export const normalizeWidget = ({ settings: { color = pickColor() } = {} } = {})
             import os
 
             os.remove(path)
+
+    def test_kotlin_parser_parses_package_class_function_and_constant(self):
+        """Verify the Kotlin parser extracts package, class, function, and constants."""
+        kotlin_parser = importlib.import_module("parsers.kotlin_parser")
+        content = """
+package demo.sample
+
+/** Service for user operations. */
+class UserService {
+  /** Fetch one user by id. */
+  fun fetchById(userId: Int): Int {
+    return userId
+  }
+}
+
+const val APP_NAME = "SpecExtractor"
+
+fun normalizeInput(raw: String): String {
+  return raw.trim().lowercase()
+}
+"""
+        path = self._write_temp_file(".kt", content)
+        try:
+            results = kotlin_parser.parse(path)
+            self.assertTrue(any(r["type"] == "namespace" and r["name"] == "demo.sample" for r in results))
+            self.assertTrue(any(r["type"] == "class" and r["name"] == "UserService" for r in results))
+            self.assertTrue(any(r["type"] == "function" and r["name"] == "normalizeInput" for r in results))
+            self.assertTrue(any(r["type"] == "constant" and r["name"] == "APP_NAME" for r in results))
+        finally:
+            os.remove(path)
+
+    def test_java_parser_parses_package_class_method_and_constant(self):
+        """Verify the Java parser extracts package, class, method, and constants."""
+        java_parser = importlib.import_module("parsers.java_parser")
+        content = """
+package demo.sample;
+
+public class UserService {
+  public static final String APP_NAME = "SpecExtractor";
+
+  public int fetchById(int userId) {
+    return userId;
+  }
+}
+"""
+        path = self._write_temp_file(".java", content)
+        try:
+            results = java_parser.parse(path)
+            self.assertTrue(any(r["type"] == "namespace" and r["name"] == "demo.sample" for r in results))
+            self.assertTrue(any(r["type"] == "class" and r["name"] == "UserService" for r in results))
+            self.assertTrue(any(r["type"] == "method" and r["name"] == "fetchById" for r in results))
+            self.assertTrue(any(r["type"] == "constant" and r["name"] == "APP_NAME" for r in results))
+        finally:
+            os.remove(path)
+
+    def test_ipynb_parser_parses_cells_headings_and_python_symbols(self):
+        """Verify the notebook parser extracts cell items and Python symbols from code cells."""
+        ipynb_parser = importlib.import_module("parsers.ipynb_parser")
+        content = """
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": ["# Notebook Title\\n", "Intro"]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "execution_count": null,
+      "outputs": [],
+      "source": [
+        "APP_NAME = 'SpecExtractor'\\n",
+        "class UserService:\\n",
+        "    pass\\n",
+        "def normalize_input(raw):\\n",
+        "    return raw\\n"
+      ]
+    }
+  ],
+  "metadata": {"kernelspec": {"name": "python3"}},
+  "nbformat": 4,
+  "nbformat_minor": 5
+}
+"""
+        path = self._write_temp_file(".ipynb", content)
+        try:
+            results = ipynb_parser.parse(path)
+            self.assertTrue(any(r["type"] == "notebook-metadata" for r in results))
+            self.assertTrue(any(r["type"] == "notebook-markdown-cell" for r in results))
+            self.assertTrue(any(r["type"] == "notebook-code-cell" for r in results))
+            self.assertTrue(any(r["type"] == "heading-1" and r["name"] == "Notebook Title" for r in results))
+            self.assertTrue(any(r["type"] == "class" and r["name"] == "UserService" for r in results))
+            self.assertTrue(any(r["type"] == "function" and r["name"] == "normalize_input" for r in results))
+        finally:
+            os.remove(path)
+
+    def test_cross_language_template_fixtures_keep_shared_shape(self):
+        """Verify template fixtures preserve shared symbols across supported languages."""
+        fixture_dir = os.path.join(
+            os.path.dirname(__file__),
+            "fixtures",
+            "cross_language_template",
+        )
+        fixture_files = [
+            "template.py",
+            "template.js",
+            "template.php",
+            "template.kt",
+            "TemplateService.java",
+            "template.ipynb",
+        ]
+        expected_any = {"UserService", "fetchById", "fetch_by_id", "normalizeInput", "normalize_input", "APP_NAME"}
+
+        for filename in fixture_files:
+            abs_path = os.path.join(fixture_dir, filename)
+            report = app.parse_file_report(abs_path)
+            names = {str(item.get("name", "")) for item in report.get("defs", [])}
+            self.assertTrue(
+                names.intersection(expected_any),
+                msg=f"Expected template symbols in {filename}, got: {sorted(names)}",
+            )
+            self.assertTrue(
+                "APP_NAME" in names or "notebook" in names,
+                msg=f"Expected APP_NAME (or notebook metadata) in {filename}",
+            )
 
 
 if __name__ == "__main__":

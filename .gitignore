@@ -1,4 +1,5 @@
-__snapshots__/
+__snapshots__
+
 
 # === Python bytecode ===
 __pycache__/

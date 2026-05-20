@@ -6,23 +6,32 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 import urllib.request
 from threading import Thread
+from unittest.mock import patch
+
+import pytest
 
 import app
 import api_server
 import extract_project_spec as eps
+import reporting.markdown_sections as markdown_sections
+import scanner.parser_dispatch as dispatch
+import scanner.registry as registry
+import scanner.walker as walker
 
 # Paths to the two real projects used for integration validation.
 # Derived from this test file's own location so they work from any cwd.
 _TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 _EXTRACTOR_ROOT = os.path.dirname(_TEST_DIR)           # tools/extract_project_spec/
-_REPO_ROOT = app._find_git_root(_EXTRACTOR_ROOT) or os.path.dirname(
+_REPO_ROOT = walker._find_git_root(_EXTRACTOR_ROOT) or os.path.dirname(
     os.path.dirname(_EXTRACTOR_ROOT)
 )                                                       # web-github-task-manager/
 _HAS_MAIN_REPO = os.path.isfile(os.path.join(_REPO_ROOT, "server.js"))
 
 
+@pytest.mark.integration
 class AppIntegrationTests(unittest.TestCase):
     """Integration tests for parser dispatch and local formatting helpers."""
 
@@ -37,7 +46,7 @@ CONSTANT = 42
 def hello(name: str) -> str:
     return f'Hello {name}'
 """)
-            results = app.parse_file(path)
+            results = dispatch.parse_file(path)
             self.assertTrue(any(r["type"] == "function" and r["name"] == "hello" for r in results))
             self.assertTrue(any(r["type"] == "constant" and r["name"] == "CONSTANT" for r in results))
 
@@ -61,7 +70,7 @@ button {
     display: inline-block;
 }
 """)
-            results = app.parse_file(path)
+            results = dispatch.parse_file(path)
             types = {r["type"] for r in results}
             self.assertIn("css-variable", types)
             self.assertIn("mixin", types)
@@ -77,8 +86,8 @@ button {
                 fh.write("export class App {}\n")
             with open(file_b, "w", encoding="utf-8") as fh:
                 fh.write("# README\n")
-            gi = app.GitignoreFilter(tempdir)
-            listing = app._build_flat_listing(tempdir, gi)
+            gi = walker.GitignoreFilter(tempdir)
+            listing = walker._build_flat_listing(tempdir, gi)
             self.assertIn(os.path.normpath("src"), listing)
             self.assertIn(os.path.normpath("src\\app"), listing)
             self.assertIn(os.path.normpath("src\\app\\App.js"), listing)
@@ -92,8 +101,8 @@ button {
             with open(file_path, "w", encoding="utf-8") as fh:
                 fh.write("export class App {}\n")
 
-            gi = app.GitignoreFilter(tempdir, root_only=True)
-            listing = app._build_folder_structure_lines(tempdir, gi)
+            gi = walker.GitignoreFilter(tempdir, root_only=True)
+            listing = walker._build_folder_structure_lines(tempdir, gi)
 
             self.assertTrue(all(not os.path.isabs(item) for item in listing))
             self.assertIn("src", listing)
@@ -217,6 +226,26 @@ export function renderTasks(tasks) {
                 ["summary", "params"],
             )
 
+    def test_registry_docstring_checker_lazy_imports_once_when_missing(self):
+        """Verify optional docstring checker import happens lazily and is cached when unavailable."""
+        original_checker = getattr(registry, "_docstring_checker", None)
+        original_has = getattr(registry, "_has_docstring_checker", False)
+        original_loaded = getattr(registry, "_docstring_checker_loaded", False)
+        try:
+            registry._docstring_checker = None
+            registry._has_docstring_checker = False
+            registry._docstring_checker_loaded = False
+            with patch("scanner.registry.importlib.import_module", side_effect=ImportError("missing")) as mocked:
+                self.assertFalse(registry.has_docstring_checker())
+                self.assertFalse(registry.has_docstring_checker())
+                self.assertIsNone(registry.docstring_checker_module())
+                self.assertEqual(mocked.call_count, 1)
+                self.assertTrue(registry._docstring_checker_loaded)
+        finally:
+            registry._docstring_checker = original_checker
+            registry._has_docstring_checker = original_has
+            registry._docstring_checker_loaded = original_loaded
+
     def test_parse_file_report_strips_python_docstring_banner_lines(self):
         """Verify Python module summaries drop filename banner lines from docstrings."""
         with tempfile.TemporaryDirectory() as tempdir:
@@ -230,7 +259,7 @@ export function renderTasks(tasks) {
 
     def test_format_file_section_renders_file_summary(self):
         """Verify file sections render an inferred file-summary line when present."""
-        section = app._format_file_section(
+        section = markdown_sections.format_file_section(
             "sample.py",
             {
                 "defs": [
@@ -252,7 +281,7 @@ export function renderTasks(tasks) {
 
     def test_format_missing_docs_section_lists_missing_symbols(self):
         """Verify the missing-docs audit output includes only symbols without docstrings."""
-        section = app._format_missing_docs_section(
+        section = markdown_sections.format_missing_docs_section(
             [
                 (
                     "tests/e2e/module-navigation.spec.js",
@@ -287,7 +316,7 @@ export function renderTasks(tasks) {
                     },
                 )
             ],
-            "docstring: none",
+            missing_label="docstring: none",
         )
         self.assertIn("structure from tests/e2e/module-navigation.spec.js:", section)
         self.assertIn("    [file-summary] End-to-end validation for synchronized module navigation between list and graph views.", section)
@@ -308,8 +337,8 @@ export function renderTasks(tasks) {
             with open(child_file, "w", encoding="utf-8") as fh:
                 fh.write("print('ok')\n")
 
-            inherited = app.GitignoreFilter(child_root)
-            scoped = app.GitignoreFilter(child_root, root_only=True)
+            inherited = walker.GitignoreFilter(child_root)
+            scoped = walker.GitignoreFilter(child_root, root_only=True)
 
             self.assertTrue(inherited.is_ignored(child_root))
             self.assertFalse(scoped.is_ignored(child_file))
@@ -318,9 +347,11 @@ export function renderTasks(tasks) {
         """Verify the public package surface exports the documented API."""
         self.assertEqual(eps.VERSION, "0.1.0")
         self.assertIs(eps.parse_file_report, app.parse_file_report)
-        self.assertIs(eps.build_structure_json, app.build_structure_json)
         self.assertIs(eps.serve_api, api_server.serve_api)
         self.assertIs(eps.build_service_openapi, api_server.build_service_openapi)
+        self.assertFalse(hasattr(app, "build_structure_json"))
+        self.assertFalse(hasattr(app, "parse_file"))
+        self.assertFalse(hasattr(app, "register_parser"))
 
     def test_register_parser_supports_custom_toml_plugin(self):
         """Verify third-party parsers can register without editing core dicts directly."""
@@ -347,7 +378,7 @@ export function renderTasks(tasks) {
             sys.path.insert(0, tempdir)
             try:
                 importlib.invalidate_caches()
-                app.register_parser(
+                registry.register_parser(
                     [".toml"],
                     "temp_toml_parser",
                     {
@@ -361,12 +392,12 @@ export function renderTasks(tasks) {
                         "summary": "Temporary TOML parser for integration tests.",
                     },
                 )
-                defs = app.parse_file(sample_path)
+                defs = dispatch.parse_file(sample_path)
                 self.assertTrue(any(item["name"] == "title" for item in defs))
             finally:
-                app._EXT_MAP.pop(".toml", None)
-                app._PARSER_CACHE.pop("temp_toml_parser", None)
-                app._PARSER_SPECS.pop("temp_toml_parser", None)
+                registry.ext_map_ref().pop(".toml", None)
+                registry.parser_cache_ref().pop("temp_toml_parser", None)
+                registry.parser_specs_ref().pop("temp_toml_parser", None)
                 sys.path.remove(tempdir)
 
     def test_fail_on_guarded_cli_returns_non_zero(self):
@@ -429,6 +460,36 @@ export function renderTasks(tasks) {
             self.assertIn('id="file-structures"', html_text)
             self.assertIn("trust-badge", html_text)
 
+    def test_run_cli_assembles_single_section_bundle(self):
+        """Verify run_cli constructs exactly one SectionBundle and passes it to render_html_report."""
+        from unittest.mock import patch
+        from cli.runner import run_cli
+        from scanner.report_contracts import SectionBundle
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            py_path = os.path.join(tempdir, "sample.py")
+            with open(py_path, "w", encoding="utf-8") as fh:
+                fh.write('"""Module docstring."""\n\ndef hello():\n    """Say hello."""\n    pass\n')
+            html_path = os.path.join(tempdir, "report.html")
+            md_path = os.path.join(tempdir, "PROJECT_SPEC.md")
+
+            captured = []
+
+            def _fake_render(bundle):
+                captured.append(bundle)
+                return "<html></html>"
+
+            with patch("cli.runner.render_html_report", side_effect=_fake_render):
+                run_cli([
+                    "--root", tempdir,
+                    "--output", md_path,
+                    "--output-html", html_path,
+                ])
+
+            self.assertEqual(len(captured), 1, "render_html_report must be called exactly once")
+            self.assertIsInstance(captured[0], SectionBundle)
+            self.assertTrue(os.path.exists(md_path))
+
     def test_api_server_health_endpoint(self):
         """Verify the stdlib API server responds on its health endpoint."""
         server = api_server.ThreadingHTTPServer(("127.0.0.1", 0), api_server.ApiRequestHandler)
@@ -476,6 +537,101 @@ export function renderTasks(tasks) {
         self.assertEqual(payload["project"], os.path.basename(_EXTRACTOR_ROOT))
         self.assertIn("structure", payload)
 
+    def test_api_server_scan_endpoint_rejects_roots_outside_allowlist(self):
+        """Verify API scan returns 403 when root escapes configured allowlist."""
+        with tempfile.TemporaryDirectory() as tempdir:
+            allowed_root = os.path.join(tempdir, "allowed")
+            blocked_root = os.path.join(tempdir, "blocked")
+            os.makedirs(allowed_root, exist_ok=True)
+            os.makedirs(blocked_root, exist_ok=True)
+
+            server = api_server.ThreadingHTTPServer(("127.0.0.1", 0), api_server.ApiRequestHandler)
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                port = server.server_address[1]
+                body = json.dumps(
+                    {
+                        "root": blocked_root,
+                        "include_structure": False,
+                        "include_exposure": False,
+                    }
+                ).encode("utf-8")
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/scan",
+                    data=body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with patch.dict(os.environ, {"EXTRACT_PROJECT_SPEC_ALLOWED_ROOT": allowed_root}):
+                    with self.assertRaises(urllib.error.HTTPError) as exc_info:
+                        urllib.request.urlopen(request)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=2)
+
+            self.assertEqual(exc_info.exception.code, 403)
+            payload = json.loads(exc_info.exception.read().decode("utf-8"))
+            self.assertEqual(payload.get("error"), "forbidden")
+
+    def test_format_parser_trust_section_lists_unsupported_extensions(self):
+        """Verify parser trust section includes unsupported extension breakdown and sample paths."""
+        lines = markdown_sections.format_parser_trust_section(
+            [
+                {"path": "src/feature.custom", "defs": [], "parser": {}, "diagnostics": [], "completeness": {}},
+                {"path": "tmp/unknown.bin", "defs": [], "parser": {}, "diagnostics": [], "completeness": {}},
+            ]
+        )
+        text = "\n".join(lines)
+        self.assertIn("[unsupported-detail] extension breakdown:", text)
+        self.assertIn(".custom: 1 files", text)
+        self.assertIn(".bin: 1 files", text)
+        self.assertIn("src/feature.custom", text)
+
+    def test_service_openapi_matches_committed_contract(self):
+        """Verify build_service_openapi() output matches the committed openapi.json with no drift."""
+        committed_path = os.path.join(_EXTRACTOR_ROOT, "openapi.json")
+        with open(committed_path, encoding="utf-8") as fh:
+            committed = json.load(fh)
+        generated = api_server.build_service_openapi()
+        committed_norm = json.dumps(committed, sort_keys=True)
+        generated_norm = json.dumps(generated, sort_keys=True)
+        self.assertEqual(
+            generated_norm,
+            committed_norm,
+            "openapi.json is out of sync with build_service_openapi().\n"
+            "Regenerate it via: python -c \"import json, api_server; "
+            "open('openapi.json','w').write(json.dumps(api_server.build_service_openapi(), indent=2))\"",
+        )
+
+    def test_cli_list_unsupported_prints_paths(self):
+        """Verify --list-unsupported prints unsupported files discovered during scan."""
+        with tempfile.TemporaryDirectory() as tempdir:
+            out_path = os.path.join(tempdir, "PROJECT_SPEC.md")
+            with open(os.path.join(tempdir, "known.py"), "w", encoding="utf-8") as fh:
+                fh.write("def ok():\n    return 1\n")
+            with open(os.path.join(tempdir, "unknown.xyz"), "w", encoding="utf-8") as fh:
+                fh.write("opaque content\n")
+
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    os.path.join(_EXTRACTOR_ROOT, "app.py"),
+                    "--root",
+                    tempdir,
+                    "--output",
+                    out_path,
+                    "--list-unsupported",
+                ],
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("Unsupported files:", completed.stdout)
+            self.assertIn("unknown.xyz", completed.stdout)
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Real-project integration tests
@@ -487,6 +643,7 @@ export function renderTasks(tasks) {
 #   4. Flow            (heuristic – symbol-name keyword matching)
 # ══════════════════════════════════════════════════════════════════════════════
 
+@pytest.mark.integration
 class RealProjectIntegrationTests(unittest.TestCase):
     """End-to-end integration tests against the real workspace projects."""
 
@@ -499,14 +656,14 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_main_repo_walk_indexes_substantial_file_count(self):
         """walk_project on the repo root should return many files."""
-        gi = app.GitignoreFilter(_REPO_ROOT)
-        files = app.walk_project(_REPO_ROOT, gi)
+        gi = walker.GitignoreFilter(_REPO_ROOT)
+        files = walker.walk_project(_REPO_ROOT, gi)
         self.assertGreater(len(files), 50, "Expected more than 50 files in the main repo")
 
     def test_main_repo_flat_listing_contains_known_files(self):
         """The flat listing for the repo root includes key project files."""
-        gi = app.GitignoreFilter(_REPO_ROOT)
-        listing = app._build_flat_listing(_REPO_ROOT, gi)
+        gi = walker.GitignoreFilter(_REPO_ROOT)
+        listing = walker._build_flat_listing(_REPO_ROOT, gi)
         normed = {p.replace("\\", "/") for p in listing}
         self.assertIn("server.js", normed)
         self.assertIn("public/scripts/task-manager-app.js", normed)
@@ -540,13 +697,13 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_extractor_root_only_walk_finds_app_py(self):
         """walk_project with root_only=True finds app.py despite parent .gitignore."""
-        gi = app.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
-        files = app.walk_project(_EXTRACTOR_ROOT, gi)
+        gi = walker.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
+        files = walker.walk_project(_EXTRACTOR_ROOT, gi)
         rel_paths = {rel.replace("\\", "/") for _, rel in files}
         self.assertIn("app.py", rel_paths)
 
-    def test_extractor_app_py_relations_include_stdlib_imports(self):
-        """parse_file_report on app.py detects its standard-library imports."""
+    def test_extractor_app_py_relations_include_module_boundary_imports(self):
+        """parse_file_report on app.py detects imports that reflect module boundaries."""
         app_py = os.path.join(_EXTRACTOR_ROOT, "app.py")
         report = app.parse_file_report(app_py)
         import_targets = {
@@ -554,23 +711,23 @@ class RealProjectIntegrationTests(unittest.TestCase):
             for r in report["relations"]
             if r["kind"] in ("import", "import-from")
         }
-        for stdlib in ("os", "re", "sys", "ast"):
-            self.assertIn(stdlib, import_targets, f"Missing stdlib import '{stdlib}' in app.py relations")
+        self.assertIn("scanner.walker", import_targets)
+        self.assertIn("scanner.parser_dispatch", import_targets)
+        self.assertIn("cli.runner", import_targets)
 
-    def test_extractor_app_py_flow_has_input_and_transform_stages(self):
-        """app.py has read/load functions (input) and parse/extract/normalize (transform)."""
+    def test_extractor_app_py_flow_has_transform_stage(self):
+        """app.py should only expose transform-oriented compatibility wrappers."""
         app_py = os.path.join(_EXTRACTOR_ROOT, "app.py")
         report = app.parse_file_report(app_py)
         stages = {item["stage"] for item in report["flow"]}
-        self.assertIn("input", stages, "Expected 'input' stage from _read_text_file/_load in app.py")
-        self.assertIn("transform", stages, "Expected 'transform' stage from parse/extract/normalize in app.py")
+        self.assertIn("transform", stages)
 
     def test_extractor_parent_gitignore_blocks_without_root_only(self):
         """Without root_only=True the parent .gitignore blocks the extractor directory."""
-        git_root = app._find_git_root(_EXTRACTOR_ROOT)
+        git_root = walker._find_git_root(_EXTRACTOR_ROOT)
         if not git_root or os.path.normcase(git_root) == os.path.normcase(_EXTRACTOR_ROOT):
             self.skipTest("No parent git root with inherited .gitignore rules in this workspace")
-        gi_inherited = app.GitignoreFilter(_EXTRACTOR_ROOT)
+        gi_inherited = walker.GitignoreFilter(_EXTRACTOR_ROOT)
         self.assertTrue(
             gi_inherited.is_ignored(_EXTRACTOR_ROOT),
             "Expected parent .gitignore to ignore the extractor root when root_only=False",
@@ -578,7 +735,7 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_extractor_root_only_does_not_block_app_py(self):
         """With root_only=True the parent .gitignore rule is ignored so app.py is accessible."""
-        gi_scoped = app.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
+        gi_scoped = walker.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
         app_py = os.path.join(_EXTRACTOR_ROOT, "app.py")
         self.assertFalse(
             gi_scoped.is_ignored(app_py),
@@ -589,17 +746,17 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_spec_generation_for_extractor_emits_all_four_sections(self):
         """Full spec generation for the extractor project produces all four sections."""
-        gi = app.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
-        files = app.walk_project(_EXTRACTOR_ROOT, gi)
+        gi = walker.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
+        files = walker.walk_project(_EXTRACTOR_ROOT, gi)
 
         file_reports = [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
 
         # 1. Folder listing contains app.py
-        listing = app._build_flat_listing(_EXTRACTOR_ROOT, gi)
+        listing = walker._build_flat_listing(_EXTRACTOR_ROOT, gi)
         normed = {p.replace("\\", "/") for p in listing}
         self.assertIn("app.py", normed)
 
-        rel_listing = app._build_folder_structure_lines(_EXTRACTOR_ROOT, gi)
+        rel_listing = walker._build_folder_structure_lines(_EXTRACTOR_ROOT, gi)
         self.assertIn("app.py", rel_listing)
 
         # 2. File structures: app.py defs include known symbols
@@ -610,30 +767,30 @@ class RealProjectIntegrationTests(unittest.TestCase):
         self.assertIn("GitignoreFilter", def_names)
 
         # 3. Relations section is non-empty and has the section header
-        relation_lines = app._format_relations_section(file_reports)
+        relation_lines = markdown_sections.format_relations_section(file_reports)
         self.assertTrue(len(relation_lines) > 0, "Expected non-empty relations section")
         self.assertIn("## Relations structure", relation_lines)
 
         # 4. Flow section is non-empty and has the section header
-        flow_lines = app._format_flow_section(file_reports)
+        flow_lines = markdown_sections.format_flow_section(file_reports)
         self.assertTrue(len(flow_lines) > 0, "Expected non-empty flow section")
         self.assertIn("## Flow structure", flow_lines)
 
-        api_lines = app._format_api_section(file_reports, root=_EXTRACTOR_ROOT)
+        api_lines = markdown_sections.format_api_section(file_reports, root=_EXTRACTOR_ROOT)
         self.assertIn("## API endpoints", api_lines)
 
-        parser_lines = app._format_parser_trust_section(file_reports)
+        parser_lines = markdown_sections.format_parser_trust_section(file_reports)
         parser_text = "\n".join(parser_lines)
         self.assertIn("## Parser trust", parser_lines)
         self.assertIn("| parser | mode | trust | avg confidence | files |", parser_text)
 
-        benchmark_lines = app._format_benchmarks_section(_EXTRACTOR_ROOT)
+        benchmark_lines = markdown_sections.format_benchmarks_section(_EXTRACTOR_ROOT)
         self.assertIn("## Benchmarks", benchmark_lines)
 
-        task_lines = app._format_project_tasks_section(_EXTRACTOR_ROOT)
+        task_lines = markdown_sections.format_project_tasks_section(_EXTRACTOR_ROOT)
         self.assertIn("## Project tasks", task_lines)
 
-        docs_lines = app._format_docstring_audit_section(file_reports)
+        docs_lines = markdown_sections.format_docstring_audit_section(file_reports)
         self.assertIn("## Docstring audit", docs_lines)
 
         # Sanity: at least 5 files indexed
@@ -661,37 +818,38 @@ class RealProjectIntegrationTests(unittest.TestCase):
                 text = fh.read()
 
             self.assertIn("structure from app.py:", text)
-            self.assertIn("## Parser trust", text)
             self.assertIn("## Relations structure", text)
             self.assertIn("## Flow structure", text)
             self.assertIn("## API endpoints", text)
+            # Parser trust, benchmarks, and tasks are opt-in (--include-parser-trust etc.)
+            self.assertNotIn("## Parser trust", text)
 
     def test_section_formatters_render_fallback_text_when_empty(self):
         """Section formatters should still emit section headers when no data is detected."""
         empty_reports: list[tuple[str, dict]] = []
 
-        relation_lines = app._format_relations_section(empty_reports)
+        relation_lines = markdown_sections.format_relations_section(empty_reports)
         self.assertIn("## Relations structure", relation_lines)
         self.assertIn("No relations detected.", relation_lines)
 
-        flow_lines = app._format_flow_section(empty_reports)
+        flow_lines = markdown_sections.format_flow_section(empty_reports)
         self.assertIn("## Flow structure", flow_lines)
         self.assertIn("No flow stages detected.", flow_lines)
 
-        api_lines = app._format_api_section(empty_reports)
+        api_lines = markdown_sections.format_api_section(empty_reports)
         self.assertIn("## API endpoints", api_lines)
         self.assertIn("No API endpoints detected.", api_lines)
 
     def test_spec_generation_for_main_repo_writes_valid_markdown(self):
         """Spec generated for the main repo contains expected Markdown headers."""
-        gi = app.GitignoreFilter(_REPO_ROOT)
-        files = app.walk_project(_REPO_ROOT, gi)
+        gi = walker.GitignoreFilter(_REPO_ROOT)
+        files = walker.walk_project(_REPO_ROOT, gi)
         file_reports = [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
 
-        relation_lines = app._format_relations_section(file_reports)
-        flow_lines = app._format_flow_section(file_reports)
-        api_lines = app._format_api_section(file_reports)
-        focus_lines = app._format_project_focus_section(file_reports)
+        relation_lines = markdown_sections.format_relations_section(file_reports)
+        flow_lines = markdown_sections.format_flow_section(file_reports)
+        api_lines = markdown_sections.format_api_section(file_reports)
+        focus_lines = markdown_sections.format_project_focus_section(file_reports)
 
         self.assertIn("## Relations structure", relation_lines)
         self.assertIn("## Flow structure", flow_lines)
@@ -721,10 +879,14 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_build_structure_json_for_extractor_produces_valid_graph(self):
         """build_structure_json returns career-schema-compatible output."""
-        gi = app.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
-        files = app.walk_project(_EXTRACTOR_ROOT, gi)
-        file_reports = [(rel.replace("\\", "/"), app.parse_file_report(abs_)) for abs_, rel in files]
-        result = app.build_structure_json(file_reports, project_name="extract_project_spec")
+        gi = walker.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
+        files = walker.walk_project(_EXTRACTOR_ROOT, gi)
+        file_reports = []
+        for abs_, rel in files:
+            report = dict(app.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            file_reports.append(report)
+        result = eps.build_structure_json(file_reports, project_name="extract_project_spec")
 
         # Career schema keys
         self.assertIn("rawNodes", result)
@@ -761,8 +923,8 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_build_structure_json_flow_only_callable_types(self):
         """After the flow fix, constants must not appear as flow signals."""
-        gi = app.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
-        files = app.walk_project(_EXTRACTOR_ROOT, gi)
+        gi = walker.GitignoreFilter(_EXTRACTOR_ROOT, root_only=True)
+        files = walker.walk_project(_EXTRACTOR_ROOT, gi)
         for abs_, rel in files:
             if rel.replace("\\", "/") == "parsers/js_parser.py":
                 report = app.parse_file_report(abs_)
@@ -773,7 +935,7 @@ class RealProjectIntegrationTests(unittest.TestCase):
 
     def test_format_file_section_shows_missing_file_docstring(self):
         """A code file without a module docstring should emit the missing-docstring label."""
-        section = app._format_file_section(
+        section = markdown_sections.format_file_section(
             "sample.js",
             {
                 "defs": [

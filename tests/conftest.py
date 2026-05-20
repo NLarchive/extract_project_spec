@@ -29,10 +29,10 @@ _PARENT_DIR = os.path.dirname(_EXTRACTOR_ROOT)
 if _PARENT_DIR not in sys.path:
     sys.path.insert(0, _PARENT_DIR)
 
-import app
+from scanner.walker import GitignoreFilter, _find_git_root
 
 # Git root for the sibling main repository when the wider workspace is available.
-_REPO_ROOT = app._find_git_root(_EXTRACTOR_ROOT) or os.path.dirname(
+_REPO_ROOT = _find_git_root(_EXTRACTOR_ROOT) or os.path.dirname(
     os.path.dirname(_EXTRACTOR_ROOT)
 )
 
@@ -61,23 +61,23 @@ def extractor_root() -> str:
 
 
 @pytest.fixture(scope="session")
-def gi_repo(repo_root: str) -> app.GitignoreFilter:
+def gi_repo(repo_root: str) -> GitignoreFilter:
     """Return a GitignoreFilter configured for the main repository.
 
     @param repo_root: Absolute path to the main repository root fixture.
     @returns: GitignoreFilter instance that inherits the main repo ignore rules.
     """
-    return app.GitignoreFilter(repo_root)
+    return GitignoreFilter(repo_root)
 
 
 @pytest.fixture(scope="session")
-def gi_extractor(extractor_root: str) -> app.GitignoreFilter:
+def gi_extractor(extractor_root: str) -> GitignoreFilter:
     """Return a GitignoreFilter scoped to the extractor project.
 
     @param extractor_root: Absolute path to the extractor project root fixture.
     @returns: GitignoreFilter instance limited to ignore files inside the extractor root.
     """
-    return app.GitignoreFilter(extractor_root, root_only=True)
+    return GitignoreFilter(extractor_root, root_only=True)
 
 
 # ── Temp-file factories ───────────────────────────────────────────────────────

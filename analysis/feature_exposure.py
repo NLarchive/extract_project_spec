@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
 from analysis.utils import read_text, to_posix
+from scanner.report_contracts import FileReport
 
 # Source file extensions that participate in feature-exposure heuristics.
 _CODE_EXTS: Set[str] = {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".php"}
@@ -69,6 +70,11 @@ def _report_confidence(report: Dict[str, Any]) -> float:
     return max(0.0, min(1.0, value))
 
 
+def _rel_path(report: FileReport) -> str:
+    """Return a normalized project-relative path from one typed file report."""
+    return to_posix(str(report.get("path") or "").lstrip("./"))
+
+
 def _item(file_path: str, confidence: float, **extra: Any) -> Dict[str, Any]:
     """Build a scored exposure item dictionary.
 
@@ -98,17 +104,19 @@ def _is_test_file(rel_posix: str) -> bool:
     )
 
 
-def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Any]:
+def detect_data_formats(root: str, file_reports: List[FileReport]) -> Dict[str, Any]:
     """Detect data formats a project can produce and consume."""
     produce: Dict[str, List[Dict[str, Any]]] = {"json": [], "csv": [], "ics": [], "ndjson": []}
     consume: Dict[str, List[Dict[str, Any]]] = {"json": [], "csv": [], "ics": []}
 
-    for rel_path, report in file_reports:
-        abs_path = os.path.join(root, rel_path)
+    for report in file_reports:
+        rp = _rel_path(report)
+        if not rp:
+            continue
+        abs_path = os.path.join(root, rp)
         ext = Path(abs_path).suffix.lower()
         if ext not in _CODE_EXTS:
             continue
-        rp = to_posix(rel_path)
         if _is_test_file(rp):
             continue
         content = read_text(abs_path)
@@ -132,8 +140,10 @@ def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]
         if _ICS_READ_RE.search(content):
             consume["ics"].append(_item(rp, parser_confidence, mode="read"))
 
-    for rel_path, report in file_reports:
-        rp = to_posix(rel_path)
+    for report in file_reports:
+        rp = _rel_path(report)
+        if not rp:
+            continue
         ext = Path(rp).suffix.lower()
         if _is_test_file(rp):
             continue
@@ -151,11 +161,13 @@ def detect_data_formats(root: str, file_reports: List[Tuple[str, Dict[str, Any]]
     }
 
 
-def detect_schemas(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]:
+def detect_schemas(file_reports: List[FileReport]) -> List[Dict[str, str]]:
     """Find JSON-schema, OpenAPI, and data template files."""
     results: List[Dict[str, str]] = []
-    for rel_path, report in file_reports:
-        rp = to_posix(rel_path)
+    for report in file_reports:
+        rp = _rel_path(report)
+        if not rp:
+            continue
         lower = rp.lower()
         ext = Path(rp).suffix.lower()
         parser_confidence = _report_confidence(report)
@@ -170,16 +182,18 @@ def detect_schemas(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[
     return results
 
 
-def detect_connectors(root: str, file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]:
+def detect_connectors(root: str, file_reports: List[FileReport]) -> List[Dict[str, str]]:
     """Find connector classes and mapping functions in project code."""
     results: List[Dict[str, str]] = []
     seen: Set[Tuple[str, str, str]] = set()
-    for rel_path, report in file_reports:
-        abs_path = os.path.join(root, rel_path)
+    for report in file_reports:
+        rp = _rel_path(report)
+        if not rp:
+            continue
+        abs_path = os.path.join(root, rp)
         ext = Path(abs_path).suffix.lower()
         if ext not in _CODE_EXTS:
             continue
-        rp = to_posix(rel_path)
         if _is_test_file(rp):
             continue
         content = read_text(abs_path)
@@ -199,14 +213,17 @@ def detect_connectors(root: str, file_reports: List[Tuple[str, Dict[str, Any]]])
     return results
 
 
-def detect_http_apis(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, str]]:
+def detect_http_apis(file_reports: List[FileReport]) -> List[Dict[str, str]]:
     """Collect all HTTP route APIs already detected by the main extractor."""
     results: List[Dict[str, str]] = []
-    for rel_path, report in file_reports:
+    for report in file_reports:
+        rp = _rel_path(report)
+        if not rp:
+            continue
         parser_confidence = _report_confidence(report)
         for api in report.get("apis") or []:
             results.append(_item(
-                to_posix(rel_path),
+                rp,
                 max(0.75, parser_confidence),
                 method=api.get("method", "GET"),
                 path=api.get("path", ""),
@@ -216,7 +233,7 @@ def detect_http_apis(file_reports: List[Tuple[str, Dict[str, Any]]]) -> List[Dic
 
 def build_exposure(
     root: str,
-    file_reports: List[Tuple[str, Dict[str, Any]]],
+    file_reports: List[FileReport],
     project_name: str = "",
 ) -> Dict[str, Any]:
     """Build a complete feature-exposure report for a single project."""

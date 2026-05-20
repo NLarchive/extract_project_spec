@@ -24,6 +24,9 @@ from pydantic import BaseModel, ValidationError, field_validator
 
 import app
 import extract_project_spec as eps
+import reporting.markdown_sections as markdown_sections
+from scanner.report_contracts import SectionBundle
+import scanner.walker as walker
 
 # ── Pydantic contracts ────────────────────────────────────────────────────────
 
@@ -164,6 +167,40 @@ class FileReport(BaseModel):
     calls: List[Any] = []
 
 
+class TestSectionBundleContract:
+    """SectionBundle should carry the canonical renderer payload shape."""
+
+    def test_section_bundle_accepts_required_fields(self) -> None:
+        """Verify SectionBundle stores mandatory fields for renderers."""
+        bundle = SectionBundle(
+            project_name="extract_project_spec",
+            generated_at="2026-05-15 17:33",
+            root="/repo",
+            folder_lines=["src", "src/app.py"],
+            file_reports=[
+                {
+                    "path": "app.py",
+                    "defs": [],
+                    "file_summary": "",
+                    "relations": [],
+                    "flow": [],
+                    "apis": [],
+                    "calls": [],
+                    "parser": {},
+                    "diagnostics": [],
+                    "completeness": {"status": "not-applicable", "criteria": [], "notes": []},
+                }
+            ],
+            parser_trust_lines=["## Parser trust"],
+            relation_lines=["## Relations structure"],
+            flow_lines=["## Flow structure"],
+            api_lines=["## API endpoints"],
+        )
+        assert bundle.project_name == "extract_project_spec"
+        assert bundle.file_reports[0]["path"] == "app.py"
+        assert bundle.exposure_lines is None
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 
@@ -273,9 +310,15 @@ class TestSectionSchemas:
 
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
-        gi = app.GitignoreFilter(extractor_root, root_only=True)
-        files = app.walk_project(extractor_root, gi)
-        return [(rel, eps.parse_file_report(abs_)) for abs_, rel in files]
+        from scanner.report_contracts import as_file_report as _afr
+        gi = walker.GitignoreFilter(extractor_root, root_only=True)
+        files = walker.walk_project(extractor_root, gi)
+        reports = []
+        for abs_, rel in files:
+            report = dict(eps.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            reports.append(_afr(report))
+        return reports
 
     def test_relations_section_is_list_of_strings(self, extractor_root):
         """Verify the relations formatter returns a list of strings.
@@ -283,7 +326,7 @@ class TestSectionSchemas:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_relations_section(file_reports)
+        lines = markdown_sections.format_relations_section(file_reports)
         assert isinstance(lines, list)
         assert all(isinstance(ln, str) for ln in lines)
 
@@ -293,7 +336,7 @@ class TestSectionSchemas:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_relations_section(file_reports)
+        lines = markdown_sections.format_relations_section(file_reports)
         assert lines[0] == "## Relations structure"
 
     def test_flow_section_is_list_of_strings(self, extractor_root):
@@ -302,7 +345,7 @@ class TestSectionSchemas:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_flow_section(file_reports)
+        lines = markdown_sections.format_flow_section(file_reports)
         assert isinstance(lines, list)
         assert all(isinstance(ln, str) for ln in lines)
 
@@ -312,7 +355,7 @@ class TestSectionSchemas:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_flow_section(file_reports)
+        lines = markdown_sections.format_flow_section(file_reports)
         assert lines[0] == "## Flow structure"
 
     def test_api_section_is_list_of_strings(self, extractor_root):
@@ -321,7 +364,7 @@ class TestSectionSchemas:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_api_section(file_reports)
+        lines = markdown_sections.format_api_section(file_reports)
         assert isinstance(lines, list)
         assert all(isinstance(ln, str) for ln in lines)
 
@@ -340,20 +383,20 @@ class TestSectionSchemas:
                 },
             )
         ]
-        lines = app._format_api_section(file_reports)
+        lines = markdown_sections.format_api_section(file_reports)
         assert lines[0] == "## API endpoints"
 
     def test_parser_trust_section_is_list_of_strings(self, extractor_root):
         """Verify the parser trust formatter returns a list of strings."""
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_parser_trust_section(file_reports)
+        lines = markdown_sections.format_parser_trust_section(file_reports)
         assert isinstance(lines, list)
         assert all(isinstance(ln, str) for ln in lines)
 
     def test_parser_trust_section_contains_aggregate_table_header(self, extractor_root):
         """Verify parser trust output includes the project-wide aggregate table."""
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_parser_trust_section(file_reports)
+        lines = markdown_sections.format_parser_trust_section(file_reports)
         text = "\n".join(lines)
         assert "| parser | mode | trust | avg confidence | files |" in text
 
@@ -377,7 +420,7 @@ class TestSectionSchemas:
                 },
             ),
         ]
-        lines = app._format_parser_trust_section(file_reports)
+        lines = markdown_sections.format_parser_trust_section(file_reports)
         joined = "\n".join(lines)
         assert "| unknown |" not in joined
         assert "[unsupported] 1 files used unsupported extensions" in joined
@@ -388,7 +431,7 @@ class TestSectionSchemas:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         file_reports = self._build_file_reports(extractor_root)
-        lines = app._format_flow_section(file_reports)
+        lines = markdown_sections.format_flow_section(file_reports)
         import re
         tag_re = re.compile(r"^\s+\[(\w+)\]")
         for line in lines:
@@ -408,8 +451,8 @@ class TestStructureJsonSchema:
 
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
-        gi = app.GitignoreFilter(extractor_root, root_only=True)
-        files = app.walk_project(extractor_root, gi)
+        gi = walker.GitignoreFilter(extractor_root, root_only=True)
+        files = walker.walk_project(extractor_root, gi)
         reports = [(rel.replace("\\", "/"), eps.parse_file_report(abs_)) for abs_, rel in files]
         return eps.build_structure_json(reports, project_name="test")
 
@@ -469,9 +512,15 @@ class TestApiParser:
 
         @param root: Absolute project root to scan.
         """
-        gi = app.GitignoreFilter(root, root_only=True)
-        files = app.walk_project(root, gi)
-        return [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
+        from scanner.report_contracts import as_file_report as _afr
+        gi = walker.GitignoreFilter(root, root_only=True)
+        files = walker.walk_project(root, gi)
+        reports = []
+        for abs_, rel in files:
+            report = dict(app.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            reports.append(_afr(report))
+        return reports
 
     def test_detect_mcp_tools_returns_list(self, extractor_root):
         """Verify detect_mcp_tools returns an empty list for the extractor project.
@@ -518,8 +567,8 @@ class TestApiParser:
         import analysis.api_surface as api_parser
 
         file_reports = [
-            ("lib/d3.v7.min.js", {"defs": [{"name": "T", "type": "function"}] * 10, "flow": [], "apis": [], "relations": []}),
-            ("src/app.js", {"defs": [{"name": "main", "type": "function"}] * 5, "flow": [{"stage": "input"}], "apis": [], "relations": []}),
+            {"path": "lib/d3.v7.min.js", "defs": [{"name": "T", "type": "function"}] * 10, "flow": [], "apis": [], "relations": []},
+            {"path": "src/app.js", "defs": [{"name": "main", "type": "function"}] * 5, "flow": [{"stage": "input"}], "apis": [], "relations": []},
         ]
         candidates = api_parser.identify_core_surface(file_reports)
         files = [c["file"] for c in candidates]
@@ -531,8 +580,8 @@ class TestApiParser:
         import analysis.api_surface as api_parser
 
         file_reports = [
-            ("parsers/js_ast_helper.mjs", {"defs": [{"name": "clean", "type": "function"}] * 8, "flow": [], "apis": [], "relations": []}),
-            ("app.py", {"defs": [{"name": "parse_file_report", "type": "function"}] * 5, "flow": [{"stage": "transform"}], "apis": [], "relations": []}),
+            {"path": "parsers/js_ast_helper.mjs", "defs": [{"name": "clean", "type": "function"}] * 8, "flow": [], "apis": [], "relations": []},
+            {"path": "app.py", "defs": [{"name": "parse_file_report", "type": "function"}] * 5, "flow": [{"stage": "transform"}], "apis": [], "relations": []},
         ]
         candidates = api_parser.identify_core_surface(file_reports)
         files = [c["file"] for c in candidates]
@@ -544,8 +593,8 @@ class TestApiParser:
         import analysis.api_surface as api_parser
 
         file_reports = [
-            ("benchmarks/run.py", {"defs": [{"name": "main", "type": "function"}] * 8, "flow": [{"stage": "transform"}], "apis": [], "relations": []}),
-            ("analysis/semantic_graph.py", {"defs": [{"name": "build_semantic_graph", "type": "function"}] * 5, "flow": [{"stage": "transform"}], "apis": [], "relations": []}),
+            {"path": "benchmarks/run.py", "defs": [{"name": "main", "type": "function"}] * 8, "flow": [{"stage": "transform"}], "apis": [], "relations": []},
+            {"path": "analysis/semantic_graph.py", "defs": [{"name": "build_semantic_graph", "type": "function"}] * 5, "flow": [{"stage": "transform"}], "apis": [], "relations": []},
         ]
         candidates = api_parser.identify_core_surface(file_reports)
         files = [c["file"] for c in candidates]
@@ -590,7 +639,20 @@ class TestApiParser:
         assert "[candidate]" in joined
 
     def test_format_api_surface_includes_suggestions(self, extractor_root):
-        """Verify the formatted API surface includes automation suggestions.
+        """Verify the formatted API surface includes automation suggestions when MCP is enabled.
+
+        @param extractor_root: Absolute path to the extractor project root fixture.
+        """
+        import analysis.api_surface as api_parser
+
+        file_reports = self._build_file_reports(extractor_root)
+        lines = api_parser.format_api_surface(file_reports, extractor_root, include_mcp=True)
+        joined = "\n".join(lines)
+        assert "[suggest-mcp]" in joined
+        assert "[suggest-http]" not in joined
+
+    def test_format_api_surface_excludes_mcp_by_default(self, extractor_root):
+        """Verify the formatted API surface excludes MCP hints when include_mcp is off.
 
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
@@ -599,8 +661,8 @@ class TestApiParser:
         file_reports = self._build_file_reports(extractor_root)
         lines = api_parser.format_api_surface(file_reports, extractor_root)
         joined = "\n".join(lines)
-        assert "[suggest-mcp]" in joined
-        assert "[suggest-http]" not in joined
+        assert "[suggest-mcp]" not in joined
+        assert "[mcp-tool]" not in joined
 
     def test_main_repo_cli_entries_detected(self, repo_root):
         """Verify CLI entry points are detected in the main repository.
@@ -609,8 +671,8 @@ class TestApiParser:
         """
         import analysis.api_surface as api_parser
 
-        gi = app.GitignoreFilter(repo_root, root_only=False)
-        files = app.walk_project(repo_root, gi)
+        gi = walker.GitignoreFilter(repo_root, root_only=False)
+        files = walker.walk_project(repo_root, gi)
         file_reports = [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
         cli = api_parser.detect_cli_entries(repo_root, file_reports)
         cli_files = [e["file"] for e in cli]
@@ -624,8 +686,8 @@ class TestApiParser:
         """
         import analysis.api_surface as api_parser
 
-        gi = app.GitignoreFilter(repo_root, root_only=False)
-        files = app.walk_project(repo_root, gi)
+        gi = walker.GitignoreFilter(repo_root, root_only=False)
+        files = walker.walk_project(repo_root, gi)
         file_reports = [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
         candidates = api_parser.identify_core_surface(file_reports)
         files = [c["file"] for c in candidates]
@@ -643,9 +705,15 @@ class TestFeatureExposure:
 
         @param root: Absolute project root to scan.
         """
-        gi = app.GitignoreFilter(root, root_only=True)
-        files = app.walk_project(root, gi)
-        return [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
+        from scanner.report_contracts import as_file_report as _afr
+        gi = walker.GitignoreFilter(root, root_only=True)
+        files = walker.walk_project(root, gi)
+        reports = []
+        for abs_, rel in files:
+            report = dict(app.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            reports.append(_afr(report))
+        return reports
 
     # -- detect_data_formats --
 
@@ -672,7 +740,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("writer", "JSON.stringify(data);\nfs.writeFileSync('out.json', json);")
-        file_reports = [("writer.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "writer.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_data_formats(tmp_dir, file_reports)
         assert "json" in result["produce"]
 
@@ -685,7 +753,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("reader", "const rows = parseCsvLine(raw);")
-        file_reports = [("reader.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "reader.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_data_formats(tmp_dir, file_reports)
         assert "csv" in result["consume"]
 
@@ -698,7 +766,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("thing.test", "JSON.stringify(data);")
-        file_reports = [("tests/thing.test.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "tests/thing.test.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_data_formats(tmp_dir, file_reports)
         assert not result.get("produce", {}).get("json")
 
@@ -709,9 +777,9 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         file_reports = [
-            ("tasksDB/_schema/graph.schema.json", {}),
-            ("tasksDB/_templates/starter.json", {}),
-            ("src/app.js", {}),
+            {"path": "tasksDB/_schema/graph.schema.json"},
+            {"path": "tasksDB/_templates/starter.json"},
+            {"path": "src/app.js"},
         ]
         result = feature_exposure.detect_schemas(file_reports)
         kinds = [r["kind"] for r in result]
@@ -729,7 +797,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("my-adapter", "class FooConnector extends BaseConnector { }")
-        file_reports = [("my-adapter.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "my-adapter.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_connectors(tmp_dir, file_reports)
         assert any(c["kind"] == "connector" and c["name"] == "FooConnector" for c in result)
 
@@ -742,7 +810,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("mapper", "function mapTaskToAppointment(task) { return {}; }")
-        file_reports = [("mapper.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "mapper.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_connectors(tmp_dir, file_reports)
         assert any(c["kind"] == "mapping" and c["name"] == "mapTaskToAppointment" for c in result)
 
@@ -755,7 +823,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("dup", "function mapAToB(x) {}\nconst y = mapAToB(z);\nmapAToB(w);")
-        file_reports = [("dup.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "dup.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_connectors(tmp_dir, file_reports)
         mapping_names = [c["name"] for c in result if c["kind"] == "mapping"]
         assert mapping_names.count("mapAToB") == 1
@@ -769,7 +837,7 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         make_js_file("norm", "const normalized = path.toLowerCase();\nconst normalizedPath = foo;")
-        file_reports = [("norm.js", {"defs": [], "relations": [], "flow": [], "apis": []})]
+        file_reports = [{"path": "norm.js", "defs": [], "relations": [], "flow": [], "apis": []}]
         result = feature_exposure.detect_connectors(tmp_dir, file_reports)
         assert len(result) == 0, f"Should not match variable assignments: {result}"
 
@@ -780,8 +848,8 @@ class TestFeatureExposure:
         import analysis.feature_exposure as feature_exposure
 
         file_reports = [
-            ("server.js", {"defs": [], "relations": [], "flow": [],
-                           "apis": [{"kind": "route", "method": "GET", "path": "/api/health"}]}),
+            {"path": "server.js", "defs": [], "relations": [], "flow": [],
+             "apis": [{"kind": "route", "method": "GET", "path": "/api/health"}]},
         ]
         result = feature_exposure.detect_http_apis(file_reports)
         assert len(result) == 1
@@ -878,8 +946,8 @@ class TestFeatureExposure:
         """
         import analysis.feature_exposure as feature_exposure
 
-        gi = app.GitignoreFilter(repo_root, root_only=False)
-        files = app.walk_project(repo_root, gi)
+        gi = walker.GitignoreFilter(repo_root, root_only=False)
+        files = walker.walk_project(repo_root, gi)
         file_reports = [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
         exposure = feature_exposure.build_exposure(repo_root, file_reports)
         assert "json" in exposure["formats"]["produce"]
@@ -891,8 +959,8 @@ class TestFeatureExposure:
         """
         import analysis.feature_exposure as feature_exposure
 
-        gi = app.GitignoreFilter(repo_root, root_only=False)
-        files = app.walk_project(repo_root, gi)
+        gi = walker.GitignoreFilter(repo_root, root_only=False)
+        files = walker.walk_project(repo_root, gi)
         file_reports = [(rel, app.parse_file_report(abs_)) for abs_, rel in files]
         exposure = feature_exposure.build_exposure(repo_root, file_reports)
         assert len(exposure["http_apis"]) > 0
@@ -912,10 +980,15 @@ class TestSemanticGraph:
         @returns: Pre-built SemanticGraph for the extractor project.
         """
         from analysis.semantic_graph import build_semantic_graph
+        from scanner.report_contracts import as_file_report as _afr
 
-        gi = app.GitignoreFilter(extractor_root, root_only=True)
-        files = app.walk_project(extractor_root, gi)
-        file_reports = [(rel.replace("\\", "/"), eps.parse_file_report(abs_)) for abs_, rel in files]
+        gi = walker.GitignoreFilter(extractor_root, root_only=True)
+        files = walker.walk_project(extractor_root, gi)
+        file_reports = []
+        for abs_, rel in files:
+            report = dict(eps.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            file_reports.append(_afr(report))
         return build_semantic_graph(file_reports, root=extractor_root)
 
     def test_graph_has_file_nodes(self, extractor_root):
@@ -1199,10 +1272,15 @@ class TestOpenAPIExport:
         @param extractor_root: Absolute path to the extractor project root fixture.
         """
         from analysis.semantic_graph import build_semantic_graph, export_graph_json
+        from scanner.report_contracts import as_file_report as _afr
 
-        gi = app.GitignoreFilter(extractor_root, root_only=True)
-        files = app.walk_project(extractor_root, gi)
-        reports = [(rel.replace("\\", "/"), eps.parse_file_report(abs_)) for abs_, rel in files]
+        gi = walker.GitignoreFilter(extractor_root, root_only=True)
+        files = walker.walk_project(extractor_root, gi)
+        reports = []
+        for abs_, rel in files:
+            report = dict(eps.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            reports.append(_afr(report))
         graph = build_semantic_graph(reports, root=extractor_root)
         data = export_graph_json(graph, project_name="extractor")
         assert "schemaVersion" in data
@@ -1226,10 +1304,15 @@ class TestGraphExportIntegration:
         @returns: Tuple of (file_reports list, SemanticGraph).
         """
         from analysis.semantic_graph import build_semantic_graph
+        from scanner.report_contracts import as_file_report as _afr
 
-        gi = app.GitignoreFilter(extractor_root, root_only=True)
-        files = app.walk_project(extractor_root, gi)
-        reports = [(rel.replace("\\", "/"), eps.parse_file_report(abs_)) for abs_, rel in files]
+        gi = walker.GitignoreFilter(extractor_root, root_only=True)
+        files = walker.walk_project(extractor_root, gi)
+        reports = []
+        for abs_, rel in files:
+            report = dict(eps.parse_file_report(abs_))
+            report["path"] = rel.replace("\\", "/")
+            reports.append(_afr(report))
         return reports, build_semantic_graph(reports, root=extractor_root)
 
     def test_graph_json_edges_reference_valid_nodes(self, extractor_root):

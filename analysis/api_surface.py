@@ -19,9 +19,10 @@ Tags emitted
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Set
 
 from analysis.utils import read_text, to_posix
+from scanner.report_contracts import FileReport
 
 # ── MCP detection patterns ────────────────────────────────────────────────────
 
@@ -52,9 +53,14 @@ _JS_PROCESS_ARGV_RE = re.compile(r"process\.argv")
 _CODE_EXTS: Set[str] = {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".php"}
 
 
+def _rel_path_from_report(report: FileReport) -> str:
+    """Return a project-relative POSIX path from a typed file report."""
+    return to_posix(str(report.get("path") or "").lstrip("./"))
+
+
 def detect_mcp_tools(
     root: str,
-    file_reports: List[Tuple[str, Dict[str, Any]]],
+    file_reports: List[FileReport],
 ) -> List[Dict[str, str]]:
     """Return MCP tool and MCP import entries found across the project.
 
@@ -63,15 +69,17 @@ def detect_mcp_tools(
     @returns: Tagged MCP discovery entries in scan order.
     """
     results: List[Dict[str, str]] = []
-    for rel_path, _report in file_reports:
-        abs_path = os.path.join(root, rel_path)
+    for _report in file_reports:
+        rel_posix = _rel_path_from_report(_report)
+        if not rel_posix:
+            continue
+        abs_path = os.path.join(root, rel_posix)
         ext = Path(abs_path).suffix.lower()
         if ext not in _CODE_EXTS:
             continue
         content = read_text(abs_path)
         if not content:
             continue
-        rel_posix = to_posix(rel_path)
 
         if ext == ".py":
             if not _PY_MCP_IMPORT_RE.search(content):
@@ -106,7 +114,7 @@ def detect_mcp_tools(
 
 def detect_cli_entries(
     root: str,
-    file_reports: List[Tuple[str, Dict[str, Any]]],
+    file_reports: List[FileReport],
 ) -> List[Dict[str, str]]:
     """Return CLI entry-point entries found across the project.
 
@@ -115,12 +123,14 @@ def detect_cli_entries(
     @returns: CLI discovery entries describing the detected entry-point kind.
     """
     results: List[Dict[str, str]] = []
-    for rel_path, _report in file_reports:
-        abs_path = os.path.join(root, rel_path)
+    for _report in file_reports:
+        rel_posix = _rel_path_from_report(_report)
+        if not rel_posix:
+            continue
+        abs_path = os.path.join(root, rel_posix)
         ext = Path(abs_path).suffix.lower()
         if ext not in _CODE_EXTS:
             continue
-        rel_posix = to_posix(rel_path)
         if _is_test_file(rel_posix):
             continue
         content = read_text(abs_path)
@@ -226,7 +236,7 @@ def _is_benchmark_file(rel_posix: str) -> bool:
 
 
 def identify_core_surface(
-    file_reports: List[Tuple[str, Dict[str, Any]]],
+    file_reports: List[FileReport],
 ) -> List[Dict[str, Any]]:
     """Identify files with high-value callable surface suitable for API/MCP exposure.
 
@@ -237,15 +247,17 @@ def identify_core_surface(
     @returns: Ranked candidate file entries suitable for API or MCP wrapping.
     """
     import_fan_in: Dict[str, int] = {}
-    for _, report in file_reports:
+    for report in file_reports:
         for rel in report.get("relations") or []:
             target = str(rel.get("target", "")).lstrip("./").replace("\\", "/")
             if target:
                 import_fan_in[target] = import_fan_in.get(target, 0) + 1
 
     candidates: List[Dict[str, Any]] = []
-    for rel_path, report in file_reports:
-        rel_posix = to_posix(rel_path)
+    for report in file_reports:
+        rel_posix = _rel_path_from_report(report)
+        if not rel_posix:
+            continue
         ext = Path(rel_posix).suffix.lower()
         if ext not in _CODE_EXTS:
             continue
@@ -300,20 +312,25 @@ _CLI_KIND_LABELS: Dict[str, str] = {
 
 
 def format_api_surface(
-    file_reports: List[Tuple[str, Dict[str, Any]]],
+    file_reports: List[FileReport],
     root: str,
+    *,
+    include_mcp: bool = False,
 ) -> List[str]:
     """Build tagged lines describing the project's API surface.
 
-    Covers MCP tools, CLI entry points, and core-surface suggestions.
+    Covers CLI entry points, core-surface suggestions, and optionally MCP tools.
 
     @param file_reports: Parsed file reports collected during the project scan.
     @param root: Absolute project root used to resolve file contents when needed.
     @returns: Markdown-ready tagged lines for the API surface section.
     """
     lines: List[str] = []
-    has_http_apis = any(report.get("apis") for _, report in file_reports)
-    mcp_tools = detect_mcp_tools(root, file_reports)
+    has_http_apis = any(
+        (r[1].get("apis") if isinstance(r, tuple) else r.get("apis"))
+        for r in file_reports
+    )
+    mcp_tools = detect_mcp_tools(root, file_reports) if include_mcp else []
     mcp_tool_entries = [entry for entry in mcp_tools if entry["kind"] == "mcp-tool"]
     cli_entries = detect_cli_entries(root, file_reports)
     core_surface = identify_core_surface(file_reports)
@@ -325,30 +342,32 @@ def format_api_surface(
             lines.append(f"    [cli] {entry['file']} — {label}")
         lines.append("")
 
-    if mcp_tool_entries:
-        by_file: Dict[str, List[str]] = {}
-        for entry in mcp_tool_entries:
-            by_file.setdefault(entry["file"], []).append(entry["name"])
-        lines.append("mcp tools:")
-        for file_name, tools in by_file.items():
-            lines.append(f"    [mcp-tool] {file_name}: {', '.join(tools)}")
-        lines.append("")
-    elif mcp_tools:
-        files = sorted({entry["file"] for entry in mcp_tools})
-        lines.append("mcp status:")
-        lines.append(
-            f"    [mcp-import] MCP SDK imported in {', '.join(files)} but no tool definitions detected"
-        )
-        lines.append("")
+    if include_mcp:
+        if mcp_tool_entries:
+            by_file: Dict[str, List[str]] = {}
+            for entry in mcp_tool_entries:
+                by_file.setdefault(entry["file"], []).append(entry["name"])
+            lines.append("mcp tools:")
+            for file_name, tools in by_file.items():
+                lines.append(f"    [mcp-tool] {file_name}: {', '.join(tools)}")
+            lines.append("")
+        elif mcp_tools:
+            files = sorted({entry["file"] for entry in mcp_tools})
+            lines.append("mcp status:")
+            lines.append(
+                f"    [mcp-import] MCP SDK imported in {', '.join(files)} but no tool definitions detected"
+            )
+            lines.append("")
 
-    if not has_http_apis and not mcp_tool_entries:
+    if not has_http_apis and (not include_mcp or not mcp_tool_entries):
         lines.append("api surface:")
         lines.append("    [no-http-routes] no HTTP route handlers detected")
-        lines.append("    [no-mcp-tools] no MCP tool definitions detected")
+        if include_mcp:
+            lines.append("    [no-mcp-tools] no MCP tool definitions detected")
         lines.append("")
 
     if core_surface:
-        lines.append("core surface candidates for API/MCP exposure:")
+        lines.append("core surface candidates for API exposure:")
         for entry in core_surface:
             funcs = ", ".join(entry["functions"][:5])
             overflow = len(entry["functions"]) - 5
@@ -358,7 +377,7 @@ def format_api_surface(
         lines.append("")
 
     suggestions: List[str] = []
-    if not mcp_tool_entries and core_surface:
+    if include_mcp and not mcp_tool_entries and core_surface:
         suggestions.append(
             "    [suggest-mcp] wrap core functions with MCP SDK tool decorators for agent integration"
         )
@@ -367,8 +386,9 @@ def format_api_surface(
             f"    [suggest-http] expose core functions via HTTP server; start with {core_surface[0]['file']}"
         )
     has_openapi = any(
-        "openapi" in to_posix(rel_path).lower() or "swagger" in to_posix(rel_path).lower()
-        for rel_path, _ in file_reports
+        "openapi" in _rel_path_from_report(report).lower()
+        or "swagger" in _rel_path_from_report(report).lower()
+        for report in file_reports
     )
     if not has_openapi and (has_http_apis or core_surface):
         suggestions.append(

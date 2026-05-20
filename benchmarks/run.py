@@ -14,7 +14,10 @@ import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, cast
+from typing import TYPE_CHECKING, Any, Dict, List, cast
+
+if TYPE_CHECKING:
+    from scanner.report_contracts import FileReport
 
 # Directory that contains the benchmark runner and its committed artifacts.
 ROOT = Path(__file__).resolve().parent
@@ -99,44 +102,39 @@ def _ensure_repo(entry: Dict[str, str], offline: bool = False) -> Path:
     return repo_path
 
 
-def _build_file_reports(repo_path: Path) -> List[Dict[str, Any]]:
-    """Scan one repository and return compact parser-report records per file."""
+def _build_file_reports(repo_path: Path) -> List[FileReport]:
+    """Scan one repository and return normalized file reports."""
     if str(ROOT.parent) not in sys.path:
         sys.path.insert(0, str(ROOT.parent))
-    import app  # noqa: WPS433
+    from scanner import parser_dispatch, walker  # noqa: WPS433
+    from scanner.report_contracts import FileReport as _FR, as_file_report  # noqa: WPS433
 
-    gi = app.GitignoreFilter(str(repo_path), root_only=True)
-    reports: List[Dict[str, Any]] = []
-    for abs_path, rel_path in app.walk_project(str(repo_path), gi):
-        report = app.parse_file_report(abs_path)
-        parser = cast(Dict[str, Any], report.get("parser") or {})
-        defs = [
-            cast(str, item.get("name"))
-            for item in cast(List[Dict[str, Any]], report.get("defs") or [])
-            if item.get("type") != "note" and item.get("name")
-        ]
-        reports.append(
-            {
-                "path": rel_path.replace("\\", "/"),
-                "parser": parser.get("module_name", "unknown"),
-                "defs": defs,
-            }
-        )
+    gi = walker.GitignoreFilter(str(repo_path), root_only=True)
+    reports: List[_FR] = []
+    for abs_path, rel_path in walker.walk_project(str(repo_path), gi):
+        report = dict(parser_dispatch.parse_file_report(abs_path))
+        report["path"] = rel_path.replace("\\", "/")
+        reports.append(as_file_report(report))
     return reports
 
 
-def _score_repo(repo_name: str, reports: List[Dict[str, Any]], expectations: Dict[str, Any]) -> Dict[str, Dict[str, int]]:
+def _score_repo(repo_name: str, reports: List[FileReport], expectations: Dict[str, Any]) -> Dict[str, Dict[str, int]]:
     """Score one repository by parser hits, misses, and false positives."""
     per_parser: Dict[str, Dict[str, int]] = defaultdict(lambda: {"hits": 0, "misses": 0, "false_positives": 0})
     expected_entries = expectations.get(repo_name, {})
     expected_by_path = {item["path"]: item for item in expected_entries.get("files", [])}
-    report_by_path = {report["path"]: report for report in reports}
+    report_by_path = {str(report.get("path") or ""): report for report in reports}
 
     # Score only curated files so precision/recall are measured against explicit expectations.
     for path, expected in expected_by_path.items():
         report = report_by_path.get(path)
-        parser_name = report["parser"] if report else "unknown"
-        actual_defs = set(report["defs"]) if report else set()
+        parser_meta = cast(Dict[str, Any], report.get("parser") or {}) if report else {}
+        parser_name = parser_meta.get("module_name", "unknown")
+        actual_defs = set(
+            cast(str, item.get("name"))
+            for item in cast(List[Dict[str, Any]], report.get("defs") or [])
+            if item.get("type") != "note" and item.get("name")
+        ) if report else set()
         expected_defs = set(expected.get("expected_defs", []))
         per_parser[parser_name]["hits"] += len(actual_defs & expected_defs)
         per_parser[parser_name]["misses"] += len(expected_defs - actual_defs)

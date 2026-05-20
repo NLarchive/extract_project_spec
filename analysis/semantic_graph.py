@@ -54,7 +54,9 @@ import os
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, cast
+
+from scanner.report_contracts import FileReport
 
 
 # ── Enumerations ──────────────────────────────────────────────────────────────
@@ -433,6 +435,22 @@ _HIGH_CONFIDENCE_TRUST = {"high"}
 _MODERATE_CONFIDENCE_TRUST = {"moderate"}
 
 
+def _iter_reports(file_reports: List[Any]) -> List[Tuple[str, Dict[str, Any]]]:
+    """Return normalized (path, report) tuples from typed or legacy report lists."""
+    pairs: List[Tuple[str, Dict[str, Any]]] = []
+    for item in file_reports:
+        if isinstance(item, tuple) and len(item) == 2:
+            rel_path, report = item
+            if isinstance(report, dict):
+                pairs.append((str(rel_path).replace("\\", "/").lstrip("./"), report))
+            continue
+        if isinstance(item, dict):
+            rel_path = str(item.get("path") or "").replace("\\", "/").lstrip("./")
+            if rel_path:
+                pairs.append((rel_path, item))
+    return pairs
+
+
 def _confidence_grade(trust_level: str) -> Confidence:
     """Map a parser trust level to a graph confidence grade.
 
@@ -450,7 +468,7 @@ def _confidence_grade(trust_level: str) -> Confidence:
 
 
 def build_semantic_graph(
-    file_reports: List[Tuple[str, Dict[str, Any]]],
+    file_reports: List[FileReport],
     root: str = "",
 ) -> "SemanticGraph":
     """Build a canonical semantic graph from collected file reports.
@@ -471,8 +489,7 @@ def build_semantic_graph(
     graph = SemanticGraph()
 
     # ── Phase 1 & 2: File + symbol nodes and DEFINES edges ────────────────────
-    for rel_path, report in file_reports:
-        rel_posix = rel_path.replace("\\", "/")
+    for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
         trust_level = str(parser_meta.get("trust_level") or "moderate")
@@ -554,8 +571,7 @@ def build_semantic_graph(
                         ))
 
     # ── Phase 3: IMPORTS edges from relation data ─────────────────────────────
-    for rel_path, report in file_reports:
-        rel_posix = rel_path.replace("\\", "/")
+    for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
         file_id = make_node_id(NodeKind.FILE, rel_posix)
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
@@ -591,8 +607,7 @@ def build_semantic_graph(
                 ))
 
     # ── Phase 4: CALLS edges from call-site data ──────────────────────────────
-    for rel_path, report in file_reports:
-        rel_posix = rel_path.replace("\\", "/")
+    for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
         file_id = make_node_id(NodeKind.FILE, rel_posix)
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
@@ -641,8 +656,7 @@ def build_semantic_graph(
                 ))
 
     # ── Phase 5: ROUTE nodes from API detection ───────────────────────────────
-    for rel_path, report in file_reports:
-        rel_posix = rel_path.replace("\\", "/")
+    for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
         file_id = make_node_id(NodeKind.FILE, rel_posix)
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
@@ -747,6 +761,165 @@ def build_semantic_graph(
     }
 
     return graph
+
+
+def build_structure_json(
+    file_reports: List[FileReport],
+    project_name: str = "Project",
+) -> Dict[str, Any]:
+    """Build a graph-display-compatible structure from collected file reports."""
+    nodes: List[Dict[str, Any]] = []
+    relationships: List[Dict[str, Any]] = []
+    details: Dict[str, Any] = {}
+    node_ids: Set[str] = set()
+
+    def _add_node(
+        node_id: str,
+        name: str,
+        labels: List[str],
+        layer: int,
+        parent: Optional[str] = None,
+        extra: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        if node_id in node_ids:
+            return
+        node_ids.add(node_id)
+        props: Dict[str, Any] = {"name": name, "layer": layer}
+        if parent:
+            props["parent"] = parent
+        if extra:
+            props.update(extra)
+        nodes.append({"id": node_id, "labels": labels, "properties": props})
+
+    def _add_rel(source: str, target: str, rel_type: str) -> None:
+        relationships.append({"source": source, "target": target, "type": rel_type})
+
+    normalized_reports: List[FileReport] = []
+    dir_layers: Dict[str, int] = {}
+    for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
+        normalized_report = dict(report)
+        normalized_report["path"] = rel_posix
+        normalized_reports.append(normalized_report)
+
+        parts = rel_posix.split("/")
+        for depth in range(len(parts) - 1):
+            dir_path = "/".join(parts[: depth + 1])
+            if dir_path not in dir_layers:
+                dir_layers[dir_path] = depth
+
+    root_id = "root"
+    _add_node(root_id, project_name, ["Domain"], 0)
+    details[root_id] = {
+        "title": project_name,
+        "items": [f"<strong>Files:</strong> {len(normalized_reports)}"],
+    }
+
+    for dir_path, depth in sorted(dir_layers.items(), key=lambda x: x[0]):
+        dir_id = f"dir:{dir_path}"
+        dir_name = dir_path.split("/")[-1]
+        parent_path = "/".join(dir_path.split("/")[:-1])
+        parent_id = (
+            f"dir:{parent_path}"
+            if parent_path and parent_path in dir_layers
+            else root_id
+        )
+        _add_node(dir_id, dir_name, ["Domain"], depth + 1, parent=parent_id)
+        _add_rel(parent_id, dir_id, "HAS_SUBCATEGORY")
+
+    max_dir_layer = max(dir_layers.values(), default=0) + 1
+    for report in normalized_reports:
+        rel_posix = str(report.get("path") or "")
+        file_id = f"file:{rel_posix}"
+        file_name = rel_posix.split("/")[-1]
+        parent_dir = "/".join(rel_posix.split("/")[:-1])
+        parent_id = (
+            f"dir:{parent_dir}"
+            if parent_dir and parent_dir in dir_layers
+            else root_id
+        )
+        file_layer = max_dir_layer + 1
+        summary = report.get("file_summary", "")
+        defs = report.get("defs", [])
+        relations = report.get("relations", [])
+        flow = report.get("flow", [])
+        parser_meta = report.get("parser") or {}
+        completeness = report.get("completeness") or {}
+        diagnostics = report.get("diagnostics") or []
+
+        _add_node(
+            file_id,
+            file_name,
+            ["File"],
+            file_layer,
+            parent=parent_id,
+            extra={
+                "summary": summary,
+                "defCount": len(defs),
+                "parserFamily": parser_meta.get("family", ""),
+                "formatClass": parser_meta.get("format_class", ""),
+                "formatDetail": parser_meta.get("format_detail", ""),
+                "parserMode": parser_meta.get("parser_mode", ""),
+                "parserTrust": parser_meta.get("trust_level", ""),
+                "parserConfidence": parser_meta.get("confidence", 0),
+                "completeness": completeness.get("status", "not-applicable"),
+            },
+        )
+        _add_rel(parent_id, file_id, "HAS_FOUNDATION")
+
+        items: List[str] = []
+        if summary:
+            items.append(summary)
+        items.append(f"<strong>Definitions:</strong> {len(defs)}")
+        if parser_meta:
+            items.append(
+                f"<strong>Parser:</strong> {parser_meta.get('module_name', 'unknown')} "
+                f"({parser_meta.get('parser_mode', 'unknown')}, trust {parser_meta.get('trust_level', 'unknown')}, "
+                f"confidence {parser_meta.get('confidence', 0):.2f})"
+            )
+            items.append(
+                f"<strong>Classification:</strong> {parser_meta.get('family', 'unknown')} / "
+                f"{parser_meta.get('format_class', 'unknown')} / "
+                f"{parser_meta.get('format_detail', 'unknown')}"
+            )
+        if completeness and completeness.get("status") != "not-applicable":
+            items.append(f"<strong>Completeness:</strong> {completeness.get('status')}")
+        if diagnostics:
+            items.append(f"<strong>Diagnostics:</strong> {len(diagnostics)} surfaced")
+        if relations:
+            imports = [
+                rel.get("target")
+                for rel in relations
+                if rel.get("kind") in ("import", "import-from", "require")
+            ]
+            imports = [target for target in imports if isinstance(target, str)]
+            if imports:
+                items.append(f"<strong>Imports:</strong> {', '.join(imports[:8])}")
+        if flow:
+            stages = " \u2192 ".join(str(item.get("stage") or "") for item in flow)
+            items.append(f"<strong>Flow:</strong> {stages}")
+        details[file_id] = {"title": rel_posix, "items": items}
+
+        for rel in relations:
+            target = str(rel.get("target") or "")
+            if target.startswith(".") or target.startswith("/"):
+                base_dir = "/".join(rel_posix.split("/")[:-1])
+                resolved = os.path.normpath(os.path.join(base_dir, target)).replace("\\", "/")
+                target_id = None
+                for candidate in (resolved, resolved + ".js", resolved + ".ts", resolved + ".py"):
+                    cid = f"file:{candidate}"
+                    if cid in node_ids:
+                        target_id = cid
+                        break
+                if target_id:
+                    _add_rel(file_id, target_id, "DEVELOPS")
+
+    return {
+        "rawNodes": nodes,
+        "rawRelationships": relationships,
+        "details": details,
+        "meta": {"walkthroughEnabled": False},
+        "configOverrides": {},
+    }
 
 
 # ── Canonical endpoint builder ────────────────────────────────────────────────

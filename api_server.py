@@ -15,13 +15,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
-import app
 from analysis.feature_exposure import build_exposure
-from analysis.semantic_graph import build_openapi_31, build_semantic_graph, export_graph_json
+from analysis.semantic_graph import build_openapi_31, build_semantic_graph, build_structure_json, export_graph_json
+from scanner.parser_dispatch import parse_file_report
+from scanner.report_contracts import FileReport
+from scanner.walker import GitignoreFilter, walk_project
 
 
 # Version string exposed by the lightweight HTTP service contract.
 SERVICE_VERSION = "0.1.0"
+_ALLOWED_ROOT_ENV = "EXTRACT_PROJECT_SPEC_ALLOWED_ROOT"
 
 
 class RouteRegistry:
@@ -64,6 +67,7 @@ def _normalize_root(root: str) -> str:
     abs_root = os.path.normpath(os.path.abspath(root))
     if not os.path.isdir(abs_root):
         raise FileNotFoundError(f"Project root does not exist: {abs_root}")
+    _enforce_allowed_path(abs_root)
     return abs_root
 
 
@@ -72,15 +76,39 @@ def _normalize_file_path(path: str) -> str:
     abs_path = os.path.normpath(os.path.abspath(path))
     if not os.path.isfile(abs_path):
         raise FileNotFoundError(f"File does not exist: {abs_path}")
+    _enforce_allowed_path(abs_path)
     return abs_path
 
 
-def _collect_file_reports(root: str) -> List[Tuple[str, Dict[str, Any]]]:
+def _allowed_root() -> str:
+    """Return the configured allowlisted API root, or an empty string when unset."""
+    configured = os.environ.get(_ALLOWED_ROOT_ENV, "").strip()
+    if not configured:
+        return ""
+    return os.path.normpath(os.path.abspath(configured))
+
+
+def _enforce_allowed_path(abs_path: str) -> None:
+    """Reject paths that escape the configured API allowlist root."""
+    allowed = _allowed_root()
+    if not allowed:
+        return
+    try:
+        common = os.path.commonpath([allowed, abs_path])
+    except ValueError as exc:
+        raise PermissionError(f"Path is outside allowed API root: {abs_path}") from exc
+    if common != allowed:
+        raise PermissionError(f"Path is outside allowed API root: {abs_path}")
+
+
+def _collect_file_reports(root: str) -> List[FileReport]:
     """Scan a root directory and return parsed file reports."""
-    gi = app.GitignoreFilter(root, root_only=True)
-    file_reports: List[Tuple[str, Dict[str, Any]]] = []
-    for abs_path, rel_path in app.walk_project(root, gi):
-        file_reports.append((rel_path, app.parse_file_report(abs_path)))
+    gi = GitignoreFilter(root, root_only=True)
+    file_reports: List[FileReport] = []
+    for abs_path, rel_path in walk_project(root, gi):
+        report = dict(parse_file_report(abs_path))
+        report["path"] = rel_path.replace("\\", "/")
+        file_reports.append(report)
     return file_reports
 
 
@@ -344,7 +372,7 @@ def parse_file_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any
     """Parse one file and return its normalized extractor report."""
     payload = _body_object(body)
     abs_path = _normalize_file_path(str(payload.get("path") or ""))
-    report = app.parse_file_report(abs_path)
+    report = parse_file_report(abs_path)
     return {"path": abs_path, "confidence": _report_confidence(report), "report": report}
 
 
@@ -363,11 +391,11 @@ def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, A
 
     file_reports = _collect_file_reports(root)
     filtered_reports = [
-        (rel_path, report)
-        for rel_path, report in file_reports
+        report
+        for report in file_reports
         if _report_confidence(report) >= min_confidence
     ]
-    response_confidence = min((_report_confidence(report) for _, report in filtered_reports), default=1.0)
+    response_confidence = min((_report_confidence(report) for report in filtered_reports), default=1.0)
     response: Dict[str, Any] = {
         "project": project_name,
         "root": root,
@@ -376,11 +404,11 @@ def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, A
     }
     if include_file_reports:
         response["file_reports"] = [
-            {"path": rel_path, "report": report}
-            for rel_path, report in filtered_reports
+            {"path": str(report.get("path") or ""), "report": report}
+            for report in filtered_reports
         ]
     if include_structure:
-        response["structure"] = app.build_structure_json(filtered_reports, project_name=project_name)
+        response["structure"] = build_structure_json(filtered_reports, project_name=project_name)
     if include_exposure:
         response["feature_exposure"] = _filter_exposure(build_exposure(root, filtered_reports, project_name), min_confidence)
     if include_graph or include_openapi:
@@ -431,6 +459,8 @@ class ApiRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, payload)
         except ValueError as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "bad-request", "message": str(exc)})
+        except PermissionError as exc:
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "forbidden", "message": str(exc)})
         except FileNotFoundError as exc:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "not-found", "message": str(exc)})
         except Exception as exc:  # noqa: BLE001

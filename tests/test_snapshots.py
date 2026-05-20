@@ -26,6 +26,9 @@ import pytest
 from syrupy.assertion import SnapshotAssertion
 
 import app
+import reporting.markdown_sections as markdown_sections
+import scanner.registry as registry
+import scanner.walker as walker
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -36,8 +39,8 @@ def _extractor_file_reports(extractor_root: str) -> List[Tuple[str, Dict[str, An
     @param extractor_root: Absolute path to the extractor project root fixture.
     @returns: Parsed file reports keyed by POSIX-style relative path.
     """
-    gi = app.GitignoreFilter(extractor_root, root_only=True)
-    files = app.walk_project(extractor_root, gi)
+    gi = walker.GitignoreFilter(extractor_root, root_only=True)
+    files = walker.walk_project(extractor_root, gi)
     return [(rel.replace("\\", "/"), app.parse_file_report(abs_)) for abs_, rel in files]
 
 
@@ -53,8 +56,8 @@ class TestExtractorSnapshots:
         @param extractor_root: Absolute path to the extractor project root fixture.
         @param snapshot: Syrupy snapshot assertion fixture.
         """
-        gi = app.GitignoreFilter(extractor_root, root_only=True)
-        listing = [p.replace("\\", "/") for p in app._build_flat_listing(extractor_root, gi)]
+        gi = walker.GitignoreFilter(extractor_root, root_only=True)
+        listing = [p.replace("\\", "/") for p in walker._build_flat_listing(extractor_root, gi)]
         assert listing == snapshot
 
     def test_relations_section_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
@@ -64,7 +67,7 @@ class TestExtractorSnapshots:
         @param snapshot: Syrupy snapshot assertion fixture.
         """
         file_reports = _extractor_file_reports(extractor_root)
-        lines = app._format_relations_section(file_reports)
+        lines = markdown_sections.format_relations_section(file_reports)
         assert "\n".join(lines) == snapshot
 
     def test_flow_section_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
@@ -74,7 +77,7 @@ class TestExtractorSnapshots:
         @param snapshot: Syrupy snapshot assertion fixture.
         """
         file_reports = _extractor_file_reports(extractor_root)
-        lines = app._format_flow_section(file_reports)
+        lines = markdown_sections.format_flow_section(file_reports)
         assert "\n".join(lines) == snapshot
 
     def test_app_py_defs_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
@@ -90,7 +93,7 @@ class TestExtractorSnapshots:
         summary = [
             {"name": d["name"], "type": d["type"]}
             for d in report["defs"]
-            if d["type"] not in app._STRUCTURAL_ITEM_TYPES
+            if d["type"] not in registry.structural_item_types()
         ]
         assert summary == snapshot
 
