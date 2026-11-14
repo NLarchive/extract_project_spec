@@ -1,0 +1,1015 @@
+{
+  "$schema": "../task-graph.schema.json",
+  "template_type": "component_task_graph",
+  "version": "1.0",
+  "description": "Component view; root task graph is authoritative.",
+  "parent_graph": "../node.tasks.json",
+  "project": {
+    "name": "map_project",
+    "description": "Static project structure extractor with shipped semantic graph and OpenAPI exports, now advancing through app decomposition and trust-alignment hardening.",
+    "start_date": "2026-05-01",
+    "end_date": "2027-01-13",
+    "status": "In Progress",
+    "timezone": "UTC",
+    "currency": "USD",
+    "budget": 0,
+    "budget_spent": 0,
+    "graph_end": {
+      "mode": "handoff",
+      "summary": "This graph closes the semantic indexing and contract-export wave, then hands the deliverable to packaging, release automation, or downstream integration work.",
+      "next_step": "After semantic graph and OpenAPI exports are stable, move the project into packaging and adoption work instead of reopening the extraction dependency chain.",
+      "next_graph": "Release packaging and semantic index adoption graph",
+      "success_signal": "Canonical graph exports, typed endpoint contracts, and validation tests are stable enough for downstream tools to consume without scraping Markdown.",
+      "owner": "Project Manager",
+      "maintenance_rhythm": "Reopen only when a new parser family or contract surface needs canonical-model support."
+    },
+    "project_manager": {
+      "name": "Repository Maintainer",
+      "email": "maintainer@example.invalid"
+    },
+    "stakeholders": [
+      {
+        "name": "Automation Consumers",
+        "email": "automation@example.invalid",
+        "role": "Stakeholder"
+      },
+      {
+        "name": "Documentation Consumers",
+        "email": "docs@example.invalid",
+        "role": "Stakeholder"
+      }
+    ],
+    "tags": [
+      "extractor",
+      "semantic-graph",
+      "openapi",
+      "static-analysis",
+      "parser-trust"
+    ],
+    "milestones": [],
+    "sprints": [],
+    "risks": [
+      {
+        "name": "Dynamic import and alias resolution remains ambiguous",
+        "description": "Internal symbol resolution can degrade when code relies on dynamic imports, re-export chains, or alias-heavy module patterns.",
+        "probability": "Medium",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Grade relations as exact, strong inferred, or weak inferred; retain evidence snippets and confidence so unresolved edges remain honest instead of overclaimed.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Schema inference may overstate API contracts",
+        "description": "Route discovery and serializer hints may expose shapes that are partial or framework-specific if validators are not tied back to handlers correctly.",
+        "probability": "Medium",
+        "impact": "Critical",
+        "score": "High",
+        "mitigation_plan": "Prefer explicit models and schema files first, require evidence sources on every endpoint contract, and preserve x-confidence metadata in generated OpenAPI.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Lower-trust parser families distort graph quality",
+        "description": "PHP, SQL, and CSS still rely on heuristic extraction, so promoting them into the canonical graph too early can pollute graph integrity.",
+        "probability": "High",
+        "impact": "Medium",
+        "score": "High",
+        "mitigation_plan": "Scope exact call-edge and endpoint work to Python and JS/TS first; fall back to inferred file-level edges with reduced confidence for heuristic parser families.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Benchmark drift hides regressions in semantic quality",
+        "description": "Current benchmarks emphasize parser extraction accuracy more than semantic graph correctness and contract stability.",
+        "probability": "Medium",
+        "impact": "Medium",
+        "score": "Medium",
+        "mitigation_plan": "Add semantic graph fixtures, OpenAPI snapshots, and confidence-ranking assertions to the test and benchmark layers before release packaging.",
+        "owner": "QA Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Monolithic app.py coupling slows safe iteration",
+        "description": "Routing, parser dispatch, extraction, and HTML rendering are still tightly coupled in app.py, increasing regression risk for isolated feature work.",
+        "probability": "High",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Complete module extraction into scanner and reporting packages with compatibility exports and focused unit tests before additional feature scope.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Unhardened HTTP API exposes local files",
+        "description": "Opt-in allowlist, always-on CORS headers and no size/time limits allow unintended file-structure disclosure if the service is reachable.",
+        "probability": "Medium",
+        "impact": "Critical",
+        "score": "High",
+        "mitigation_plan": "Secure defaults (loopback bind, cwd allowlist on realpath, no CORS), request limits, and tests for each rejection path.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Published confidence overstates real accuracy",
+        "description": "Measured confidence for several parser families comes from a tiny fixture and a stale results file, so trust levels may be optimistic.",
+        "probability": "High",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Broaden the corpus, record provenance and sample size, treat fixture-only measurements as fallback, and gate on staleness.",
+        "owner": "QA Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Release blocked by unverified install path",
+        "description": "Clean-environment validation is blocked by missing dependencies and registry access; the flat package layout with top-level subpackage imports may fail once installed.",
+        "probability": "Medium",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Resolve the blocker with a network-enabled runner, run installed-wheel tests in CI, and add the release gate milestone.",
+        "owner": "Platform Operator",
+        "status": "Open"
+      },
+      {
+        "name": "Tracking file drifts from reality",
+        "description": "No automation checks node.tasks.json, so milestone/sprint state, IDs and paths already disagree with the repo.",
+        "probability": "High",
+        "impact": "Medium",
+        "score": "High",
+        "mitigation_plan": "Add the integrity validator to pytest and CI.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Untrusted input causes slow or unbounded scans",
+        "description": "Regex-based parsers and the HTTP API have no demonstrated time or size budgets.",
+        "probability": "Medium",
+        "impact": "Medium",
+        "score": "Medium",
+        "mitigation_plan": "Time-budget property tests, configurable file/byte caps and visible skip diagnostics.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      }
+    ],
+    "change_log": [
+      {
+        "change_id": "CHG-001",
+        "date": "2026-05-09",
+        "requested_by": "Repository Maintainer",
+        "description": "Shipped baseline platform upgrades: AST-backed JS/TS parsing, parser trust metadata, public API exports, plugin registration, HTML output, and benchmark scaffolding.",
+        "impact": "Expanded the extractor from Markdown-only reporting into a more reusable analysis platform with confidence-aware behavior.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-002",
+        "date": "2026-05-10",
+        "requested_by": "Architecture Review",
+        "description": "Adopt a canonical semantic model for nodes, typed edges, endpoint contracts, and schema linkage before generating relations graphs or OpenAPI output.",
+        "impact": "Reorients future work away from file-level hint rendering toward machine-readable graph exports and contract generation from normalized semantic indexes.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-003",
+        "date": "2026-05-10",
+        "requested_by": "Repository Maintainer",
+        "description": "Corrected node.tasks.json from a generic starter template to a project-specific roadmap that reflects shipped work and the new semantic graph roadmap.",
+        "impact": "Restores task tracking integrity so future planning, review, and automation reflect the real project state.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-004A",
+        "date": "2026-05-10",
+        "description": "Completed Wave 1-3: canonical semantic model, symbol table, call graph extraction (Python + JS/TS), endpoint records, schema linkage, graph JSON / OpenAPI 3.1 export, and 19 new contract tests.",
+        "status": "Approved",
+        "impact": "High",
+        "history_note": "Former top-level CHG-004 referred to a different change than project.change_log CHG-004; retained with a distinct ID."
+      },
+      {
+        "change_id": "CHG-004",
+        "date": "2026-05-11",
+        "requested_by": "Repository Maintainer",
+        "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics.",
+        "impact": "Converts the project from CLI-only delivery into a container-ready local service with more accurate self-reporting.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer",
+        "merged_history": [
+          {
+            "date": "2026-05-11",
+            "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics so the project reports its own delivery surface accurately.",
+            "status": "Approved",
+            "impact": "High",
+            "history_note": "Former top-level CHG-005 described the same service delivery as project CHG-004; project entry retained as primary.",
+            "previous_change_id": "CHG-005"
+          }
+        ]
+      },
+      {
+        "change_id": "CHG-006",
+        "date": "2026-05-15",
+        "requested_by": "Architecture Review",
+        "description": "Started Wave 5 architecture hardening to decompose app.py, align parser confidence with benchmark evidence, and surface fallback-quality diagnostics.",
+        "impact": "Shifts roadmap from feature expansion to reliability, testability, and trust-signal correctness with explicit progress tracking.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer",
+        "merged_history": [
+          {
+            "date": "2026-05-15",
+            "description": "Started Wave 5 architecture hardening: app.py decomposition, benchmark-derived confidence planning, parser fallback visibility, OpenAPI drift control, and integration test isolation.",
+            "status": "Approved",
+            "impact": "High",
+            "history_note": "Former top-level entry retained for provenance; project entry is primary.",
+            "previous_change_id": "CHG-006"
+          }
+        ]
+      },
+      {
+        "change_id": "CHG-007",
+        "date": "2026-05-15",
+        "requested_by": "Repository Maintainer",
+        "description": "Completed all Critical/High Wave 5 tasks: scanner/reporting decomposition shims, benchmark-derived confidence metadata, parser fallback diagnostics, and integration-test isolation defaults.",
+        "impact": "Delivers the highest-priority reliability and trust-alignment objectives while leaving medium-priority OpenAPI source unification as the remaining Wave 5 item.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer",
+        "merged_history": [
+          {
+            "date": "2026-05-15",
+            "description": "Completed Wave 5 Critical/High execution: scanner/reporting decomposition shims, benchmark confidence loop wiring, fallback diagnostics, and integration-test separation defaults.",
+            "status": "Approved",
+            "impact": "High",
+            "history_note": "Former top-level entry retained for provenance; project entry is primary.",
+            "previous_change_id": "CHG-007"
+          }
+        ]
+      },
+      {
+        "change_id": "CHG-008",
+        "date": "2026-11-04",
+        "description": "Documented the OpenAPI publishing workflow and corrected release package and test configuration; clean-environment validation remains.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-009",
+        "date": "2026-11-04",
+        "description": "Recorded the proposed Wave 6-8 review and follow-up tasks; findings require verification against the implementation.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-010",
+        "date": "2026-11-04",
+        "description": "Hardened HTTP defaults, corrected tree-sitter compatibility and standards lookup, and recorded wheel JS dependency and test-isolation findings.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-011",
+        "date": "2026-11-05",
+        "description": "Bundled Babel for isolated wheel installs, added an installed-wheel CI check and expanded API tests, fixed confidence filtering mutation, and reconciled Wave 5/6 lifecycle state.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-012",
+        "date": "2026-11-05",
+        "description": "Added task graph schema and validation, fixed workflow trigger parsing and disappearing-file handling, and validated rebuilt distributions and test suites.",
+        "status": "Approved",
+        "impact": "High"
+      }
+    ],
+    "closure": {
+      "actual_end_date": null,
+      "delivered_on_time": null,
+      "delivered_on_budget": null,
+      "lessons_learned": [
+        "Parser trust and evidence need to remain attached to semantic exports, not just human-readable report sections.",
+        "A canonical intermediate model is the cleanest way to keep Markdown, structure JSON, graph exports, and API contracts consistent.",
+        "Heuristic parser families should degrade confidence explicitly instead of being presented as equivalent to AST-backed extraction."
+      ],
+      "sign_off_by": null,
+      "sign_off_date": null
+    },
+    "actual_hours_provenance": "Historical actual_hours values are unverified planning figures, not independently measured time."
+  },
+  "categories": [
+    {
+      "name": "Platform",
+      "description": "Core extraction, registry, packaging, and architectural foundation work.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Semantic Graph",
+      "description": "Canonical node, edge, symbol-resolution, and graph export work.",
+      "parent_category_name": null
+    },
+    {
+      "name": "API Contracts",
+      "description": "Endpoint discovery, schema linkage, and OpenAPI generation.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Quality",
+      "description": "Contract tests, snapshots, graph integrity validation, and benchmarks.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Documentation",
+      "description": "Specs, README guidance, and release-facing documentation.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Operations",
+      "description": "Container runtime, service hosting, and delivery-surface hardening.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Security",
+      "description": "API hardening, supply-chain, resource limits and threat modelling.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Project Governance",
+      "description": "Task-file integrity, change history, milestone/sprint hygiene.",
+      "parent_category_name": null
+    }
+  ],
+  "workers": [
+    {
+      "name": "Repository Maintainer",
+      "email": "maintainer@example.invalid",
+      "role": "Developer",
+      "skills": [
+        "Python",
+        "JavaScript",
+        "Static analysis",
+        "Architecture"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 40,
+      "timezone": "UTC"
+    },
+    {
+      "name": "QA Maintainer",
+      "email": "qa@example.invalid",
+      "role": "QA Engineer",
+      "skills": [
+        "Pytest",
+        "Contract testing",
+        "Snapshots",
+        "Benchmarking"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 20,
+      "timezone": "UTC"
+    },
+    {
+      "name": "Platform Operator",
+      "email": "ops@example.invalid",
+      "role": "DevOps",
+      "skills": [
+        "Docker",
+        "HTTP services",
+        "Runtime packaging"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 10,
+      "timezone": "UTC"
+    }
+  ],
+  "required_fields": [
+    "project.name",
+    "project.start_date",
+    "project.end_date",
+    "project.status",
+    "project.timezone",
+    "project.currency",
+    "project.project_manager",
+    "tasks[].task_name",
+    "tasks[].start_date",
+    "tasks[].end_date",
+    "tasks[].due_date",
+    "tasks[].priority",
+    "tasks[].status",
+    "tasks[].progress_percentage"
+  ],
+  "tasks": [
+    {
+      "task_name": "Consolidate duplicated helpers left over from the app.py decomposition",
+      "description": "The decomposition shipped, but the spec still lists duplicated implementations: _get_parser and _parser_spec_metadata in both scanner/registry.py and scanner/parser_dispatch.py; public/private pairs in scanner/walker.py (find_git_root, build_flat_listing, build_folder_structure_lines, build_tree); _report_confidence in api_server.py and analysis/feature_exposure.py; _is_test_file in api_surface.py and feature_exposure.py plus is_test_rel_path in report_normalize.py; _trust_badge_prefix in html_report.py and markdown_sections.py; and _lineno re-implemented across parsers.",
+      "acceptance_criteria": [
+        "Each helper has exactly one implementation in a shared module (for example analysis/utils.py or scanner/utils.py)",
+        "Compatibility aliases remain only where the public API requires them and are documented",
+        "No behavior change: snapshot and contract tests stay green",
+        "A lint rule or test flags new duplicate function bodies"
+      ],
+      "category_name": "Platform",
+      "sprint_name": "",
+      "start_date": "2026-12-03",
+      "end_date": "2026-12-09",
+      "due_date": "2026-12-09",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 35,
+      "estimated_hours": 8,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "refactor",
+        "duplication",
+        "maintainability",
+        "F17"
+      ],
+      "related_paths": [
+        "scanner/registry.py",
+        "scanner/parser_dispatch.py",
+        "scanner/walker.py",
+        "api_server.py",
+        "analysis/api_surface.py",
+        "analysis/feature_exposure.py",
+        "scanner/report_normalize.py",
+        "reporting/html_report.py",
+        "reporting/markdown_sections.py",
+        "parsers/java_parser.py",
+        "parsers/kotlin_parser.py",
+        "parsers/md_parser.py",
+        "parsers/sql_parser.py"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "analysis/utils.py"
+        ],
+        "success_signal": "Each shared helper has one definition and the full test suite is unchanged."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Add regression tests for trust policy, diagnostics, registry and walker",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Dedupe registry/dispatch and walker pairs",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-12-05"
+        },
+        {
+          "name": "Dedupe analysis and reporting helpers",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-12-08"
+        },
+        {
+          "name": "Share parser line-number helper and add duplication check",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-09"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Regex parsers share the line helper and a regression check prevents local _lineno definitions. Other helper duplication remains."
+        }
+      ],
+      "parent_task_name": "Consolidate duplicated helpers left over from the app.py decomposition"
+    },
+    {
+      "task_name": "Complete semantic graph location, determinism, and path-privacy contract",
+      "description": "Complete and verify parser symbol ranges, call-site fidelity, POSIX-relative path privacy, and deterministic graph export contracts for downstream static-analysis consumers.",
+      "acceptance_criteria": [
+        "All supported Python and JS/TS definitions have complete inclusive spans including decorators or export statements; regex definitions report unknown ends.",
+        "All calls retain valid enclosing symbol and call-site location; investigate and document unresolved and module-level calls.",
+        "Validate the published schema and audit all exported strings for absolute paths on realistic input.",
+        "Two independent CLI scans of an unchanged snapshot yield byte-identical LF graph JSON.",
+        "Enforce line-helper deduplication and verify schema packaging."
+      ],
+      "category_name": "Quality",
+      "sprint_name": "",
+      "start_date": "2026-11-19",
+      "end_date": "2026-11-25",
+      "due_date": "2026-11-25",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 85,
+      "estimated_hours": 8,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "snapshots",
+        "graph-json",
+        "json-schema",
+        "symbol-ranges",
+        "path-privacy",
+        "F13"
+      ],
+      "related_paths": [
+        "analysis/semantic_graph.py",
+        "parsers/line_numbers.py",
+        "tests/test_graph_contract.py",
+        "graph.schema.json"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_graph_contract.py tests/test_parsers.py"
+        ],
+        "expected_outputs": [
+          "graph.schema.json"
+        ],
+        "success_signal": "All graph and parser contract tests pass, including end-to-end byte and privacy checks."
+      },
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Preserve unresolved and module-level call-site evidence with explicit resolution status",
+          "status": "In Progress",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-25"
+        },
+        {
+          "name": "Resolve duplicate symbol IDs and nested declaration attribution",
+          "status": "In Progress",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-11-25"
+        },
+        {
+          "name": "Define and test privacy handling for arbitrary absolute paths in exported content",
+          "status": "In Progress",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-11-25"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Python, JS and TS span tests, repeated call-site and same-name method tests, scan-root removal, two independent LF-identical CLI exports, schema validation and wheel resource packaging verified. Remaining: unresolved/module-level and duplicate-symbol calls are omitted or ambiguous; arbitrary absolute paths embedded in source evidence can still leak and require a documented redaction policy and adversarial tests. Repository self-scan: schema-valid, 859 nodes and 2167 edges, no Windows drive paths found in string values. Default tests: 129 passed; integration: 38 passed. Tests used an ACL workaround and excluded an inaccessible temporary directory."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Added explicit unresolved/module-scope/dynamic/ambiguous call records, distinct same-line call columns, nested Python and JS declarations, distinct duplicate IDs with scope-based parent links, and conservative absolute-path redaction. Tests cover these cases; remaining work includes unusual language forms, rigorous adversarial privacy coverage, and avoiding recursion limits for deep JS syntax."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Verification: 149 default tests passed, 38 integration tests passed; schema-valid repository graph from two independent scans was byte-identical with 2222 valid edges and 3658 explicitly unresolved calls. Fixture snapshots, schema digest, wheel resource packaging and root/component task links verified. Windows temp-directory ACL workaround and exclusion of a previously inaccessible temp directory were required."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Expanded path privacy to adversarial Unicode, UNC, file URIs, POSIX punctuation and identifier collisions; unresolved receiver/name ambiguities no longer invent edges. Fixed explicit zero parser confidence and normalized Python and JS call columns to Unicode code points. Continue reviewing unsupported path forms and language-specific call attribution."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Fixed HTML graph fallback to emit schema-valid versioned payload and display a generic visible failure notice rather than silently implying an empty graph; regression test validates the payload without leaking exception details."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Final self-scan: 1,010 nodes, 1,645 valid edges, 4,893 explicitly unresolved call sites; two independent graph exports are byte-identical, schema-valid and LF-only with no Windows drive paths detected. Added adversarial privacy and identifier-collision tests; unusual path representations remain for review."
+        }
+      ],
+      "parent_task_name": "Complete semantic graph location, determinism, and path-privacy contract"
+    },
+    {
+      "task_name": "Make the JS/TS Babel helper robust and fast on large repositories",
+      "description": "parsers/js_parser.py shells out to a Node helper per file (via subprocess with the project root as cwd), which is slow on large trees and gives no documented behavior when Node, npm dependencies or the helper are missing or hang. Add a diagnostic-and-degrade path and a batch/persistent mode.",
+      "acceptance_criteria": [
+        "Missing Node or @babel/parser produces an explicit diagnostic and lowers parser trust instead of silently returning empty results",
+        "Per-file timeout and max-size guard prevent a hung or huge file from stalling a scan",
+        "Batch or persistent-process mode parses many files per Node invocation with identical output to the per-file mode",
+        "Benchmark records scan time per 1,000 JS files before and after the change",
+        "Tests monkeypatch Node absence and timeouts"
+      ],
+      "category_name": "Platform",
+      "sprint_name": "",
+      "start_date": "2026-11-12",
+      "end_date": "2026-11-18",
+      "due_date": "2026-11-18",
+      "priority": "Medium",
+      "complexity": "High",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 12,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "javascript",
+        "babel",
+        "performance",
+        "diagnostics",
+        "F10"
+      ],
+      "related_paths": [
+        "parsers/js_parser.py",
+        "parsers/js_ast_helper.mjs",
+        "package.json",
+        "scanner/parser_dispatch.py",
+        "tests/test_parsers.py"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_parsers.py -k js_parser"
+        ],
+        "expected_outputs": [
+          "parsers/js_parser.py"
+        ],
+        "success_signal": "Large JS scans run measurably faster and Node-less environments report degraded trust visibly."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Add Node/dependency detection diagnostics",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-14"
+        },
+        {
+          "name": "Implement timeout and size guard",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-16"
+        },
+        {
+          "name": "Implement batch mode and timing benchmark",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 6,
+          "due_date": "2026-11-18"
+        },
+        {
+          "name": "Avoid traversal stack overflow without silently dropping deep call sites",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-11-18"
+        },
+        {
+          "name": "Integrate and benchmark batch mode in repository scans",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-18"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Removed the silent 40-level call traversal cutoff and added a 50-level regression test. AST traversal still uses recursion and needs stack-safe traversal plus stress tests."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Added bounded single-file parsing, explicit low-trust diagnostics, iterative traversal and one-process batch API; benchmark repeated fixture: 87.498s/1000 single versus 2.830s/1000 batched. Relative batch paths now resolve before switching helper cwd. CLI still uses per-file parsing; aggregate batch timeout and representative-corpus scan timing remain."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "CLI and API scans now use ordered bounded batches with per-file fallback diagnostics. Full report benchmark on a repeated small fixture: 88.910 versus 10.823 seconds per 1,000 files. Representative real-world corpus work remains in the separate corpus task; batch timeout is aggregate."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "After provenance integration, repeated-fixture full report normalization measured 117.498s/1000 individually versus 21.354s/1000 batched. This remains a small-fixture benchmark, not a representative corpus claim."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Integrated verification: 267 default tests passed, 38 integration tests passed, 6 snapshots passed; 5 strict expected failures remain for documented Java/Kotlin issues. Windows temp ACL workaround used."
+        }
+      ],
+      "parent_task_name": "Make the JS/TS Babel helper robust and fast on large repositories"
+    },
+    {
+      "task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
+      "description": "Property tests assert that parsers never raise, but not that they finish quickly. Java, Kotlin, PHP, SQL, CSS and fallback paths rely on regexes over arbitrary input, and scanner/parser_dispatch.py has a _MAX_FILE_BYTES guard whose skips are not shown to be reported. Scanning untrusted repositories (and the HTTP API) needs bounded runtime.",
+      "acceptance_criteria": [
+        "Hypothesis tests assert a per-file time budget for every regex-based parser on adversarial inputs (long repeated tokens, unbalanced braces/quotes)",
+        "Any pattern exceeding the budget is rewritten or guarded",
+        "Files skipped for size are listed with an explicit diagnostic and counted in the trust section",
+        "Maximum files and total bytes per scan are configurable via CLI and API"
+      ],
+      "category_name": "Security",
+      "sprint_name": "",
+      "start_date": "2026-12-04",
+      "end_date": "2026-12-09",
+      "due_date": "2026-12-09",
+      "priority": "Medium",
+      "complexity": "High",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 70,
+      "estimated_hours": 10,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "redos",
+        "limits",
+        "property-tests",
+        "security",
+        "F18"
+      ],
+      "related_paths": [
+        "parsers/java_parser.py",
+        "parsers/kotlin_parser.py",
+        "parsers/php_parser.py",
+        "parsers/sql_parser.py",
+        "parsers/css_parser.py",
+        "scanner/parser_dispatch.py",
+        "tests/test_property.py",
+        "tests/test_scanner_regressions.py",
+        "tests/test_regex_resource_limits.py",
+        "api_server.py",
+        "cli/runner.py"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_regex_resource_limits.py tests/test_scanner_regressions.py tests/test_api_security.py"
+        ],
+        "expected_outputs": [
+          "tests/test_property.py"
+        ],
+        "success_signal": "No parser exceeds its time budget on the adversarial corpus and size skips are visible in reports."
+      },
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        },
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Harden HTTP API defaults and request handling",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Adversarial input generators and time-budget tests",
+          "status": "In Progress",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 5,
+          "due_date": "2026-12-07"
+        },
+        {
+          "name": "Fix slow patterns",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-12-08"
+        },
+        {
+          "name": "Surface size-skip diagnostics and limits",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-09"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Oversized files of every registered parser now emit an explicit diagnostic, retain their parser identity and have zero confidence so they are counted in the trust report; regression test added. Configurable total-byte/file scan limits and adversarial regex timing safeguards remain."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Added positive configurable file-count and aggregate-byte limits to CLI and API scans, including tree/bridge scans and generated-output exclusions; documented and published request schema. Oversize diagnostics retain zero trust for all registered parsers. Hypothesis subprocess-budget tests cover Java, Kotlin, PHP, SQL, CSS, Markdown and CSV on repeated/unbalanced input. More comprehensive adversarial cases and YAML fallback timing remain; no hard per-parser runtime isolation is in place."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Trust summary now reports mixed parser modes and the lowest trust level for a parser, so a skipped/failed file is not hidden by an earlier successful file. Regression coverage verifies the zero-confidence aggregate."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Final verification: 239 default tests and 38 integration tests passed using the documented local temp-directory workaround; 7 regex families passed bounded adversarial subprocess tests. True execution deadlines and the deferred YAML fallback coverage remain."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "API scans now validate each candidate against the realpath allowlist before stat-ing it for aggregate-byte limits; a regression test verifies an out-of-root target is rejected before size lookup."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "File/count byte limits, oversize trust accounting and seven bounded regex-family property tests pass. After the last full run, 63 focused scanner/API/flow tests verified that path validation precedes size lookup. Hard execution deadlines and YAML fallback cases remain."
+        }
+      ],
+      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers"
+    },
+    {
+      "task_name": "Close documented parser edge-case misses",
+      "description": "Implement the eight verified language misses documented in tests/PARSER_KNOWN_MISSES.md.",
+      "acceptance_criteria": [
+        "All PARSER-JAVA/KOTLIN/TS issue fixtures pass without expected-failure markers.",
+        "Generic declarations and nested ownership retain correct names, parents and source locations.",
+        "No regression in existing parser, graph and resource-limit tests."
+      ],
+      "category_name": "Quality",
+      "sprint_name": "",
+      "start_date": "2026-11-26",
+      "end_date": "2026-12-04",
+      "due_date": "2026-12-04",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 38,
+      "estimated_hours": 10,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "tests",
+        "parsers",
+        "java",
+        "kotlin",
+        "typescript",
+        "csv",
+        "json",
+        "F15"
+      ],
+      "related_paths": [
+        "parsers/java_parser.py",
+        "parsers/kotlin_parser.py",
+        "parsers/csv_parser.py",
+        "parsers/json_parser.py",
+        "parsers/js_ast_helper.mjs",
+        "tests/test_parsers.py",
+        "tests/test_parser_edge_cases.py",
+        "tests/PARSER_KNOWN_MISSES.md"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_parser_edge_cases.py tests/test_parsers.py tests/test_regex_resource_limits.py"
+        ],
+        "expected_outputs": [
+          "tests/test_parsers.py"
+        ],
+        "success_signal": "Each shipped parser has direct tests and documented known limitations."
+      },
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "PARSER-JAVA-001 generic methods",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-JAVA-002 nested ownership",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-KOTLIN-001 generic extension functions",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-KOTLIN-002 companion objects",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-KOTLIN-003 nested ownership",
+          "status": "Not Started",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-TS-001 overload declarations",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-TS-002 enums",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        },
+        {
+          "name": "PARSER-TS-003 type-only exports",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-04"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Fixed TypeScript overload, enum and type-only declaration extraction with spans; three strict xfails are now ordinary passing regressions. Five Java/Kotlin misses remain."
+        }
+      ],
+      "parent_task_name": "Close documented parser edge-case misses"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Minimal TOML parser example for the extract_project_spec plugin registry."""
+"""Minimal TOML parser example for the map_project plugin registry."""
 
 from __future__ import annotations
 

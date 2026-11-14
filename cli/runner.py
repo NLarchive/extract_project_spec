@@ -7,6 +7,8 @@ import argparse
 import datetime
 import json
 import os
+import shlex
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, cast
@@ -17,10 +19,23 @@ from reporting.html_report import render_html_report
 import scanner.walker as _walker
 import scanner.parser_dispatch as _dispatch
 import scanner.registry as _registry
+import scanner.report_normalize as _report_normalize
 from scanner.report_contracts import FileReport, SectionBundle, as_file_report
 
 
 # ── CLI entry-point ──────────────────────────────────────────────────────────
+
+def _normalize_report_newlines(text: str) -> str:
+    """Normalize embedded source text before applying the requested output ending."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return parsed
+
 
 def run_cli(argv: Optional[List[str]] = None) -> None:
     """Parse CLI args, run extraction pipeline, and write requested outputs."""
@@ -29,7 +44,11 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
     )
     ap.add_argument("--root", default=None, help="Project root directory")
     ap.add_argument("--output", default=None, help="Output Markdown file")
+    ap.add_argument("--no-timestamp", action="store_true", help="Omit the generation timestamp for reproducible reports.")
+    ap.add_argument("--line-endings", choices=("lf", "crlf"), default="lf", help="Line endings for Markdown and HTML reports (default: lf).")
     ap.add_argument("--no-tree", action="store_true", help="Omit the folder structure section")
+    ap.add_argument("--max-files", type=_positive_int, default=None, help="Maximum files per scanned root.")
+    ap.add_argument("--max-total-bytes", type=_positive_int, default=None, help="Maximum aggregate file bytes per scanned root.")
     ap.add_argument(
         "--max-depth",
         type=int,
@@ -93,15 +112,40 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
     output_path = os.path.normpath(os.path.abspath(args.output)) if args.output else os.path.join(root, "PROJECT_SPEC.md")
     project_docs_path = os.path.join(os.path.dirname(output_path), _registry.project_docs_basename())
 
-    def _quote_cmd_arg(arg: str) -> str:
-        if not arg or any(ch.isspace() for ch in arg) or '"' in arg:
-            return '"' + arg.replace('"', '\\"') + '"'
-        return arg
+    # Resolve every path argument against the original working directory so
+    # the command can be run from any directory on this machine.
+    path_options = {"--root", "--output", "--bridge", "--output-html", "--graph-json",
+                    "--openapi", "--structure-json", "--exposure-json"}
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    normalized_args: List[str] = []
+    expect_path = False
+    saw_root = False
+    for arg in raw_args:
+        if expect_path:
+            normalized_args.append(os.path.abspath(arg))
+            expect_path = False
+        elif arg in path_options:
+            normalized_args.append(arg)
+            expect_path = True
+            saw_root = saw_root or arg == "--root"
+        elif any(arg.startswith(option + "=") for option in path_options):
+            option, value = arg.split("=", 1)
+            saw_root = saw_root or option == "--root"
+            normalized_args.append(option + "=" + os.path.abspath(value))
+        else:
+            normalized_args.append(arg)
+    if not saw_root:
+        normalized_args[0:0] = ["--root", root]
+    script_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "app.py"))
+    command = ["python", script_path, *normalized_args]
+    cmd_line = subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)
 
-    cmd_args = list(sys.argv[1:] if argv is None else argv)
-    cmd_line = "python " + os.path.abspath(sys.argv[0])
-    if cmd_args:
-        cmd_line += " " + " ".join(_quote_cmd_arg(arg) for arg in cmd_args)
+    generated_paths = {output_path, project_docs_path}
+    for option in (args.output_html, args.graph_json, args.openapi, args.structure_json, args.exposure_json):
+        if option:
+            generated_paths.add(os.path.normpath(os.path.abspath(option)))
+    generated_paths_norm = {os.path.normcase(path) for path in generated_paths}
+    report_newline = "\r\n" if args.line_endings == "crlf" else "\n"
 
     print(f"Root   : {root}")
     print(f"Output : {output_path}")
@@ -111,35 +155,41 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
     folder_lines: List[str] = []
 
     project_name = os.path.basename(root)
-    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    output_lines += [
-        f"# Project Specification: {project_name}",
-        f"Generated: {now}",
-        f"<!-- To update this file, run: {cmd_line} -->",
-        "",
-    ]
+    now = "" if args.no_timestamp else datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    output_lines.append(f"# Project Specification: {project_name}")
+    if now:
+        output_lines.append(f"Generated: {now}")
+    output_lines.append(f"<!-- To update this file, run: {cmd_line} -->")
+    output_lines.append("")
 
     if not args.no_tree:
         output_lines.append("## Folder structure")
         output_lines.append("")
-        folder_lines = _walker.build_folder_structure_lines(root, gi, output_path=output_path)
+        folder_lines = _walker.build_folder_structure_lines(root, gi, output_path=output_path, exclude_paths=generated_paths,
+                                                            max_files=args.max_files, max_total_bytes=args.max_total_bytes)
         output_lines += folder_lines
         output_lines += ["", "---", ""]
 
-    files = _walker.walk_project(root, gi)
+    files = _walker.walk_project(root, gi, max_files=args.max_files, max_total_bytes=args.max_total_bytes,
+                                 exclude_paths=generated_paths)
     parsed_count = 0
     missing_label = args.missing_doc_label
     file_section_options = markdown_sections.FileSectionOptions(
         missing_label=missing_label,
         include_file_summary=not args.no_file_summary,
     )
+    files = [(absolute, relative) for absolute, relative in files
+             if os.path.normcase(os.path.normpath(absolute)) not in generated_paths_norm
+             and not (args.exclude_tests and (relative.replace("\\", "/").startswith("tests/")
+                                              or "/tests/" in relative.replace("\\", "/")))
+             and not (args.exclude_data and Path(absolute).suffix.lower() in {".json", ".yml", ".yaml"}
+                      and (relative.replace("\\", "/").startswith("data/")
+                           or "/data/" in relative.replace("\\", "/")))]
+    parsed_reports = _dispatch.parse_file_reports([absolute for absolute, _ in files])
     file_reports: List[FileReport] = []
     file_sections: List[List[str]] = []
-    for abs_path, rel_path in files:
-        if os.path.normpath(abs_path) == output_path:
-            continue
-
-        if os.path.normpath(abs_path) in {os.path.normpath(output_path), os.path.normpath(project_docs_path)}:
+    for (abs_path, rel_path), parsed_report in zip(files, parsed_reports):
+        if os.path.normcase(os.path.normpath(abs_path)) in generated_paths_norm:
             continue
         rel_posix = rel_path.replace("\\", "/")
         ext = Path(abs_path).suffix.lower()
@@ -148,8 +198,10 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         if args.exclude_data and ext in (".json", ".yml", ".yaml") and (rel_posix.startswith("data/") or "/data/" in rel_posix):
             continue
 
-        report = dict(_dispatch.parse_file_report(abs_path))
+        report = dict(parsed_report)
         report["path"] = rel_posix
+        if _report_normalize.is_test_rel_path(rel_posix):
+            report["flow"] = []
         checker = _registry.docstring_checker_module()
         if getattr(args, "docstring_check", False) and _registry.has_docstring_checker() and checker is not None:
             standards = checker.load_standards(abs_path)
@@ -257,13 +309,19 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         bridge_root = os.path.normpath(os.path.abspath(args.bridge))
         print(f"Bridge : {bridge_root}")
         gi_b = _walker.GitignoreFilter(bridge_root, root_only=True)
-        files_b = _walker.walk_project(bridge_root, gi_b)
+        files_b = _walker.walk_project(bridge_root, gi_b, max_files=args.max_files, max_total_bytes=args.max_total_bytes,
+                                       exclude_paths=generated_paths)
+        files_b = [(absolute, relative) for absolute, relative in files_b
+                   if os.path.normcase(os.path.normpath(absolute)) not in generated_paths_norm]
+        parsed_bridge_reports = _dispatch.parse_file_reports([absolute for absolute, _ in files_b])
         file_reports_b: List[FileReport] = []
-        for abs_b, rel_b in files_b:
-            if os.path.normpath(abs_b) == output_path:
+        for (abs_b, rel_b), parsed_report in zip(files_b, parsed_bridge_reports):
+            if os.path.normcase(os.path.normpath(abs_b)) in generated_paths_norm:
                 continue
-            report_b = dict(_dispatch.parse_file_report(abs_b))
+            report_b = dict(parsed_report)
             report_b["path"] = rel_b.replace("\\", "/")
+            if _report_normalize.is_test_rel_path(report_b["path"]):
+                report_b["flow"] = []
             file_reports_b.append(as_file_report(report_b))
         bridge_name = os.path.basename(bridge_root)
         base_exposure = (
@@ -278,11 +336,11 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
             output_lines += ["---", ""]
             output_lines += bridge_lines
 
-    output_lines += ["---", f"*{parsed_count} files indexed · generated by extract_project_spec.py*"]
+    output_lines += ["---", f"*{parsed_count} files indexed · generated by map_project*"]
 
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(output_lines))
+    with open(output_path, "w", encoding="utf-8", newline=report_newline) as fh:
+        fh.write(_normalize_report_newlines("\n".join(output_lines)))
 
     bundle = SectionBundle(
         project_name=project_name,
@@ -303,15 +361,15 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         output_html_path = os.path.normpath(os.path.abspath(args.output_html))
         html_report = render_html_report(bundle)
         os.makedirs(os.path.dirname(output_html_path), exist_ok=True)
-        with open(output_html_path, "w", encoding="utf-8") as fh:
-            fh.write(html_report)
+        with open(output_html_path, "w", encoding="utf-8", newline=report_newline) as fh:
+            fh.write(_normalize_report_newlines(html_report))
         print(f"HTML report -> {output_html_path}")
 
     if getattr(args, "write_missing_docs", False):
         audit_label = missing_label or "docstring: none"
         os.makedirs(os.path.dirname(project_docs_path), exist_ok=True)
-        with open(project_docs_path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(markdown_sections.format_missing_docs_section(file_reports, missing_label=audit_label)))
+        with open(project_docs_path, "w", encoding="utf-8", newline=report_newline) as fh:
+            fh.write(_normalize_report_newlines("\n".join(markdown_sections.format_missing_docs_section(file_reports, missing_label=audit_label))))
         print(f"Missing docs audit -> {project_docs_path}")
 
     print(f"Done - {parsed_count} files indexed -> {output_path}")
@@ -339,7 +397,7 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         if args.bridge:
             report_out["bridge"] = bridge_result
         os.makedirs(os.path.dirname(ej_path), exist_ok=True)
-        with open(ej_path, "w", encoding="utf-8") as fh:
+        with open(ej_path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(report_out, fh, indent=2, ensure_ascii=False)
         print(f"Exposure JSON -> {ej_path}")
 
@@ -349,7 +407,7 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         structure_path = os.path.normpath(os.path.abspath(args.structure_json))
         structure = _build_structure_json(file_reports, project_name=project_name)
         os.makedirs(os.path.dirname(structure_path), exist_ok=True)
-        with open(structure_path, "w", encoding="utf-8") as fh:
+        with open(structure_path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(structure, fh, indent=2, ensure_ascii=False)
         print(f"Structure JSON -> {structure_path}")
 
@@ -366,7 +424,7 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         graph_dir = os.path.dirname(graph_path)
         if graph_dir:
             os.makedirs(graph_dir, exist_ok=True)
-        with open(graph_path, "w", encoding="utf-8") as fh:
+        with open(graph_path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(_export_gj(semantic_graph, project_name=project_name), fh, indent=2, ensure_ascii=False)
         print(f"Semantic graph JSON -> {graph_path}")
 
@@ -377,7 +435,7 @@ def run_cli(argv: Optional[List[str]] = None) -> None:
         openapi_dir = os.path.dirname(openapi_path)
         if openapi_dir:
             os.makedirs(openapi_dir, exist_ok=True)
-        with open(openapi_path, "w", encoding="utf-8") as fh:
+        with open(openapi_path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(_build_oa(semantic_graph, project_name=project_name), fh, indent=2, ensure_ascii=False)
         print(f"OpenAPI 3.1 -> {openapi_path}")
 

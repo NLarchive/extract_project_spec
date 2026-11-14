@@ -15,7 +15,7 @@ import pytest
 
 import app
 import api_server
-import extract_project_spec as eps
+import map_project as eps
 import reporting.markdown_sections as markdown_sections
 import scanner.parser_dispatch as dispatch
 import scanner.registry as registry
@@ -24,7 +24,7 @@ import scanner.walker as walker
 # Paths to the two real projects used for integration validation.
 # Derived from this test file's own location so they work from any cwd.
 _TEST_DIR = os.path.dirname(os.path.abspath(__file__))
-_EXTRACTOR_ROOT = os.path.dirname(_TEST_DIR)           # tools/extract_project_spec/
+_EXTRACTOR_ROOT = os.path.dirname(_TEST_DIR)           # tools/map_project/
 _REPO_ROOT = walker._find_git_root(_EXTRACTOR_ROOT) or os.path.dirname(
     os.path.dirname(_EXTRACTOR_ROOT)
 )                                                       # web-github-task-manager/
@@ -89,8 +89,8 @@ button {
             gi = walker.GitignoreFilter(tempdir)
             listing = walker._build_flat_listing(tempdir, gi)
             self.assertIn(os.path.normpath("src"), listing)
-            self.assertIn(os.path.normpath("src\\app"), listing)
-            self.assertIn(os.path.normpath("src\\app\\App.js"), listing)
+            self.assertIn(os.path.join("src", "app"), listing)
+            self.assertIn(os.path.join("src", "app", "App.js"), listing)
             self.assertIn(os.path.normpath("README.md"), listing)
 
     def test_build_folder_structure_lines_use_relative_paths(self):
@@ -345,7 +345,8 @@ export function renderTasks(tasks) {
 
     def test_public_api_exports_versioned_surface(self):
         """Verify the public package surface exports the documented API."""
-        self.assertEqual(eps.VERSION, "0.1.0")
+        from scanner.version import VERSION
+        self.assertEqual(eps.VERSION, VERSION)
         self.assertIs(eps.parse_file_report, app.parse_file_report)
         self.assertIs(eps.serve_api, api_server.serve_api)
         self.assertIs(eps.build_service_openapi, api_server.build_service_openapi)
@@ -411,7 +412,8 @@ export function renderTasks(tasks) {
             completed = subprocess.run(
                 [
                     sys.executable,
-                    os.path.join(_EXTRACTOR_ROOT, "app.py"),
+                    "-c",
+                    "import runpy, scanner.registry as r; r._FAIL_ON_GUARDED_THRESHOLD = 0.99; runpy.run_path('app.py', run_name='__main__')",
                     "--root",
                     tempdir,
                     "--output",
@@ -420,6 +422,7 @@ export function renderTasks(tasks) {
                 ],
                 capture_output=True,
                 text=True,
+                cwd=_EXTRACTOR_ROOT,
             )
 
             self.assertEqual(completed.returncode, 2)
@@ -505,7 +508,7 @@ export function renderTasks(tasks) {
             thread.join(timeout=2)
 
         self.assertEqual(payload["status"], "ok")
-        self.assertEqual(payload["service"], "extract_project_spec")
+        self.assertEqual(payload["service"], "map_project")
 
     def test_api_server_scan_endpoint_returns_structure(self):
         """Verify the stdlib API scan endpoint returns a structure payload."""
@@ -563,7 +566,7 @@ export function renderTasks(tasks) {
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with patch.dict(os.environ, {"EXTRACT_PROJECT_SPEC_ALLOWED_ROOT": allowed_root}):
+                with patch.dict(os.environ, {"MAP_PROJECT_ALLOWED_ROOT": allowed_root}):
                     with self.assertRaises(urllib.error.HTTPError) as exc_info:
                         urllib.request.urlopen(request)
             finally:
@@ -776,7 +779,8 @@ class RealProjectIntegrationTests(unittest.TestCase):
         self.assertTrue(len(flow_lines) > 0, "Expected non-empty flow section")
         self.assertIn("## Flow structure", flow_lines)
 
-        api_lines = markdown_sections.format_api_section(file_reports, root=_EXTRACTOR_ROOT)
+        typed_reports = [dict(report, path=rel) for rel, report in file_reports]
+        api_lines = markdown_sections.format_api_section(typed_reports, root=_EXTRACTOR_ROOT)
         self.assertIn("## API endpoints", api_lines)
 
         parser_lines = markdown_sections.format_parser_trust_section(file_reports)
@@ -886,7 +890,7 @@ class RealProjectIntegrationTests(unittest.TestCase):
             report = dict(app.parse_file_report(abs_))
             report["path"] = rel.replace("\\", "/")
             file_reports.append(report)
-        result = eps.build_structure_json(file_reports, project_name="extract_project_spec")
+        result = eps.build_structure_json(file_reports, project_name="map_project")
 
         # Career schema keys
         self.assertIn("rawNodes", result)

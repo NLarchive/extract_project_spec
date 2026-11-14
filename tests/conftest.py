@@ -1,11 +1,11 @@
 """conftest.py
 ===========
-Shared pytest fixtures for the extract_project_spec test suite.
+Shared pytest fixtures for the map_project test suite.
 
 Fixtures
 --------
 repo_root           Absolute path to the web-github-task-manager repo root.
-extractor_root      Absolute path to tools/extract_project_spec/.
+extractor_root      Absolute path to tools/map_project/.
 gi_repo             GitignoreFilter for the main repo (inherits parent rules).
 gi_extractor        GitignoreFilter for the extractor project (root_only=True).
 make_js_file        Factory: write an in-memory .js file in a temp dir.
@@ -52,7 +52,7 @@ def repo_root() -> str:
 def extractor_root() -> str:
     """Return the absolute path to the extractor project root.
 
-    @returns: Absolute path to the extract_project_spec repository root.
+    @returns: Absolute path to the map_project repository root.
     """
     return _EXTRACTOR_ROOT
 

@@ -1,7 +1,7 @@
 """
 python_template.py
 ==================
-Universal Python docstring template for extract_project_spec.
+Universal Python docstring template for map_project.
 
 Shows the preferred @param / @returns style that docstring_checker.py
 validates against. Copy this pattern into any Python module in the project.

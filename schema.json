@@ -1,0 +1,815 @@
+{
+  "name": "map_project",
+  "version": "0.1.0",
+  "description": "Scan a project folder and describe its structure (files, symbols, relations, routes), as a semantic graph and an OpenAPI document.",
+  "tools": [
+    {
+      "name": "map_project__scan",
+      "description": "Scan a folder and describe its structure: files, symbols, relations, API routes; optionally the semantic graph and an OpenAPI document. Static analysis only; nothing is executed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "folder to scan"
+          },
+          "max_files": {
+            "type": "integer",
+            "description": "stop after this many files (default 10000)"
+          },
+          "max_total_bytes": {
+            "type": "integer",
+            "description": "stop after this many bytes of source (default 3 GB)"
+          },
+          "min_confidence": {
+            "type": "number",
+            "description": "drop files parsed below this confidence (0 to 1)"
+          },
+          "include_structure": {
+            "type": "boolean",
+            "description": "folder/file/symbol structure (default true)"
+          },
+          "include_exposure": {
+            "type": "boolean",
+            "description": "data formats, schemas and connectors found (default true)"
+          },
+          "include_graph": {
+            "type": "boolean",
+            "description": "semantic graph with typed nodes and edges (default false)"
+          },
+          "include_openapi": {
+            "type": "boolean",
+            "description": "OpenAPI 3.1 document of the routes found (default false)"
+          },
+          "include_file_reports": {
+            "type": "boolean",
+            "description": "the raw per-file report (default false)"
+          }
+        },
+        "required": [
+          "root"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          },
+          "files_indexed": {
+            "type": "integer"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "structure": {
+            "type": "object"
+          },
+          "feature_exposure": {
+            "type": "object"
+          },
+          "graph": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "title": "Semantic graph",
+            "type": "object",
+            "required": [
+              "schema_version",
+              "project",
+              "meta",
+              "nodes",
+              "edges"
+            ],
+            "properties": {
+              "schema_version": {
+                "const": "1.0"
+              },
+              "schemaVersion": {
+                "const": "1.0"
+              },
+              "project": {
+                "type": "string"
+              },
+              "meta": {
+                "type": "object",
+                "required": [
+                  "nodeCount",
+                  "edgeCount",
+                  "nodeKinds",
+                  "edgeKinds"
+                ]
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "file",
+                    "line",
+                    "start_line",
+                    "end_line",
+                    "parser",
+                    "trustLevel",
+                    "confidence"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string",
+                      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "start_line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "end_line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "target",
+                    "kind",
+                    "confidence",
+                    "direct"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "confidence": {
+                      "enum": [
+                        "exact",
+                        "strong-inferred",
+                        "weak-inferred"
+                      ]
+                    },
+                    "direct": {
+                      "type": "boolean"
+                    },
+                    "column": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "Zero-based call-site column in the parser source."
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "calls"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "file",
+                          "line"
+                        ],
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "unresolved_calls": {
+                "type": "array",
+                "description": "Call sites that cannot be represented as a resolved calls edge.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "file",
+                    "line",
+                    "callee",
+                    "inside",
+                    "reason"
+                  ],
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "callee": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "inside": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "enum": [
+                        "module_scope",
+                        "unrecognized_caller",
+                        "unresolved_callee",
+                        "ambiguous_callee",
+                        "dynamic_callee"
+                      ]
+                    },
+                    "column": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "Zero-based call-site column in the parser source."
+                    }
+                  }
+                }
+              }
+            },
+            "x-contract": "project-graph"
+          },
+          "openapi": {
+            "type": "object"
+          },
+          "file_reports": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "root",
+          "files_indexed",
+          "confidence"
+        ]
+      }
+    },
+    {
+      "name": "map_project__graph",
+      "description": "Scan a folder and return only its semantic graph: typed nodes and edges with evidence and a confidence grade per item.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "folder to scan"
+          },
+          "max_files": {
+            "type": "integer",
+            "description": "stop after this many files (default 10000)"
+          },
+          "max_total_bytes": {
+            "type": "integer",
+            "description": "stop after this many bytes of source (default 3 GB)"
+          },
+          "min_confidence": {
+            "type": "number",
+            "description": "drop files parsed below this confidence (0 to 1)"
+          }
+        },
+        "required": [
+          "root"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Semantic graph",
+        "type": "object",
+        "required": [
+          "schema_version",
+          "project",
+          "meta",
+          "nodes",
+          "edges"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "schemaVersion": {
+            "const": "1.0"
+          },
+          "project": {
+            "type": "string"
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "nodeCount",
+              "edgeCount",
+              "nodeKinds",
+              "edgeKinds"
+            ]
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "file",
+                "line",
+                "start_line",
+                "end_line",
+                "parser",
+                "trustLevel",
+                "confidence"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "start_line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target",
+                "kind",
+                "confidence",
+                "direct"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "enum": [
+                    "exact",
+                    "strong-inferred",
+                    "weak-inferred"
+                  ]
+                },
+                "direct": {
+                  "type": "boolean"
+                },
+                "column": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Zero-based call-site column in the parser source."
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "calls"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "file",
+                      "line"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "unresolved_calls": {
+            "type": "array",
+            "description": "Call sites that cannot be represented as a resolved calls edge.",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "callee",
+                "inside",
+                "reason"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "callee": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "inside": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "reason": {
+                  "enum": [
+                    "module_scope",
+                    "unrecognized_caller",
+                    "unresolved_callee",
+                    "ambiguous_callee",
+                    "dynamic_callee"
+                  ]
+                },
+                "column": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Zero-based call-site column in the parser source."
+                }
+              }
+            }
+          }
+        },
+        "x-contract": "project-graph"
+      }
+    },
+    {
+      "name": "map_project__openapi",
+      "description": "Scan a folder and return an OpenAPI 3.1 document of the HTTP routes found in its code.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "folder to scan"
+          },
+          "max_files": {
+            "type": "integer",
+            "description": "stop after this many files (default 10000)"
+          },
+          "max_total_bytes": {
+            "type": "integer",
+            "description": "stop after this many bytes of source (default 3 GB)"
+          },
+          "min_confidence": {
+            "type": "number",
+            "description": "drop files parsed below this confidence (0 to 1)"
+          }
+        },
+        "required": [
+          "root"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "openapi"
+        ],
+        "properties": {
+          "openapi": {
+            "type": "string"
+          },
+          "info": {
+            "type": "object"
+          },
+          "paths": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "map_project__parse_file",
+      "description": "Parse one file and return its normalized report: definitions, relations, flow and parser confidence.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "file to parse"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "path",
+          "confidence",
+          "report"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "report": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "contracts": {
+    "project-graph": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "Semantic graph",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "project",
+        "meta",
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "project": {
+          "type": "string"
+        },
+        "meta": {
+          "type": "object",
+          "required": [
+            "nodeCount",
+            "edgeCount",
+            "nodeKinds",
+            "edgeKinds"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "file",
+              "line",
+              "start_line",
+              "end_line",
+              "parser",
+              "trustLevel",
+              "confidence"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "start_line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "end_line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "target",
+              "kind",
+              "confidence",
+              "direct"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "confidence": {
+                "enum": [
+                  "exact",
+                  "strong-inferred",
+                  "weak-inferred"
+                ]
+              },
+              "direct": {
+                "type": "boolean"
+              },
+              "column": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Zero-based call-site column in the parser source."
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "calls"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "file",
+                    "line"
+                  ],
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "unresolved_calls": {
+          "type": "array",
+          "description": "Call sites that cannot be represented as a resolved calls edge.",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "line",
+              "callee",
+              "inside",
+              "reason"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "callee": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inside": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "reason": {
+                "enum": [
+                  "module_scope",
+                  "unrecognized_caller",
+                  "unresolved_callee",
+                  "ambiguous_callee",
+                  "dynamic_callee"
+                ]
+              },
+              "column": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Zero-based call-site column in the parser source."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

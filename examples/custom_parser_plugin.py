@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from extract_project_spec import register_parser
+from map_project import register_parser
 
 
 register_parser(

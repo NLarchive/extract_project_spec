@@ -1,4 +1,4 @@
-"""API surface detection for extract_project_spec.
+"""API surface detection for map_project.
 
 Supplements HTTP route detection with MCP tool discovery, CLI entry-point
 detection, and core-surface suggestions for projects without exposed APIs.
@@ -16,8 +16,10 @@ Tags emitted
 [suggest-contract]  Recommendation to add OpenAPI/JSON contract
 """
 
+import json
 import os
 import re
+import tomllib
 from pathlib import Path
 from typing import Any, Dict, List, Set
 
@@ -112,6 +114,39 @@ def detect_mcp_tools(
     return results
 
 
+def _declared_cli_paths(root: str) -> Set[str]:
+    """Read public executable declarations from Python and npm manifests."""
+    paths: Set[str] = set()
+    try:
+        with open(os.path.join(root, "pyproject.toml"), "rb") as handle:
+            project = tomllib.load(handle).get("project", {})
+        for group in ("scripts", "gui-scripts"):
+            for entry in (project.get(group) or {}).values():
+                module = str(entry).split(":", 1)[0].strip().replace(".", "/")
+                if module:
+                    paths.update({module + ".py", module + "/__init__.py"})
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    try:
+        with open(os.path.join(root, "package.json"), encoding="utf-8") as handle:
+            bin_field = json.load(handle).get("bin", {})
+        entries = bin_field.values() if isinstance(bin_field, dict) else [bin_field]
+        for entry in entries:
+            if isinstance(entry, str):
+                paths.add(entry.replace("\\", "/").removeprefix("./"))
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return paths
+
+
+def _is_internal_cli_helper(rel_posix: str) -> bool:
+    """Identify conventionally internal scripts unless a manifest exposes them."""
+    path = Path(rel_posix)
+    name = path.stem.lower()
+    return (_is_internal_parser_helper(rel_posix) or name.startswith("_")
+            or name.endswith(("_helper", "-helper")) or _is_benchmark_file(rel_posix))
+
+
 def detect_cli_entries(
     root: str,
     file_reports: List[FileReport],
@@ -123,6 +158,7 @@ def detect_cli_entries(
     @returns: CLI discovery entries describing the detected entry-point kind.
     """
     results: List[Dict[str, str]] = []
+    declared = _declared_cli_paths(root)
     for _report in file_reports:
         rel_posix = _rel_path_from_report(_report)
         if not rel_posix:
@@ -133,10 +169,13 @@ def detect_cli_entries(
             continue
         if _is_test_file(rel_posix):
             continue
+        if _is_internal_cli_helper(rel_posix) and rel_posix not in declared:
+            continue
         content = read_text(abs_path)
         if not content:
             continue
 
+        result_count = len(results)
         if ext == ".py":
             if _PY_ARGPARSE_RE.search(content):
                 results.append({"file": rel_posix, "kind": "cli-argparse"})
@@ -147,34 +186,25 @@ def detect_cli_entries(
             elif _PY_MAIN_GUARD_RE.search(content):
                 results.append({"file": rel_posix, "kind": "cli-main-guard"})
 
-        elif ext in {".js", ".mjs", ".cjs"}:
+        elif ext in {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"}:
             if _JS_PROCESS_ARGV_RE.search(content):
                 results.append({"file": rel_posix, "kind": "cli-argv"})
+
+        if len(results) == result_count and rel_posix in declared:
+            results.append({"file": rel_posix, "kind": "cli-declared"})
 
     return results
 
 
 def _pick_public_names(callable_defs: List[Dict[str, Any]], limit: int = 8) -> List[str]:
-    """Return up to *limit* callable names, preferring public symbols first.
-
-    @param callable_defs: Callable definition entries collected from one file.
-    @param limit: Maximum number of names to include in the result.
-    @returns: Ordered callable names with public names before private ones.
-    """
-    public = [
-        entry.get("name", "")
-        for entry in callable_defs
-        if entry.get("name") and not entry["name"].startswith("_")
-    ]
-    private = [
-        entry.get("name", "")
-        for entry in callable_defs
-        if entry.get("name") and entry["name"].startswith("_") and not entry["name"].startswith("__")
-    ]
-    result = public[:limit]
-    remaining = limit - len(result)
-    if remaining > 0:
-        result += private[:remaining]
+    """Return distinct public callable names up to the requested limit."""
+    result: List[str] = []
+    for entry in callable_defs:
+        name = str(entry.get("name") or "")
+        if name and not name.startswith("_") and name not in result:
+            result.append(name)
+            if len(result) >= limit:
+                break
     return result
 
 
@@ -272,7 +302,11 @@ def identify_core_surface(
 
         defs = report.get("defs") or []
         flow = report.get("flow") or []
-        callable_defs = [entry for entry in defs if entry.get("type") in {"function", "method", "class"}]
+        callable_defs = [entry for entry in defs
+                         if entry.get("type") in {"function", "method"}
+                         and entry.get("name") and not str(entry["name"]).startswith("_")
+                         and not entry.get("nested")
+                         and not any(part.startswith("_") for part in str(entry.get("parent") or "").split(".") if part)]
         if not callable_defs:
             continue
 
@@ -303,6 +337,7 @@ def identify_core_surface(
 
 # Human-readable labels for CLI entry-point kinds detected in source files.
 _CLI_KIND_LABELS: Dict[str, str] = {
+    "cli-declared": "manifest entry point",
     "cli-argparse": "argparse CLI",
     "cli-click": "click CLI",
     "cli-typer": "typer CLI",

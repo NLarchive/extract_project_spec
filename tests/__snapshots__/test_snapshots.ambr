@@ -36,7 +36,9 @@
     'tests',
     'tests/fixtures',
     'tests/fixtures/cross_language_template',
+    'tests/fixtures/graph_contract',
     '.dockerignore',
+    '.github/workflows/ci.yml',
     '.github/workflows/docker-publish.yml',
     '.github/workflows/release.yml',
     '.gitignore',
@@ -45,10 +47,14 @@
     'analysis/__init__.py',
     'analysis/api_surface.py',
     'analysis/feature_exposure.py',
+    'analysis/node.tasks.json',
     'analysis/semantic_graph.py',
     'analysis/utils.py',
     'api_server.py',
     'app.py',
+    'benchmarks/babel_batch_baseline.json',
+    'benchmarks/babel_scan_baseline.json',
+    'benchmarks/benchmark_babel_batch.py',
     'benchmarks/expectations.json',
     'benchmarks/fixtures/css_php_sql/schema/init.sql',
     'benchmarks/fixtures/css_php_sql/src/example.php',
@@ -57,7 +63,9 @@
     'benchmarks/repos.json',
     'benchmarks/results.json',
     'benchmarks/run.py',
+    'CHANGELOG.md',
     'cli/__init__.py',
+    'cli/node.tasks.json',
     'cli/runner.py',
     'Dockerfile',
     'docstring/__init__.py',
@@ -68,7 +76,9 @@
     'examples/__init__.py',
     'examples/custom_parser_plugin.py',
     'examples/toml_parser.py',
+    'graph.schema.json',
     'LICENSE',
+    'MANIFEST.in',
     'node.tasks.json',
     'openapi.json',
     'package.json',
@@ -82,7 +92,9 @@
     'parsers/js_parser.py',
     'parsers/json_parser.py',
     'parsers/kotlin_parser.py',
+    'parsers/line_numbers.py',
     'parsers/md_parser.py',
+    'parsers/node.tasks.json',
     'parsers/php_parser.py',
     'parsers/python_parser.py',
     'parsers/sql_parser.py',
@@ -96,13 +108,18 @@
     'reporting/markdown_sections.py',
     'requirements.txt',
     'scanner/__init__.py',
+    'scanner/benchmark_provenance.py',
+    'scanner/node.tasks.json',
     'scanner/parser_dispatch.py',
     'scanner/registry.py',
     'scanner/report_contracts.py',
     'scanner/report_diagnostics.py',
     'scanner/report_normalize.py',
+    'scanner/task_validation.py',
     'scanner/trust_policy.py',
+    'scanner/version.py',
     'scanner/walker.py',
+    'task-graph.schema.json',
     'tests/conftest.py',
     'tests/fixtures/cross_language_template/README.md',
     'tests/fixtures/cross_language_template/template.ipynb',
@@ -113,12 +130,30 @@
     'tests/fixtures/cross_language_template/template.sql',
     'tests/fixtures/cross_language_template/template.ts',
     'tests/fixtures/cross_language_template/TemplateService.java',
+    'tests/fixtures/graph_contract/example.js',
+    'tests/fixtures/graph_contract/example.py',
+    'tests/fixtures/graph_contract/example.ts',
+    'tests/minimal_dependency_smoke.py',
+    'tests/PARSER_KNOWN_MISSES.md',
+    'tests/test_api_security.py',
     'tests/test_app.py',
+    'tests/test_babel_runtime.py',
+    'tests/test_benchmark_provenance.py',
     'tests/test_benchmarks.py',
+    'tests/test_ci_workflow.py',
     'tests/test_contracts.py',
+    'tests/test_deterministic_output.py',
+    'tests/test_flow_api_surface.py',
+    'tests/test_graph_contract.py',
+    'tests/test_parser_edge_cases.py',
     'tests/test_parsers.py',
     'tests/test_property.py',
+    'tests/test_regex_resource_limits.py',
+    'tests/test_release_version.py',
+    'tests/test_scanner_regressions.py',
     'tests/test_snapshots.py',
+    'tests/test_task_validation.py',
+    'tests/test_yaml_workflow.py',
   ])
 # ---
 # name: TestExtractorSnapshots.test_flow_section_snapshot
@@ -127,9 +162,9 @@
   
   flow from api_server.py:
       input -> transform -> output
-      [input] _read_json_body, build_service_openapi, scan_project_handler, openapi_handler
-      [transform] _normalize_root, _normalize_file_path, _collect_file_reports, _parse_confidence
-      [output] _send_common_headers, _send_json, serve_api
+      [input] scan_project_handler
+      [transform] build_service_openapi, parse_file_handler
+      [output] serve_api
   
   flow from app.py:
       transform
@@ -137,56 +172,45 @@
   
   flow from analysis/api_surface.py:
       transform
-      [transform] _is_internal_parser_helper, format_api_surface
+      [transform] format_api_surface
   
   flow from analysis/feature_exposure.py:
       transform
-      [transform] detect_data_formats, build_exposure, format_exposure_section, format_bridge_section
+      [transform] build_exposure, format_exposure_section, format_bridge_section
   
   flow from analysis/semantic_graph.py:
-      input -> transform -> output
-      [input] build_openapi_31
-      [transform] _extract_path_params, build_semantic_graph, build_structure_json, build_canonical_endpoints
+      transform -> output
+      [transform] build_semantic_graph, build_structure_json, build_canonical_endpoints, build_openapi_31
       [output] export_graph_json
   
   flow from analysis/utils.py:
       input
       [input] read_text
   
-  flow from benchmarks/run.py:
-      input -> transform -> state -> output
-      [input] _load_json
-      [transform] _build_file_reports
-      [state] _write_accuracy_report
-      [output] _render_accuracy_markdown
-  
   flow from benchmarks/fixtures/css_php_sql/src/example.php:
-      input -> transform
+      input
       [input] fetchById
-      [transform] helper_format
   
   flow from docstring/docstring_checker.py:
       input -> transform
-      [input] _discover_standards_paths, load_standards
-      [transform] _extract_params_from_sig, format_quality_label, _print_summary
+      [input] load_standards
+      [transform] format_quality_label
   
   flow from docstring/templates/javascript_template.js:
-      transform -> state
+      transform
       [transform] parseFile, buildReport
-      [state] reset
   
   flow from docstring/templates/python_template.py:
-      transform -> state
+      transform
       [transform] parse_file, build_report
-      [state] _internal_reset
   
   flow from examples/toml_parser.py:
       transform
-      [transform] _summarize, parse
+      [transform] parse
   
   flow from parsers/css_parser.py:
       transform
-      [transform] _parse_with_tree_sitter, parse
+      [transform] parse
   
   flow from parsers/csv_parser.py:
       transform
@@ -198,27 +222,27 @@
   
   flow from parsers/ipynb_parser.py:
       transform
-      [transform] _summary, _parse_python_defs, parse
+      [transform] parse
   
   flow from parsers/java_parser.py:
       transform
-      [transform] _javadoc_summary, parse
+      [transform] parse
   
   flow from parsers/js_ast_helper.mjs:
       transform
-      [transform] docSummary
+      [transform] parseSource
   
   flow from parsers/js_parser.py:
       transform
-      [transform] parse, parse_report
+      [transform] parse_reports, parse, parse_report
   
   flow from parsers/json_parser.py:
       transform
-      [transform] _summarize, parse
+      [transform] parse
   
   flow from parsers/kotlin_parser.py:
       transform
-      [transform] _kdoc_summary, parse
+      [transform] parse
   
   flow from parsers/md_parser.py:
       transform
@@ -226,12 +250,11 @@
   
   flow from parsers/php_parser.py:
       transform
-      [transform] _phpdoc_summary, _build_class_ranges, _parse_with_tree_sitter, _parse_with_regex
+      [transform] parse
   
   flow from parsers/python_parser.py:
-      transform -> state
-      [transform] _comment_summary, _parse_impl, parse, parse_report
-      [state] visit_AsyncFunctionDef
+      transform
+      [transform] parse, parse_report
   
   flow from parsers/sql_parser.py:
       transform
@@ -239,7 +262,7 @@
   
   flow from parsers/yaml_parser.py:
       transform
-      [transform] _summarize_yaml, _parse_with_pyyaml, _parse_with_regex, parse
+      [transform] parse
   
   flow from reporting/html_report.py:
       output
@@ -247,106 +270,28 @@
   
   flow from reporting/markdown_sections.py:
       transform
-      [transform] _resolve_docstring_quality_formatter, format_file_section, format_parser_trust_section, format_benchmarks_section
+      [transform] format_file_section, format_parser_trust_section, format_benchmarks_section, format_project_tasks_section
   
   flow from scanner/parser_dispatch.py:
       transform
-      [transform] _get_parser, _parser_spec_metadata, _collect_parser_diagnostics, parse_file_report
-  
-  flow from scanner/registry.py:
-      transform -> state
-      [transform] register_parser, parser_specs, parser_specs_ref, parser_cache_ref
-      [state] parser_cache_ref
-  
-  flow from scanner/report_contracts.py:
-      transform
-      [transform] ParserMeta
+      [transform] parse_file_report, parse_file_reports, parse_file
   
   flow from scanner/report_normalize.py:
       input -> transform
       [input] read_text_file
-      [transform] normalize_file_summary_text, docblock_summary, normalize_summary_from_mapping, extract_python_module_docstring
+      [transform] normalize_file_summary_text, normalize_summary_from_mapping, extract_python_module_docstring, extract_file_summary
+  
+  flow from scanner/task_validation.py:
+      transform
+      [transform] validate_task_graph
   
   flow from scanner/trust_policy.py:
-      input -> transform
+      input
       [input] load_benchmark_confidence, load_confidence_floors
-      [transform] parser_capability_status, enrich_parser_metadata
   
   flow from scanner/walker.py:
-      input -> transform
-      [input] _load_cascade, maybe_load, _load
-      [transform] _build_flat_listing, build_flat_listing, _build_folder_structure_lines, build_folder_structure_lines
-  
-  flow from tests/conftest.py:
       transform
-      [transform] extractor_root, gi_extractor
-  
-  flow from tests/test_app.py:
-      input -> transform -> state -> output
-      [input] test_docstring_checker_load_standards_merges_folder_scoped_overrides, test_api_server_scan_endpoint_returns_structure, test_api_server_scan_endpoint_rejects_roots_outside_allowlist, test_service_openapi_matches_committed_contract
-      [transform] test_parse_file_imports_python_parser_from_parsers_subfolder, test_parse_file_imports_css_parser_and_extracts_selectors, test_build_flat_listing_includes_directories_and_files, test_build_folder_structure_lines_use_relative_paths
-      [state] test_output_html_writes_self_contained_report, setUp, test_spec_generation_for_main_repo_writes_valid_markdown
-      [output] test_format_file_section_renders_file_summary, test_public_api_exports_versioned_surface, test_api_server_health_endpoint, test_api_server_scan_endpoint_returns_structure
-  
-  flow from tests/test_benchmarks.py:
-      state -> output
-      [state] test_write_accuracy_report_persists_markdown_file
-      [output] test_render_accuracy_markdown_includes_core_sections
-  
-  flow from tests/test_contracts.py:
-      input -> transform -> state -> output
-      [input] test_detect_data_formats_from_synthetic_csv_read, TestOpenAPIExport, test_openapi_has_required_fields, test_build_openapi_produces_valid_structure
-      [transform] _validate_report, _build_file_reports, test_parser_trust_section_is_list_of_strings, test_parser_trust_section_contains_aggregate_table_header
-      [state] test_detect_data_formats_from_synthetic_json_write
-      [output] test_real_server_js_conforms_to_schema, test_python_parser_emits_calls, TestOpenAPIExport, test_export_graph_json_structure
-  
-  flow from tests/test_parsers.py:
-      transform -> state
-      [transform] ParserSmokeTests, test_python_parser_parses_class_function_and_constant, test_html_parser_parses_title_meta_and_headings, test_js_parser_parses_class_and_function
-      [state] _write_temp_file
-  
-  flow from tests/test_property.py:
-      transform
-      [transform] TestParseFileReportInvariants, TestFormatSectionInvariants, test_format_file_section_never_raises, test_format_file_section_ends_with_blank_line
-  
-  flow from tests/test_snapshots.py:
-      transform -> output
-      [transform] _extractor_file_reports, TestExtractorSnapshots
-      [output] test_server_js_relations_snapshot, test_server_js_flow_snapshot
-  
-  flow from tests/fixtures/cross_language_template/TemplateService.java:
-      input -> transform
-      [input] fetchById
-      [transform] normalizeInput
-  
-  flow from tests/fixtures/cross_language_template/template.ipynb:
-      transform
-      [transform] normalize_input
-  
-  flow from tests/fixtures/cross_language_template/template.js:
-      input -> transform
-      [input] fetchById
-      [transform] normalizeInput
-  
-  flow from tests/fixtures/cross_language_template/template.kt:
-      input -> transform
-      [input] fetchById
-      [transform] normalizeInput
-  
-  flow from tests/fixtures/cross_language_template/template.php:
-      input -> transform
-      [input] fetchById
-      [transform] normalizeInput
-  
-  flow from tests/fixtures/cross_language_template/template.py:
-      input -> transform
-      [input] fetch_by_id
-      [transform] normalize_input
-  
-  flow from tests/fixtures/cross_language_template/template.ts:
-      input -> transform
-      [input] fetchById
-      [transform] normalizeInput
+      [transform] build_flat_listing, build_folder_structure_lines, build_tree
   
   '''
 # ---
@@ -361,12 +306,16 @@
       [import-from] analysis.feature_exposure
       [import-from] analysis.semantic_graph
       [import-from] scanner.registry
+      [import-from] scanner.version
   
   relations from api_server.py:
       [import-from] __future__
       [import] argparse
       [import] json
       [import] os
+      [import] ipaddress
+      [import] importlib.resources
+      [import-from] pathlib
       [import-from] http
       [import-from] http.server
       [import-from] typing
@@ -375,7 +324,10 @@
       [import-from] analysis.semantic_graph
       [import-from] scanner.parser_dispatch
       [import-from] scanner.report_contracts
+      [import-from] scanner.report_normalize
+      [import-from] scanner.registry
       [import-from] scanner.walker
+      [import-from] scanner.version
   
   relations from app.py:
       [import-from] __future__
@@ -385,8 +337,10 @@
       [import-from] cli.runner
   
   relations from analysis/api_surface.py:
+      [import] json
       [import] os
       [import] re
+      [import] tomllib
       [import-from] pathlib
       [import-from] typing
       [import-from] analysis.utils
@@ -404,16 +358,29 @@
   relations from analysis/semantic_graph.py:
       [import-from] __future__
       [import] os
+      [import] json
+      [import] hashlib
+      [import] ntpath
       [import] re
       [import-from] dataclasses
       [import-from] enum
       [import-from] typing
       [import-from] scanner.report_contracts
+      [import-from] scanner.version
       [import-from] analysis.feature_exposure
   
   relations from analysis/utils.py:
       [import-from] __future__
       [import-from] pathlib
+  
+  relations from benchmarks/benchmark_babel_batch.py:
+      [import-from] __future__
+      [import] argparse
+      [import] json
+      [import] sys
+      [import] time
+      [import-from] pathlib
+      [import-from] scanner.parser_dispatch
   
   relations from benchmarks/run.py:
       [import-from] __future__
@@ -428,6 +395,8 @@
       [import-from] typing
       [import-from] scanner.report_contracts
       [import-from] scanner
+      [import-from] scanner.benchmark_provenance
+      [import-from] scanner.version
   
   relations from cli/runner.py:
       [import-from] __future__
@@ -435,6 +404,8 @@
       [import] datetime
       [import] json
       [import] os
+      [import] shlex
+      [import] subprocess
       [import] sys
       [import-from] pathlib
       [import-from] typing
@@ -444,6 +415,7 @@
       [import] scanner.walker
       [import] scanner.parser_dispatch
       [import] scanner.registry
+      [import] scanner.report_normalize
       [import-from] scanner.report_contracts
       [import-from] analysis.semantic_graph
   
@@ -466,7 +438,7 @@
   
   relations from examples/custom_parser_plugin.py:
       [import-from] __future__
-      [import-from] extract_project_spec
+      [import-from] map_project
   
   relations from examples/toml_parser.py:
       [import-from] __future__
@@ -474,6 +446,7 @@
       [import-from] typing
   
   relations from parsers/css_parser.py:
+      [import-from] parsers.line_numbers
       [import] re
       [import-from] typing
       [import-from] tree_sitter_languages
@@ -498,12 +471,13 @@
   
   relations from parsers/java_parser.py:
       [import-from] __future__
+      [import-from] parsers.line_numbers
       [import] re
       [import-from] typing
   
   relations from parsers/js_ast_helper.mjs:
       [import] node:fs
-      [import] @babel/parser
+      [import] ./vendor/babel_parser.cjs
   
   relations from parsers/js_parser.py:
       [import-from] __future__
@@ -519,14 +493,17 @@
   
   relations from parsers/kotlin_parser.py:
       [import-from] __future__
+      [import-from] parsers.line_numbers
       [import] re
       [import-from] typing
   
   relations from parsers/md_parser.py:
+      [import-from] parsers.line_numbers
       [import] re
       [import-from] typing
   
   relations from parsers/php_parser.py:
+      [import-from] parsers.line_numbers
       [import] re
       [import-from] typing
       [import-from] tree_sitter_languages
@@ -537,6 +514,7 @@
       [import-from] typing
   
   relations from parsers/sql_parser.py:
+      [import-from] parsers.line_numbers
       [import] re
       [import-from] typing
   
@@ -554,6 +532,7 @@
       [import-from] typing
       [import] reporting.markdown_sections
       [import-from] scanner.report_contracts
+      [import-from] scanner.version
       [import-from] analysis.semantic_graph
   
   relations from reporting/markdown_sections.py:
@@ -565,7 +544,16 @@
       [import-from] typing
       [import-from] scanner
       [import-from] scanner.report_contracts
+      [import-from] scanner.task_validation
       [import-from] analysis
+  
+  relations from scanner/benchmark_provenance.py:
+      [import-from] datetime
+      [import] hashlib
+      [import-from] functools
+      [import] json
+      [import] math
+      [import-from] pathlib
   
   relations from scanner/parser_dispatch.py:
       [import-from] __future__
@@ -606,11 +594,19 @@
       [import-from] typing
       [import-from] scanner.report_contracts
   
+  relations from scanner/task_validation.py:
+      [import-from] collections
+      [import-from] datetime
+      [import-from] glob
+      [import-from] pathlib
+  
   relations from scanner/trust_policy.py:
       [import-from] __future__
       [import] json
+      [import] math
       [import] os
       [import-from] typing
+      [import-from] scanner.benchmark_provenance
       [import] yaml
   
   relations from scanner/walker.py:
@@ -628,6 +624,28 @@
       [import] pytest
       [import-from] scanner.walker
   
+  relations from tests/minimal_dependency_smoke.py:
+      [import-from] __future__
+      [import] importlib.util
+      [import-from] pathlib
+      [import] sys
+      [import] unittest
+      [import-from] scanner.parser_dispatch
+  
+  relations from tests/test_api_security.py:
+      [import] json
+      [import] os
+      [import] tempfile
+      [import] threading
+      [import] unittest
+      [import-from] http.client
+      [import-from] pathlib
+      [import-from] unittest.mock
+      [import] api_server
+      [import-from] docstring
+      [import-from] scanner.walker
+      [import-from] scanner.parser_dispatch
+  
   relations from tests/test_app.py:
       [import] json
       [import] os
@@ -642,15 +660,32 @@
       [import] pytest
       [import] app
       [import] api_server
-      [import] extract_project_spec
+      [import] map_project
       [import] reporting.markdown_sections
       [import] scanner.parser_dispatch
       [import] scanner.registry
       [import] scanner.walker
       [import] docstring.docstring_checker
+      [import-from] scanner.version
       [import] importlib
       [import-from] cli.runner
       [import-from] scanner.report_contracts
+  
+  relations from tests/test_babel_runtime.py:
+      [import] subprocess
+      [import-from] pathlib
+      [import] pytest
+      [import-from] parsers
+      [import-from] scanner.parser_dispatch
+  
+  relations from tests/test_benchmark_provenance.py:
+      [import-from] datetime
+      [import] json
+      [import-from] pathlib
+      [import] subprocess
+      [import] sys
+      [import-from] scanner
+      [import-from] scanner.benchmark_provenance
   
   relations from tests/test_benchmarks.py:
       [import-from] __future__
@@ -659,6 +694,11 @@
       [import-from] pathlib
       [import-from] benchmarks
   
+  relations from tests/test_ci_workflow.py:
+      [import-from] pathlib
+      [import] yaml
+      [import] tomllib
+  
   relations from tests/test_contracts.py:
       [import-from] __future__
       [import] os
@@ -666,7 +706,7 @@
       [import] pytest
       [import-from] pydantic
       [import] app
-      [import] extract_project_spec
+      [import] map_project
       [import] reporting.markdown_sections
       [import-from] scanner.report_contracts
       [import] scanner.walker
@@ -678,6 +718,50 @@
       [import] json
       [import] subprocess
       [import] sys
+  
+  relations from tests/test_deterministic_output.py:
+      [import-from] pathlib
+      [import] subprocess
+      [import] sys
+      [import-from] cli.runner
+      [import-from] cli
+      [import-from] scanner.report_contracts
+  
+  relations from tests/test_flow_api_surface.py:
+      [import] json
+      [import] pytest
+      [import-from] analysis.api_surface
+      [import-from] scanner.report_normalize
+      [import-from] api_server
+      [import-from] reporting.markdown_sections
+      [import] subprocess
+      [import] sys
+      [import-from] pathlib
+  
+  relations from tests/test_graph_contract.py:
+      [import] json
+      [import-from] pathlib
+      [import] jsonschema
+      [import] pytest
+      [import-from] analysis.semantic_graph
+      [import-from] parsers
+      [import] ast
+      [import] subprocess
+      [import] sys
+      [import-from] scanner.report_normalize
+      [import] hashlib
+      [import] re
+      [import] analysis.semantic_graph
+      [import-from] reporting.html_report
+      [import-from] scanner.report_contracts
+      [import] api_server
+      [import-from] http.client
+      [import] threading
+  
+  relations from tests/test_parser_edge_cases.py:
+      [import] json
+      [import] pytest
+      [import-from] parsers
   
   relations from tests/test_parsers.py:
       [import] importlib
@@ -696,6 +780,35 @@
       [import] reporting.markdown_sections
       [import] scanner.walker
   
+  relations from tests/test_regex_resource_limits.py:
+      [import-from] pathlib
+      [import] subprocess
+      [import] sys
+      [import] pytest
+      [import-from] hypothesis
+  
+  relations from tests/test_release_version.py:
+      [import-from] pathlib
+      [import] json
+      [import] tomllib
+      [import] pytest
+      [import] yaml
+      [import] api_server
+      [import-from] analysis.semantic_graph
+      [import-from] scanner.version
+  
+  relations from tests/test_scanner_regressions.py:
+      [import] builtins
+      [import] json
+      [import] pytest
+      [import-from] scanner
+      [import-from] scanner.parser_dispatch
+      [import-from] reporting.markdown_sections
+      [import] subprocess
+      [import] sys
+      [import-from] pathlib
+      [import] api_server
+  
   relations from tests/test_snapshots.py:
       [import-from] __future__
       [import] os
@@ -706,6 +819,18 @@
       [import] reporting.markdown_sections
       [import] scanner.registry
       [import] scanner.walker
+  
+  relations from tests/test_task_validation.py:
+      [import] json
+      [import-from] pathlib
+      [import] jsonschema
+      [import] pytest
+      [import-from] scanner.task_validation
+      [import-from] reporting.markdown_sections
+  
+  relations from tests/test_yaml_workflow.py:
+      [import] yaml
+      [import-from] parsers.yaml_parser
   
   '''
 # ---

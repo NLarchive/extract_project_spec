@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
+        dependency-profile: [full, minimal]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install supported dependencies
+        if: matrix.dependency-profile == 'full'
+        run: python -m pip install -e '.[dev]'
+      - name: Install Node dependencies
+        if: matrix.dependency-profile == 'full'
+        run: npm ci
+      - name: Run unit suite with supported dependencies
+        if: matrix.dependency-profile == 'full'
+        run: python -m pytest -q --cov=scanner --cov-branch --cov-report=term-missing --cov-report=xml
+      # This leg tests graceful fallback only. PyYAML and tree-sitter remain
+      # required in a normal installation; -S deliberately hides site packages.
+      - name: Exercise no-dependency fallback paths
+        if: matrix.dependency-profile == 'minimal'
+        run: python -S tests/minimal_dependency_smoke.py
+
+  integration:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python -m pip install -e '.[dev]'
+      - run: npm ci
+      - run: python -m pytest -q -m integration
+
+  installed-wheel:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python -m pip install build twine
+      - run: python -m build && python -m twine check dist/*
+      - name: Install and exercise wheel outside the checkout
+        run: |
+          task_dir=$(mktemp -d)
+          python -m venv "$task_dir/venv"
+          "$task_dir/venv/bin/pip" install dist/*.whl
+          cd "$task_dir"
+          "$task_dir/venv/bin/map-project" --help
+          "$task_dir/venv/bin/map-project-api" --help
+          printf 'export function greet() { return 42; }\n' > sample.js
+          "$task_dir/venv/bin/python" -c 'from pathlib import Path; from parsers.js_parser import parse; assert any(x["name"] == "greet" for x in parse(str(Path("sample.js").resolve())))'
+
+  benchmark:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python -m pip install -e .
+      - run: npm ci
+      - run: python benchmarks/run.py

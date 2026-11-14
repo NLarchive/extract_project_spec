@@ -103,7 +103,17 @@ def register_parser(
 ) -> None:
     """Register a parser module and the file extensions it handles."""
     normalized_exts = sorted({ext.lower() for ext in extensions})
+    # Re-registration replaces this module's extension list. A later plugin
+    # may claim an extension; keep both dispatch and metadata in agreement.
+    for ext, owner in list(_EXT_MAP.items()):
+        if owner == module_name and ext not in normalized_exts:
+            del _EXT_MAP[ext]
     for ext in normalized_exts:
+        previous = _EXT_MAP.get(ext)
+        if previous and previous != module_name and previous in _PARSER_SPECS:
+            prior = dict(_PARSER_SPECS[previous])
+            prior["extensions"] = [item for item in prior.get("extensions", []) if item != ext]
+            _PARSER_SPECS[previous] = prior
         _EXT_MAP[ext] = module_name
     _PARSER_SPECS[module_name] = {**spec, "extensions": normalized_exts}
 

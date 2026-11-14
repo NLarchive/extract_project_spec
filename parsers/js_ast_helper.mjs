@@ -5,16 +5,14 @@
  * lightweight call-site entries used by parse_report() in Python.
  */
 import fs from "node:fs";
-import { parse as babelParse } from "@babel/parser";
+import babel from "./vendor/babel_parser.cjs";
 
-const filePath = process.argv[2];
+const { parse: babelParse } = babel;
 
-if (!filePath) {
-  console.log(JSON.stringify({ error: "Missing file path argument" }));
-  process.exit(1);
-}
-
+// Keep extraction state local to each file so batch mode cannot leak symbols.
+function parseSource(filePath) {
 const content = fs.readFileSync(filePath, "utf8");
+const sourceLines = content.split(/\r\n|\n|\r/);
 
 /** Normalize whitespace and coerce nullish values to an empty string. */
 function clean(value) {
@@ -111,6 +109,12 @@ function calleeLabel(callee) {
     return [object, property].filter(Boolean).join(".");
   }
   return "";
+}
+
+/** Return whether a callee is an identifier or a plain dotted property. */
+function isStaticCallee(callee) {
+  if (callee?.type === "Identifier") return true;
+  return callee?.type === "MemberExpression" && !callee.computed && isStaticCallee(callee.object);
 }
 
 /** Return the first string-like argument value from a call expression. */
@@ -214,8 +218,7 @@ try {
     ],
   });
 } catch (error) {
-  console.log(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
-  process.exit(1);
+  throw error;
 }
 
 const results = [];
@@ -238,19 +241,12 @@ const seenCalls = new Set();
 
 /** Add one call-site entry if it has not already been emitted. */
 function addCall(entry) {
-  const key = `${entry.line}:${entry.name}:${entry.parent}`;
+  const key = `${entry.line}:${entry.column}:${entry.name}:${entry.parent}`;
   if (!seenCalls.has(key)) {
     seenCalls.add(key);
     callResults.push(entry);
   }
 }
-
-/** Callee roots to ignore because they are framework/test boilerplate. */
-const _SKIP_CALLEES = new Set([
-  "describe", "it", "test", "xit", "xtest", "suite",
-  "beforeEach", "afterEach", "beforeAll", "afterAll",
-  "expect", "require", "console",
-]);
 
 /** Function-like Babel node types that define local call-graph scope. */
 const _FUNC_NODE_TYPES = new Set([
@@ -262,66 +258,43 @@ const _FUNC_NODE_TYPES = new Set([
   "ObjectMethod",
 ]);
 
-/** Recursively walk an AST node and collect call sites under a function scope. */
-function walkCalls(node, fnName, depth) {
-  if (!node || typeof node !== "object" || depth > 40) return;
-
-  if (node.type === "CallExpression" && fnName) {
-    const callee = calleeLabel(node.callee);
-    const root = callee.split(".")[0];
-    if (callee && !_SKIP_CALLEES.has(root)) {
-      addCall({
-        name: callee,
-        type: "call",
-        parent: fnName,
-        signature: `${callee}(...)`,
-        docstring: "",
-        line: lineFor(node),
-        callee: callee,
-        inside: fnName,
-        evidence: `${callee}(...)`,
-      });
-    }
-  }
-
-  for (const key of Object.keys(node)) {
-    if (key === "leadingComments" || key === "trailingComments" ||
-        key === "loc" || key === "start" || key === "end" || key === "errors") {
+/** Iteratively collect call sites without a depth cutoff or JS stack growth. */
+function walkCalls(root, initialName) {
+  const pending = [{node: root, fnName: initialName}];
+  while (pending.length) {
+    const {node, fnName} = pending.pop();
+    if (!node || typeof node !== "object") continue;
+    if (node.type === "VariableDeclarator" && isFunctionLike(node.init)) {
+      pending.push({node: node.init.body || node.init, fnName: nameFor(node.id)});
       continue;
     }
-    const child = node[key];
-    if (child === null || child === undefined || typeof child !== "object") continue;
-
-    if (Array.isArray(child)) {
-      for (const item of child) {
-        if (item && typeof item === "object" && item.type) {
-          if (_FUNC_NODE_TYPES.has(item.type)) {
-            const childName =
-              item.id ? nameFor(item.id) :
-              item.key ? nameFor(item.key) :
-              fnName || "anonymous";
-            walkCalls(item.body || item, childName, depth + 1);
-          } else {
-            walkCalls(item, fnName, depth + 1);
-          }
-        }
-      }
-    } else if (child.type) {
-      if (_FUNC_NODE_TYPES.has(child.type)) {
-        const childName =
-          child.id ? nameFor(child.id) :
-          child.key ? nameFor(child.key) :
-          fnName || "anonymous";
-        walkCalls(child.body || child, childName, depth + 1);
-      } else {
-        walkCalls(child, fnName, depth + 1);
+    if (node.type === "CallExpression" || node.type === "OptionalCallExpression") {
+      const callee = calleeLabel(node.callee) || clean(slice(node.callee));
+      const dynamic = !isStaticCallee(node.callee);
+      if (callee) addCall({name: callee, type: "call", parent: fnName || "",
+        signature: `${callee}(...)`, docstring: "", line: lineFor(node),
+        column: node.loc?.start ? Array.from((sourceLines[node.loc.start.line - 1] || "").slice(0, node.loc.start.column)).length : null, callee, dynamic,
+        inside: fnName || "", evidence: `${callee}(...)`});
+    }
+    const next = [];
+    for (const key of Object.keys(node)) {
+      if (["leadingComments", "trailingComments", "loc", "start", "end", "errors"].includes(key)) continue;
+      const child = node[key];
+      const items = Array.isArray(child) ? child : [child];
+      for (const item of items) {
+        if (!item || typeof item !== "object" || !item.type) continue;
+        if (_FUNC_NODE_TYPES.has(item.type)) {
+          const childName = item.id ? nameFor(item.id) : item.key ? nameFor(item.key) : fnName || "anonymous";
+          next.push({node: item.body || item, fnName: childName});
+        } else next.push({node: item, fnName});
       }
     }
+    for (let i = next.length - 1; i >= 0; i--) pending.push(next[i]);
   }
 }
 
 /** Extract class and method entries from a class declaration node. */
-function processClass(node, comments) {
+function processClass(node, comments, span = node) {
   const className = nameFor(node.id) || "AnonymousClass";
   add({
     name: className,
@@ -330,6 +303,8 @@ function processClass(node, comments) {
     signature: classSignature(node, className),
     docstring: docSummary(node.leadingComments || comments),
     line: lineFor(node),
+    start_line: lineFor(span),
+    end_line: span?.loc?.end?.line ?? null,
   });
 
   for (const member of node.body?.body || []) {
@@ -345,6 +320,8 @@ function processClass(node, comments) {
         signature: methodSignature(member, memberName),
         docstring: docSummary(member.leadingComments),
         line: lineFor(member),
+        start_line: lineFor(member),
+        end_line: member.loc?.end?.line ?? null,
       });
       continue;
     }
@@ -356,13 +333,15 @@ function processClass(node, comments) {
         signature: arrowSignature(memberName, member.value),
         docstring: docSummary(member.leadingComments),
         line: lineFor(member),
+        start_line: lineFor(member),
+        end_line: member.loc?.end?.line ?? null,
       });
     }
   }
 }
 
 /** Extract function/constant entries from one variable declaration. */
-function processVariableDeclaration(node, comments) {
+function processVariableDeclaration(node, comments, span = node) {
   for (const decl of node.declarations || []) {
     const name = nameFor(decl.id);
     if (!name) {
@@ -380,6 +359,8 @@ function processVariableDeclaration(node, comments) {
         signature: functionSignature(init, name),
         docstring: docSummary(decl.leadingComments || comments),
         line: lineFor(decl),
+        start_line: lineFor(span),
+        end_line: span?.loc?.end?.line ?? null,
       });
       continue;
     }
@@ -391,6 +372,8 @@ function processVariableDeclaration(node, comments) {
         signature: arrowSignature(name, init),
         docstring: docSummary(decl.leadingComments || comments),
         line: lineFor(decl),
+        start_line: lineFor(span),
+        end_line: span?.loc?.end?.line ?? null,
       });
       continue;
     }
@@ -403,28 +386,30 @@ function processVariableDeclaration(node, comments) {
         signature: `${keyword} ${name}`,
         docstring: docSummary(decl.leadingComments || comments),
         line: lineFor(decl),
+        start_line: lineFor(span),
+        end_line: span?.loc?.end?.line ?? null,
       });
     }
   }
 }
 
 /** Process one statement node and dispatch to the appropriate extractor. */
-function processStatement(node, inheritedComments = []) {
+function processStatement(node, inheritedComments = [], span = node) {
   if (!node) {
     return;
   }
 
   if (node.type === "ExportNamedDeclaration" || node.type === "ExportDefaultDeclaration") {
-    processStatement(node.declaration, node.leadingComments || inheritedComments);
+    processStatement(node.declaration, node.leadingComments || inheritedComments, node);
     return;
   }
 
   if (node.type === "ClassDeclaration") {
-    processClass(node, inheritedComments);
+    processClass(node, inheritedComments, span);
     return;
   }
 
-  if (node.type === "FunctionDeclaration") {
+  if (node.type === "FunctionDeclaration" || node.type === "TSDeclareFunction") {
     const name = nameFor(node.id) || "anonymous";
     add({
       name,
@@ -433,12 +418,23 @@ function processStatement(node, inheritedComments = []) {
       signature: functionSignature(node, name),
       docstring: docSummary(node.leadingComments || inheritedComments),
       line: lineFor(node),
+    start_line: lineFor(span),
+    end_line: span?.loc?.end?.line ?? null,
     });
     return;
   }
 
+  if (["TSEnumDeclaration", "TSInterfaceDeclaration", "TSTypeAliasDeclaration"].includes(node.type)) {
+    const name = nameFor(node.id);
+    const type = {TSEnumDeclaration: "enum", TSInterfaceDeclaration: "interface", TSTypeAliasDeclaration: "type-alias"}[node.type];
+    add({name, type, parent: "", signature: clean(slice(node).split("{")[0]),
+      docstring: docSummary(node.leadingComments || inheritedComments), line: lineFor(node),
+      start_line: lineFor(span), end_line: span?.loc?.end?.line ?? null});
+    return;
+  }
+
   if (node.type === "VariableDeclaration") {
-    processVariableDeclaration(node, inheritedComments);
+    processVariableDeclaration(node, inheritedComments, span);
     return;
   }
 
@@ -509,26 +505,131 @@ for (const node of ast.program.body || []) {
   processStatement(node, node.leadingComments || []);
 }
 
-// ── Collect call graph from function bodies ──────────────────────────────────
-for (const node of ast.program.body || []) {
+// ── Collect call graph from named function bodies ───────────────────────────
+function collectStatementCalls(statement) {
+  const node = ["ExportNamedDeclaration", "ExportDefaultDeclaration"].includes(statement.type)
+    ? statement.declaration : statement;
+  if (!node) return;
   if (_FUNC_NODE_TYPES.has(node.type)) {
-    const fnName = node.id ? nameFor(node.id) : "anonymous";
-    walkCalls(node.body || node, fnName, 0);
-  } else if (
-    node.type === "ExportNamedDeclaration" ||
-    node.type === "ExportDefaultDeclaration"
-  ) {
-    const decl = node.declaration;
-    if (decl && _FUNC_NODE_TYPES.has(decl.type)) {
-      const fnName = decl.id ? nameFor(decl.id) : "anonymous";
-      walkCalls(decl.body || decl, fnName, 0);
-    } else if (decl && decl.type === "ClassDeclaration") {
-      walkCalls(decl, null, 0);
-    }
+    walkCalls(node.body || node, node.id ? nameFor(node.id) : "anonymous", 0);
   } else if (node.type === "ClassDeclaration") {
+    for (const member of node.body?.body || []) {
+      const name = nameFor(member.key || member.id);
+      if (_FUNC_NODE_TYPES.has(member.type)) {
+        walkCalls(member.body || member, name, 0);
+      } else if (isFunctionLike(member.value)) {
+        walkCalls(member.value.body || member.value, name, 0);
+      } else if (member.value) {
+        walkCalls(member.value, null, 0);
+      }
+    }
+  } else if (node.type === "VariableDeclaration") {
+    for (const decl of node.declarations || []) {
+      if (isFunctionLike(decl.init)) {
+        walkCalls(decl.init.body || decl.init, nameFor(decl.id), 0);
+      } else if (decl.init) {
+        walkCalls(decl.init, null, 0);
+      }
+    }
+  } else {
     walkCalls(node, null, 0);
   }
 }
+for (const node of ast.program.body || []) collectStatementCalls(node);
+
+// Top-level extraction above retains its historical output. Walk nested named
+// declarations too, recording their lexical parent and complete statement span.
+function collectNested(root, initialScope = []) {
+  const pending = [{node: root, scope: initialScope}];
+  while (pending.length) {
+    const {node, scope} = pending.pop();
+    if (!node || typeof node !== "object") continue;
+    if (["ExportNamedDeclaration", "ExportDefaultDeclaration"].includes(node.type)) {
+      pending.push({node: node.declaration, scope});
+      continue;
+    }
+    if (node.type === "FunctionDeclaration") {
+      const name = nameFor(node.id) || "anonymous";
+      if (scope.length) add({name, type: "function", parent: scope.join("."),
+        signature: functionSignature(node, name), docstring: docSummary(node.leadingComments),
+        line: lineFor(node), start_line: lineFor(node), end_line: node.loc?.end?.line ?? null, nested: true});
+      pending.push({node: node.body, scope: [...scope, name]});
+      continue;
+    }
+    if (node.type === "ClassDeclaration") {
+      const name = nameFor(node.id) || "AnonymousClass";
+      const classScope = [...scope, name];
+      if (scope.length) add({name, type: "class", parent: scope.join("."),
+        signature: classSignature(node, name), docstring: docSummary(node.leadingComments),
+        line: lineFor(node), start_line: lineFor(node), end_line: node.loc?.end?.line ?? null, nested: true});
+      const next = [];
+      for (const member of node.body?.body || []) {
+        const memberName = nameFor(member.key || member.id);
+        const callable = _FUNC_NODE_TYPES.has(member.type) ? member : isFunctionLike(member.value) ? member.value : null;
+        if (callable && memberName) {
+          if (scope.length) add({name: memberName, type: "method", parent: classScope.join("."),
+            signature: callable === member ? methodSignature(member, memberName) : arrowSignature(memberName, callable),
+            docstring: docSummary(member.leadingComments), line: lineFor(member),
+            start_line: lineFor(member), end_line: member.loc?.end?.line ?? null, nested: true});
+          next.push({node: callable.body, scope: [...classScope, memberName]});
+        } else next.push({node: member.value, scope: classScope});
+      }
+      for (let i = next.length - 1; i >= 0; i--) pending.push(next[i]);
+      continue;
+    }
+    if (node.type === "VariableDeclaration") {
+      const next = [];
+      for (const decl of node.declarations || []) {
+        if (isFunctionLike(decl.init)) {
+          const name = nameFor(decl.id);
+          if (scope.length && name) add({name, type: "function", parent: scope.join("."),
+            signature: decl.init.type === "FunctionExpression" ? functionSignature(decl.init, name) : arrowSignature(name, decl.init),
+            docstring: docSummary(decl.leadingComments || node.leadingComments), line: lineFor(decl),
+            start_line: lineFor(node), end_line: node.loc?.end?.line ?? null, nested: true});
+          next.push({node: decl.init.body, scope: [...scope, name]});
+        } else next.push({node: decl.init, scope});
+      }
+      for (let i = next.length - 1; i >= 0; i--) pending.push(next[i]);
+      continue;
+    }
+    const next = [];
+    for (const [key, child] of Object.entries(node)) {
+      if (["loc", "start", "end", "leadingComments", "trailingComments", "innerComments", "errors"].includes(key)) continue;
+      const items = Array.isArray(child) ? child : [child];
+      for (const item of items) if (item?.type) next.push({node: item, scope});
+    }
+    for (let i = next.length - 1; i >= 0; i--) pending.push(next[i]);
+  }
+}
+for (const node of ast.program.body || []) collectNested(node);
 
 results.sort((left, right) => left.line - right.line || left.name.localeCompare(right.name));
-console.log(JSON.stringify({ defs: results, calls: callResults }));
+return { defs: results, calls: callResults };
+}
+
+const mode = process.argv[2];
+if (!mode) {
+  console.log(JSON.stringify({ error: "Missing file path argument" }));
+  process.exitCode = 1;
+} else if (mode === "--batch") {
+  try {
+    const paths = JSON.parse(fs.readFileSync(0, "utf8"));
+    if (!Array.isArray(paths) || paths.some((path) => typeof path !== "string")) {
+      throw new Error("Batch input must be an array of file paths");
+    }
+    const reports = paths.map((path) => {
+      try { return parseSource(path); }
+      catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
+    });
+    console.log(JSON.stringify(reports));
+  } catch (error) {
+    console.log(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+    process.exitCode = 1;
+  }
+} else {
+  try { console.log(JSON.stringify(parseSource(mode))); }
+  catch (error) {
+    console.log(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+    process.exitCode = 1;
+  }
+}

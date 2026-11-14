@@ -1,7 +1,7 @@
 """
 docstring_checker.py
 ====================
-Docstring quality checker for extract_project_spec.
+Docstring quality checker for map_project.
 
 Validates each parsed definition against the universal standard defined in
 ``docstring/standards.yaml``. Re-reads source files to inspect full
@@ -39,7 +39,7 @@ except ImportError:
 
 # ── Module paths ───────────────────────────────────────────────────────────────
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-_STANDARDS_PATH = os.path.join(_SCRIPT_DIR, "docstring", "standards.yaml")
+_STANDARDS_PATH = os.path.join(_SCRIPT_DIR, "standards.yaml")
 _STANDARDS_CANDIDATE_NAMES: Tuple[str, ...] = (
     os.path.join("docstring", "standards.yaml"),
     os.path.join("docstring", "standards.yml"),

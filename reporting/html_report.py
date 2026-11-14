@@ -9,6 +9,7 @@ from typing import Any, Dict, List
 
 import reporting.markdown_sections as _markdown_sections
 from scanner.report_contracts import SectionBundle
+from scanner.version import VERSION
 
 
 def _slugify(text: str) -> str:
@@ -72,6 +73,7 @@ def render_html_report(bundle: SectionBundle) -> str:
         f"<li><code>{html.escape(line)}</code></li>" for line in folder_lines
     )
 
+    graph_error = False
     try:
         from analysis.semantic_graph import build_openapi_31 as _build_openapi_31  # noqa: PLC0415
         from analysis.semantic_graph import build_semantic_graph as _build_semantic_graph  # noqa: PLC0415
@@ -81,16 +83,19 @@ def render_html_report(bundle: SectionBundle) -> str:
         graph_payload = _export_graph_json(semantic_graph, project_name=project_name)
         openapi_payload = _build_openapi_31(semantic_graph, project_name=project_name)
     except Exception:  # noqa: BLE001
+        graph_error = True
         graph_payload: Dict[str, Any] = {
             "schemaVersion": "1.0",
+            "schema_version": "1.0",
             "project": project_name,
             "meta": {"nodeCount": 0, "edgeCount": 0, "nodeKinds": {}, "edgeKinds": {}},
             "nodes": [],
             "edges": [],
+            "unresolved_calls": [],
         }
         openapi_payload: Dict[str, Any] = {
             "openapi": "3.1.0",
-            "info": {"title": f"{project_name} API", "version": "0.1.0"},
+            "info": {"title": f"{project_name} API", "version": VERSION},
             "paths": {},
             "components": {"schemas": {}},
         }
@@ -153,7 +158,8 @@ def render_html_report(bundle: SectionBundle) -> str:
     graph_section_html = (
         '<section id="semantic-graph">'
         "<h2>Semantic graph</h2>"
-        '<div class="graph-toolbar">'
+        + ('<p role="alert">The semantic graph and API explorer could not be generated.</p>' if graph_error else "")
+        + '<div class="graph-toolbar">'
         '<label>Min confidence <input id="graph-confidence" type="range" min="0" max="1" step="0.01" value="0"></label>'
         '<label>Kind <select id="graph-kind"><option value="">All kinds</option></select></label>'
         '<label>File type <select id="graph-filetype"><option value="">All file types</option></select></label>'
@@ -516,7 +522,7 @@ def render_html_report(bundle: SectionBundle) -> str:
             "code{font-family:Consolas,monospace;}",
             "</style></head><body><div class=\"page\">",
             f'<header class="hero"><h1>Project Specification: {html.escape(project_name)}</h1>'
-            f"<p>Generated: {html.escape(generated_at)}</p></header>",
+            + (f"<p>Generated: {html.escape(generated_at)}</p>" if generated_at else "") + "</header>",
             f"<nav>{nav_html}</nav>",
             f'<section id="folder-structure"><h2>Folder structure</h2><ul>{folder_html}</ul></section>',
             '<section id="file-structures"><h2>File structures</h2><div class="file-grid">',

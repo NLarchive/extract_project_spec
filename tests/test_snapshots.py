@@ -12,7 +12,7 @@ To update snapshots after an intentional change:
 Test groups
 -----------
 TestExtractorSnapshots     Folder listing, relations, and flow for
-                           tools/extract_project_spec/ (root_only=True).
+                           tools/map_project/ (root_only=True).
 TestMainRepoSnapshots      Relations and flow sections for server.js and
                            task-database.js from the main repo.
 """

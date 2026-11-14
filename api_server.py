@@ -1,4 +1,4 @@
-"""Lightweight HTTP API for extract_project_spec.
+"""Lightweight HTTP API for map_project.
 
 Exposes the scanner over Python's standard-library HTTP server so the
 project ships a real provider API without adding a heavyweight web
@@ -10,6 +10,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import ipaddress
+import importlib.resources
+from pathlib import Path
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -17,14 +20,19 @@ from urllib.parse import parse_qs, urlparse
 
 from analysis.feature_exposure import build_exposure
 from analysis.semantic_graph import build_openapi_31, build_semantic_graph, build_structure_json, export_graph_json
-from scanner.parser_dispatch import parse_file_report
+from scanner.parser_dispatch import parse_file_report, parse_file_reports
 from scanner.report_contracts import FileReport
+from scanner.report_normalize import is_test_rel_path
+from scanner.registry import ext_map_ref
 from scanner.walker import GitignoreFilter, walk_project
+from scanner.version import VERSION as SERVICE_VERSION
 
 
-# Version string exposed by the lightweight HTTP service contract.
-SERVICE_VERSION = "0.1.0"
-_ALLOWED_ROOT_ENV = "EXTRACT_PROJECT_SPEC_ALLOWED_ROOT"
+_ALLOWED_ROOT_ENV = "MAP_PROJECT_ALLOWED_ROOT"
+_MAX_BODY_BYTES = 1024 * 1024
+_MAX_SCAN_FILES = 10000
+_MAX_SCAN_BYTES = 3_000_000_000
+_MAX_RESPONSE_BYTES = 32_000_000
 
 
 class RouteRegistry:
@@ -81,18 +89,15 @@ def _normalize_file_path(path: str) -> str:
 
 
 def _allowed_root() -> str:
-    """Return the configured allowlisted API root, or an empty string when unset."""
+    """Return the real path of the configured root, defaulting to the working directory."""
     configured = os.environ.get(_ALLOWED_ROOT_ENV, "").strip()
-    if not configured:
-        return ""
-    return os.path.normpath(os.path.abspath(configured))
+    return os.path.normcase(os.path.realpath(configured or os.getcwd()))
 
 
 def _enforce_allowed_path(abs_path: str) -> None:
     """Reject paths that escape the configured API allowlist root."""
     allowed = _allowed_root()
-    if not allowed:
-        return
+    abs_path = os.path.normcase(os.path.realpath(abs_path))
     try:
         common = os.path.commonpath([allowed, abs_path])
     except ValueError as exc:
@@ -101,20 +106,32 @@ def _enforce_allowed_path(abs_path: str) -> None:
         raise PermissionError(f"Path is outside allowed API root: {abs_path}")
 
 
-def _collect_file_reports(root: str) -> List[FileReport]:
-    """Scan a root directory and return parsed file reports."""
+def _collect_file_reports(root: str, *, max_files: int = _MAX_SCAN_FILES,
+                          max_total_bytes: int = _MAX_SCAN_BYTES) -> List[FileReport]:
+    """Scan a root directory and return parsed file reports within server limits."""
     gi = GitignoreFilter(root, root_only=True)
     file_reports: List[FileReport] = []
-    for abs_path, rel_path in walk_project(root, gi):
-        report = dict(parse_file_report(abs_path))
+    files = walk_project(root, gi, max_files=max_files, max_total_bytes=max_total_bytes,
+                         validate_path=_enforce_allowed_path)
+    for abs_path, _ in files:
+        _enforce_allowed_path(abs_path)
+    reports = parse_file_reports([path for path, _ in files])
+    for (abs_path, rel_path), parsed in zip(files, reports):
+        report = dict(parsed)
         report["path"] = rel_path.replace("\\", "/")
+        if is_test_rel_path(report["path"]):
+            report["flow"] = []
         file_reports.append(report)
     return file_reports
 
 
 def _read_json_body(handler: BaseHTTPRequestHandler) -> Any:
     """Decode the request body as JSON when a payload is present."""
+    if handler.headers.get("Transfer-Encoding"):
+        raise ValueError("Transfer-Encoding is not supported.")
     length = int(handler.headers.get("Content-Length") or 0)
+    if length < 0 or length > _MAX_BODY_BYTES:
+        raise ValueError(f"Content-Length must be between 0 and {_MAX_BODY_BYTES} bytes.")
     if length <= 0:
         return None
     raw = handler.rfile.read(length)
@@ -122,7 +139,7 @@ def _read_json_body(handler: BaseHTTPRequestHandler) -> Any:
         return None
     try:
         return json.loads(raw.decode("utf-8"))
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ValueError(f"Request body must be valid JSON: {exc}") from exc
 
 
@@ -186,6 +203,8 @@ def _filter_exposure(exposure: Dict[str, Any], minimum: float) -> Dict[str, Any]
     filtered = dict(exposure)
     formats = filtered.get("formats")
     if isinstance(formats, dict):
+        formats = dict(formats)
+        filtered["formats"] = formats
         for direction in ("produce", "consume"):
             buckets = formats.get(direction)
             if not isinstance(buckets, dict):
@@ -203,12 +222,21 @@ def _filter_exposure(exposure: Dict[str, Any], minimum: float) -> Dict[str, Any]
     return filtered
 
 
+def _published_graph_schema() -> Dict[str, Any]:
+    """Load the same graph schema in a checkout or installed distribution."""
+    local = Path(__file__).with_name("graph.schema.json")
+    if local.is_file():
+        return json.loads(local.read_text(encoding="utf-8"))
+    resource = importlib.resources.files("map_project").joinpath("graph.schema.json")
+    return json.loads(resource.read_text(encoding="utf-8"))
+
+
 def build_service_openapi() -> Dict[str, Any]:
     """Build the static OpenAPI contract for the stdlib HTTP service."""
-    return {
+    contract = {
         "openapi": "3.1.0",
         "info": {
-            "title": "extract_project_spec service API",
+            "title": "map_project service API",
             "version": SERVICE_VERSION,
             "description": "HTTP wrapper around the local extractor for health checks, single-file parsing, and project scans.",
         },
@@ -339,6 +367,9 @@ def build_service_openapi() -> Dict[str, Any]:
                         "include_exposure": {"type": "boolean", "default": True},
                         "include_graph": {"type": "boolean", "default": False},
                         "include_openapi": {"type": "boolean", "default": False},
+                        "max_files": {"type": "integer", "minimum": 1, "maximum": _MAX_SCAN_FILES, "default": _MAX_SCAN_FILES},
+                        "max_total_bytes": {"type": "integer", "minimum": 1, "maximum": _MAX_SCAN_BYTES, "default": _MAX_SCAN_BYTES},
+                        "max_response_bytes": {"type": "integer", "minimum": 1, "maximum": _MAX_RESPONSE_BYTES, "default": _MAX_RESPONSE_BYTES},
                     },
                 },
                 "ScanProjectResponse": {
@@ -359,12 +390,31 @@ def build_service_openapi() -> Dict[str, Any]:
             }
         },
     }
+    contract["components"]["schemas"]["SemanticGraph"] = _published_graph_schema()
+    for route, operation, summary, schema in (
+        ("/api/graph", "exportGraph", "Export the semantic graph for a project", {"$ref": "#/components/schemas/SemanticGraph"}),
+        ("/api/openapi", "exportProjectOpenAPI", "Export the project's generated OpenAPI document", {"type": "object"}),
+    ):
+        contract["paths"][route] = {"post": {
+            "operationId": operation, "summary": summary,
+            "parameters": [{"name": "min_confidence", "in": "query", "schema": {"type": "number", "minimum": 0, "maximum": 1}}],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ScanProjectRequest"}}}},
+            "responses": {"200": {"description": "Generated project export.", "content": {"application/json": {"schema": schema}}}},
+        }}
+    for path in ("/api/parse-file", "/api/scan", "/api/graph", "/api/openapi"):
+        responses = contract["paths"][path]["post"]["responses"]
+        for code, description in (("400", "Invalid request or resource limit exceeded."),
+                                  ("403", "Path is outside the allowed root."),
+                                  ("404", "Path does not exist."),
+                                  ("500", "Internal service error.")):
+            responses[code] = {"description": description}
+    return contract
 
 
 @api.route("/api/health", methods=["GET"])
 def health_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]:
     """Return a simple JSON health response for container and service checks."""
-    return {"status": "ok", "service": "extract_project_spec", "version": SERVICE_VERSION}
+    return {"status": "ok", "service": "map_project", "version": SERVICE_VERSION}
 
 
 @api.route("/api/parse-file", methods=["POST"])
@@ -372,6 +422,8 @@ def parse_file_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, Any
     """Parse one file and return its normalized extractor report."""
     payload = _body_object(body)
     abs_path = _normalize_file_path(str(payload.get("path") or ""))
+    if os.path.splitext(abs_path)[1].lower() not in ext_map_ref():
+        raise ValueError("No parser is registered for this file extension.")
     report = parse_file_report(abs_path)
     return {"path": abs_path, "confidence": _report_confidence(report), "report": report}
 
@@ -389,7 +441,15 @@ def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, A
     include_graph = bool(payload.get("include_graph", False))
     include_openapi = bool(payload.get("include_openapi", False))
 
-    file_reports = _collect_file_reports(root)
+    def scan_limit(name: str, ceiling: int) -> int:
+        value = payload.get(name, ceiling)
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= ceiling:
+            raise ValueError(f"{name} must be an integer between 1 and {ceiling}.")
+        return value
+
+    max_response_bytes = scan_limit("max_response_bytes", _MAX_RESPONSE_BYTES)
+    file_reports = _collect_file_reports(root, max_files=scan_limit("max_files", _MAX_SCAN_FILES),
+                                         max_total_bytes=scan_limit("max_total_bytes", _MAX_SCAN_BYTES))
     filtered_reports = [
         report
         for report in file_reports
@@ -417,7 +477,27 @@ def scan_project_handler(_query: Dict[str, List[str]], body: Any) -> Dict[str, A
             response["graph"] = export_graph_json(graph, project_name=project_name)
         if include_openapi:
             response["openapi"] = build_openapi_31(graph, project_name=project_name)
+    if len(json.dumps(response, indent=2, ensure_ascii=False).encode("utf-8")) > max_response_bytes:
+        raise ValueError(f"Scan response exceeds the {max_response_bytes} byte limit.")
     return response
+
+
+@api.route("/api/graph", methods=["POST"])
+def graph_export_handler(query: Dict[str, List[str]], body: Any) -> Dict[str, Any]:
+    """Return the filtered, schema-versioned semantic graph for one root."""
+    payload = dict(_body_object(body))
+    payload.update(include_graph=True, include_openapi=False, include_structure=False,
+                   include_exposure=False, include_file_reports=False)
+    return scan_project_handler(query, payload)["graph"]
+
+
+@api.route("/api/openapi", methods=["POST"])
+def project_openapi_handler(query: Dict[str, List[str]], body: Any) -> Dict[str, Any]:
+    """Return generated project OpenAPI, distinct from the service contract."""
+    payload = dict(_body_object(body))
+    payload.update(include_graph=False, include_openapi=True, include_structure=False,
+                   include_exposure=False, include_file_reports=False)
+    return scan_project_handler(query, payload)["openapi"]
 
 
 @api.route("/openapi.json", methods=["GET"])
@@ -429,7 +509,12 @@ def openapi_handler(_query: Dict[str, List[str]], _body: Any) -> Dict[str, Any]:
 class ApiRequestHandler(BaseHTTPRequestHandler):
     """HTTP request handler that dispatches JSON routes from the registry."""
 
-    server_version = "extract_project_spec-api/0.1"
+    server_version = "map_project-api/0.1"
+
+    def setup(self) -> None:
+        """Bound the time spent waiting for an HTTP client to send data."""
+        super().setup()
+        self.connection.settimeout(15)
 
     def do_GET(self) -> None:  # noqa: N802
         """Handle GET requests using the registered route table."""
@@ -469,9 +554,13 @@ class ApiRequestHandler(BaseHTTPRequestHandler):
     def _send_common_headers(self) -> None:
         """Write shared CORS and JSON response headers for all API responses."""
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        origin = self.headers.get("Origin")
+        allowed = {item.strip() for item in os.environ.get("MAP_PROJECT_CORS_ORIGINS", "").split(",") if item.strip()}
+        if origin and origin in allowed:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 
     def _send_json(self, status: HTTPStatus, payload: Dict[str, Any]) -> None:
         """Send a JSON payload with the given HTTP status and content-length header."""
@@ -483,10 +572,20 @@ class ApiRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def serve_api(host: str = "127.0.0.1", port: int = 8000) -> None:
+def _is_loopback(host: str) -> bool:
+    """Return whether a bind address is explicitly loopback."""
+    try:
+        return host.lower() == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def serve_api(host: str = "127.0.0.1", port: int = 8000, *, allow_remote: bool = False) -> None:
     """Start the stdlib HTTP API server and block until interrupted."""
+    if not _is_loopback(host) and not allow_remote:
+        raise ValueError("non-loopback binding requires allow_remote=True")
     server = ThreadingHTTPServer((host, port), ApiRequestHandler)
-    print(f"extract_project_spec API listening on http://{host}:{port}")
+    print(f"map_project API listening on http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -497,11 +596,14 @@ def serve_api(host: str = "127.0.0.1", port: int = 8000) -> None:
 
 def main() -> None:
     """Parse CLI arguments and launch the HTTP API server."""
-    parser = argparse.ArgumentParser(description="Serve extract_project_spec over HTTP.")
+    parser = argparse.ArgumentParser(description="Serve map_project over HTTP.")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host for the HTTP API.")
     parser.add_argument("--port", default=8000, type=int, help="Bind port for the HTTP API.")
+    parser.add_argument("--allow-remote", action="store_true", help="Explicitly allow a non-loopback bind address.")
     args = parser.parse_args()
-    serve_api(host=args.host, port=args.port)
+    if not _is_loopback(args.host) and not args.allow_remote:
+        parser.error("non-loopback binding requires --allow-remote")
+    serve_api(host=args.host, port=args.port, allow_remote=args.allow_remote)
 
 
 if __name__ == "__main__":

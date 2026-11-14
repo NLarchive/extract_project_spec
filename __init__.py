@@ -1,4 +1,4 @@
-"""Public API for extract_project_spec."""
+"""Public API for map_project."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from analysis.feature_exposure import build_exposure
 from analysis.semantic_graph import build_openapi_31, build_semantic_graph, build_structure_json, export_graph_json
 from scanner.registry import register_parser
 
-# Public package version mirrored by the CLI and HTTP API surface.
-VERSION = "0.1.0"
+# Public package version shared with distribution metadata and the HTTP API.
+from scanner.version import VERSION
 
 __all__ = [
     "VERSION",

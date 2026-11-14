@@ -6,7 +6,7 @@
     {
       "name": "psf/requests",
       "sha": "v2.32.3",
-      "path": "D:\\tool\\extract_project_spec\\benchmarks\\repos\\requests",
+      "path": "D:\\tool\\map_project\\benchmarks\\repos\\requests",
       "parsers": {
         "python_parser": {
           "hits": 8,
@@ -19,7 +19,7 @@
     {
       "name": "pallets/flask",
       "sha": "3.0.3",
-      "path": "D:\\tool\\extract_project_spec\\benchmarks\\repos\\flask",
+      "path": "D:\\tool\\map_project\\benchmarks\\repos\\flask",
       "parsers": {
         "python_parser": {
           "hits": 3,
@@ -32,7 +32,7 @@
     {
       "name": "local/css-php-sql-fixtures",
       "sha": "local-fixture-v1",
-      "path": "D:\\tool\\extract_project_spec\\benchmarks\\fixtures\\css_php_sql",
+      "path": "D:\\tool\\map_project\\benchmarks\\fixtures\\css_php_sql",
       "parsers": {
         "css_parser": {
           "hits": 3,

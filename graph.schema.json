@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Semantic graph",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project",
+    "meta",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "project": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "nodeCount",
+        "edgeCount",
+        "nodeKinds",
+        "edgeKinds"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "file",
+          "line",
+          "start_line",
+          "end_line",
+          "parser",
+          "trustLevel",
+          "confidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "start_line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "end_line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "kind",
+          "confidence",
+          "direct"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "exact",
+              "strong-inferred",
+              "weak-inferred"
+            ]
+          },
+          "direct": {
+            "type": "boolean"
+          },
+          "column": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Zero-based call-site column in the parser source."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "calls"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "file",
+                "line"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "unresolved_calls": {
+      "type": "array",
+      "description": "Call sites that cannot be represented as a resolved calls edge.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "line",
+          "callee",
+          "inside",
+          "reason"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "callee": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inside": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "module_scope",
+              "unrecognized_caller",
+              "unresolved_callee",
+              "ambiguous_callee",
+              "dynamic_callee"
+            ]
+          },
+          "column": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Zero-based call-site column in the parser source."
+          }
+        }
+      }
+    }
+  }
+}

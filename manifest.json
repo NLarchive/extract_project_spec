@@ -1,0 +1,26 @@
+{
+  "id": "map_project",
+  "version": "0.1.0",
+  "kind": "tool",
+  "description": "Scan a project folder and describe its structure (files, symbols, relations, routes), as a semantic graph and an OpenAPI document.",
+  "entry": "main.py",
+  "transports": [
+    "cli",
+    "mcp",
+    "http"
+  ],
+  "python": ">=3.11",
+  "requires": {
+    "python_packages": [
+      "PyYAML",
+      "tree-sitter",
+      "tree-sitter-languages"
+    ],
+    "executables": [
+      "node"
+    ]
+  },
+  "imports_other_units": false,
+  "tests": "pytest -q",
+  "schema": "schema.json"
+}

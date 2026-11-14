@@ -8,6 +8,8 @@ Returns list of dicts: name, type, parent, signature, docstring, line.
 
 from __future__ import annotations
 
+from parsers.line_numbers import line_number as _lineno, unknown_ranges
+
 import re
 from typing import Any, Dict, List
 
@@ -29,14 +31,6 @@ _CONST_RE = re.compile(
 _JAVADOC_RE = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)
 
 
-def _lineno(content: str, offset: int) -> int:
-    """Convert character offset into a 1-based line number.
-
-    @param content: Full file content.
-    @param offset: Character offset to convert.
-    @returns: 1-based line number.
-    """
-    return content.count("\n", 0, offset) + 1
 
 
 def _javadoc_summary(raw: str) -> str:
@@ -149,4 +143,4 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             }
         )
 
-    return entries
+    return unknown_ranges(entries)

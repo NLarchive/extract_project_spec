@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import os
-from typing import FrozenSet, List, Optional, Set, Tuple
+from typing import Callable, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 __all__ = [
     "GitignoreFilter",
@@ -205,8 +205,17 @@ class GitignoreFilter:
         return result
 
 
-def walk_project(root: str, gi: GitignoreFilter) -> List[Tuple[str, str]]:
-    """Walk a project tree and collect all non-ignored files."""
+def walk_project(root: str, gi: GitignoreFilter, *, max_files: Optional[int] = None,
+                 max_total_bytes: Optional[int] = None,
+                 exclude_paths: Optional[Iterable[str]] = None,
+                 validate_path: Optional[Callable[[str], None]] = None) -> List[Tuple[str, str]]:
+    """Walk a project tree with optional file-count and aggregate-size bounds."""
+    if max_files is not None and max_files < 1:
+        raise ValueError("max_files must be positive")
+    if max_total_bytes is not None and max_total_bytes < 1:
+        raise ValueError("max_total_bytes must be positive")
+    skipped = {os.path.normcase(os.path.abspath(path)) for path in (exclude_paths or [])}
+    total_bytes = 0
     collected: List[Tuple[str, str]] = []
     for dirpath, dirnames, filenames in os.walk(root):
         gi.maybe_load(dirpath)
@@ -219,8 +228,19 @@ def walk_project(root: str, gi: GitignoreFilter) -> List[Tuple[str, str]]:
             if fname in _ALWAYS_SKIP_FILES:
                 continue
             abs_path = os.path.join(dirpath, fname)
-            if gi.is_ignored(abs_path):
+            if gi.is_ignored(abs_path) or os.path.normcase(os.path.abspath(abs_path)) in skipped:
                 continue
+            if validate_path is not None:
+                validate_path(abs_path)
+            if max_total_bytes is not None:
+                try:
+                    total_bytes += os.path.getsize(abs_path)
+                except FileNotFoundError:
+                    continue
+                if total_bytes > max_total_bytes:
+                    raise ValueError(f"Scan exceeds the {max_total_bytes} total-byte limit.")
+            if max_files is not None and len(collected) >= max_files:
+                raise ValueError(f"Scan exceeds the {max_files} file limit.")
             rel_path = os.path.relpath(abs_path, root)
             collected.append((abs_path, rel_path))
     return collected
@@ -241,14 +261,20 @@ def _build_flat_listing(
     root: str,
     gi: GitignoreFilter,
     output_path: Optional[str] = None,
+    exclude_paths: Optional[Iterable[str]] = None,
+    max_files: Optional[int] = None,
+    max_total_bytes: Optional[int] = None,
 ) -> List[str]:
     """Return a flat sorted listing of directories and files under a root."""
-    files = walk_project(root, gi)
-    skip_norm = os.path.normcase(os.path.normpath(output_path)) if output_path else None
+    exclusions = list(exclude_paths or []) + ([output_path] if output_path else [])
+    files = walk_project(root, gi, max_files=max_files, max_total_bytes=max_total_bytes, exclude_paths=exclusions)
+    skipped = {os.path.normcase(os.path.normpath(path)) for path in (exclude_paths or [])}
+    if output_path:
+        skipped.add(os.path.normcase(os.path.normpath(output_path)))
     dirs: Set[str] = set()
     file_paths: List[str] = []
     for abs_path, rel_path in files:
-        if skip_norm and os.path.normcase(os.path.normpath(abs_path)) == skip_norm:
+        if os.path.normcase(os.path.normpath(abs_path)) in skipped:
             continue
         rel_norm = os.path.normpath(rel_path)
         parent = os.path.dirname(rel_norm)
@@ -274,11 +300,15 @@ def _build_folder_structure_lines(
     root: str,
     gi: GitignoreFilter,
     output_path: Optional[str] = None,
+    exclude_paths: Optional[Iterable[str]] = None,
+    max_files: Optional[int] = None,
+    max_total_bytes: Optional[int] = None,
 ) -> List[str]:
     """Return the rendered folder structure listing using relative paths."""
     return [
         rel_path.replace("\\", "/")
-        for rel_path in _build_flat_listing(root, gi, output_path=output_path)
+        for rel_path in _build_flat_listing(root, gi, output_path=output_path, exclude_paths=exclude_paths,
+                                    max_files=max_files, max_total_bytes=max_total_bytes)
     ]
 
 
@@ -286,9 +316,13 @@ def build_folder_structure_lines(
     root: str,
     gi: GitignoreFilter,
     output_path: Optional[str] = None,
+    exclude_paths: Optional[Iterable[str]] = None,
+    max_files: Optional[int] = None,
+    max_total_bytes: Optional[int] = None,
 ) -> List[str]:
     """Return the rendered folder structure listing using relative paths."""
-    return _build_folder_structure_lines(root, gi, output_path=output_path)
+    return _build_folder_structure_lines(root, gi, output_path=output_path, exclude_paths=exclude_paths,
+                                         max_files=max_files, max_total_bytes=max_total_bytes)
 
 
 def _build_tree(

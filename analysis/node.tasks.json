@@ -1,0 +1,857 @@
+{
+  "$schema": "../task-graph.schema.json",
+  "template_type": "component_task_graph",
+  "version": "1.0",
+  "description": "Component view; root task graph is authoritative.",
+  "parent_graph": "../node.tasks.json",
+  "project": {
+    "name": "map_project",
+    "description": "Static project structure extractor with shipped semantic graph and OpenAPI exports, now advancing through app decomposition and trust-alignment hardening.",
+    "start_date": "2026-05-01",
+    "end_date": "2027-01-13",
+    "status": "In Progress",
+    "timezone": "UTC",
+    "currency": "USD",
+    "budget": 0,
+    "budget_spent": 0,
+    "graph_end": {
+      "mode": "handoff",
+      "summary": "This graph closes the semantic indexing and contract-export wave, then hands the deliverable to packaging, release automation, or downstream integration work.",
+      "next_step": "After semantic graph and OpenAPI exports are stable, move the project into packaging and adoption work instead of reopening the extraction dependency chain.",
+      "next_graph": "Release packaging and semantic index adoption graph",
+      "success_signal": "Canonical graph exports, typed endpoint contracts, and validation tests are stable enough for downstream tools to consume without scraping Markdown.",
+      "owner": "Project Manager",
+      "maintenance_rhythm": "Reopen only when a new parser family or contract surface needs canonical-model support."
+    },
+    "project_manager": {
+      "name": "Repository Maintainer",
+      "email": "maintainer@example.invalid"
+    },
+    "stakeholders": [
+      {
+        "name": "Automation Consumers",
+        "email": "automation@example.invalid",
+        "role": "Stakeholder"
+      },
+      {
+        "name": "Documentation Consumers",
+        "email": "docs@example.invalid",
+        "role": "Stakeholder"
+      }
+    ],
+    "tags": [
+      "extractor",
+      "semantic-graph",
+      "openapi",
+      "static-analysis",
+      "parser-trust"
+    ],
+    "milestones": [],
+    "sprints": [],
+    "risks": [
+      {
+        "name": "Dynamic import and alias resolution remains ambiguous",
+        "description": "Internal symbol resolution can degrade when code relies on dynamic imports, re-export chains, or alias-heavy module patterns.",
+        "probability": "Medium",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Grade relations as exact, strong inferred, or weak inferred; retain evidence snippets and confidence so unresolved edges remain honest instead of overclaimed.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Schema inference may overstate API contracts",
+        "description": "Route discovery and serializer hints may expose shapes that are partial or framework-specific if validators are not tied back to handlers correctly.",
+        "probability": "Medium",
+        "impact": "Critical",
+        "score": "High",
+        "mitigation_plan": "Prefer explicit models and schema files first, require evidence sources on every endpoint contract, and preserve x-confidence metadata in generated OpenAPI.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Lower-trust parser families distort graph quality",
+        "description": "PHP, SQL, and CSS still rely on heuristic extraction, so promoting them into the canonical graph too early can pollute graph integrity.",
+        "probability": "High",
+        "impact": "Medium",
+        "score": "High",
+        "mitigation_plan": "Scope exact call-edge and endpoint work to Python and JS/TS first; fall back to inferred file-level edges with reduced confidence for heuristic parser families.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Benchmark drift hides regressions in semantic quality",
+        "description": "Current benchmarks emphasize parser extraction accuracy more than semantic graph correctness and contract stability.",
+        "probability": "Medium",
+        "impact": "Medium",
+        "score": "Medium",
+        "mitigation_plan": "Add semantic graph fixtures, OpenAPI snapshots, and confidence-ranking assertions to the test and benchmark layers before release packaging.",
+        "owner": "QA Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Monolithic app.py coupling slows safe iteration",
+        "description": "Routing, parser dispatch, extraction, and HTML rendering are still tightly coupled in app.py, increasing regression risk for isolated feature work.",
+        "probability": "High",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Complete module extraction into scanner and reporting packages with compatibility exports and focused unit tests before additional feature scope.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Unhardened HTTP API exposes local files",
+        "description": "Opt-in allowlist, always-on CORS headers and no size/time limits allow unintended file-structure disclosure if the service is reachable.",
+        "probability": "Medium",
+        "impact": "Critical",
+        "score": "High",
+        "mitigation_plan": "Secure defaults (loopback bind, cwd allowlist on realpath, no CORS), request limits, and tests for each rejection path.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Published confidence overstates real accuracy",
+        "description": "Measured confidence for several parser families comes from a tiny fixture and a stale results file, so trust levels may be optimistic.",
+        "probability": "High",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Broaden the corpus, record provenance and sample size, treat fixture-only measurements as fallback, and gate on staleness.",
+        "owner": "QA Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Release blocked by unverified install path",
+        "description": "Clean-environment validation is blocked by missing dependencies and registry access; the flat package layout with top-level subpackage imports may fail once installed.",
+        "probability": "Medium",
+        "impact": "High",
+        "score": "High",
+        "mitigation_plan": "Resolve the blocker with a network-enabled runner, run installed-wheel tests in CI, and add the release gate milestone.",
+        "owner": "Platform Operator",
+        "status": "Open"
+      },
+      {
+        "name": "Tracking file drifts from reality",
+        "description": "No automation checks node.tasks.json, so milestone/sprint state, IDs and paths already disagree with the repo.",
+        "probability": "High",
+        "impact": "Medium",
+        "score": "High",
+        "mitigation_plan": "Add the integrity validator to pytest and CI.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      },
+      {
+        "name": "Untrusted input causes slow or unbounded scans",
+        "description": "Regex-based parsers and the HTTP API have no demonstrated time or size budgets.",
+        "probability": "Medium",
+        "impact": "Medium",
+        "score": "Medium",
+        "mitigation_plan": "Time-budget property tests, configurable file/byte caps and visible skip diagnostics.",
+        "owner": "Repository Maintainer",
+        "status": "Open"
+      }
+    ],
+    "change_log": [
+      {
+        "change_id": "CHG-001",
+        "date": "2026-05-09",
+        "requested_by": "Repository Maintainer",
+        "description": "Shipped baseline platform upgrades: AST-backed JS/TS parsing, parser trust metadata, public API exports, plugin registration, HTML output, and benchmark scaffolding.",
+        "impact": "Expanded the extractor from Markdown-only reporting into a more reusable analysis platform with confidence-aware behavior.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-002",
+        "date": "2026-05-10",
+        "requested_by": "Architecture Review",
+        "description": "Adopt a canonical semantic model for nodes, typed edges, endpoint contracts, and schema linkage before generating relations graphs or OpenAPI output.",
+        "impact": "Reorients future work away from file-level hint rendering toward machine-readable graph exports and contract generation from normalized semantic indexes.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-003",
+        "date": "2026-05-10",
+        "requested_by": "Repository Maintainer",
+        "description": "Corrected node.tasks.json from a generic starter template to a project-specific roadmap that reflects shipped work and the new semantic graph roadmap.",
+        "impact": "Restores task tracking integrity so future planning, review, and automation reflect the real project state.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer"
+      },
+      {
+        "change_id": "CHG-004A",
+        "date": "2026-05-10",
+        "description": "Completed Wave 1-3: canonical semantic model, symbol table, call graph extraction (Python + JS/TS), endpoint records, schema linkage, graph JSON / OpenAPI 3.1 export, and 19 new contract tests.",
+        "status": "Approved",
+        "impact": "High",
+        "history_note": "Former top-level CHG-004 referred to a different change than project.change_log CHG-004; retained with a distinct ID."
+      },
+      {
+        "change_id": "CHG-004",
+        "date": "2026-05-11",
+        "requested_by": "Repository Maintainer",
+        "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics.",
+        "impact": "Converts the project from CLI-only delivery into a container-ready local service with more accurate self-reporting.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer",
+        "merged_history": [
+          {
+            "date": "2026-05-11",
+            "description": "Added a built-in HTTP API, checked-in service OpenAPI contract, Docker runtime assets, and refined self-scan completeness heuristics so the project reports its own delivery surface accurately.",
+            "status": "Approved",
+            "impact": "High",
+            "history_note": "Former top-level CHG-005 described the same service delivery as project CHG-004; project entry retained as primary.",
+            "previous_change_id": "CHG-005"
+          }
+        ]
+      },
+      {
+        "change_id": "CHG-006",
+        "date": "2026-05-15",
+        "requested_by": "Architecture Review",
+        "description": "Started Wave 5 architecture hardening to decompose app.py, align parser confidence with benchmark evidence, and surface fallback-quality diagnostics.",
+        "impact": "Shifts roadmap from feature expansion to reliability, testability, and trust-signal correctness with explicit progress tracking.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer",
+        "merged_history": [
+          {
+            "date": "2026-05-15",
+            "description": "Started Wave 5 architecture hardening: app.py decomposition, benchmark-derived confidence planning, parser fallback visibility, OpenAPI drift control, and integration test isolation.",
+            "status": "Approved",
+            "impact": "High",
+            "history_note": "Former top-level entry retained for provenance; project entry is primary.",
+            "previous_change_id": "CHG-006"
+          }
+        ]
+      },
+      {
+        "change_id": "CHG-007",
+        "date": "2026-05-15",
+        "requested_by": "Repository Maintainer",
+        "description": "Completed all Critical/High Wave 5 tasks: scanner/reporting decomposition shims, benchmark-derived confidence metadata, parser fallback diagnostics, and integration-test isolation defaults.",
+        "impact": "Delivers the highest-priority reliability and trust-alignment objectives while leaving medium-priority OpenAPI source unification as the remaining Wave 5 item.",
+        "status": "Approved",
+        "approved_by": "Repository Maintainer",
+        "merged_history": [
+          {
+            "date": "2026-05-15",
+            "description": "Completed Wave 5 Critical/High execution: scanner/reporting decomposition shims, benchmark confidence loop wiring, fallback diagnostics, and integration-test separation defaults.",
+            "status": "Approved",
+            "impact": "High",
+            "history_note": "Former top-level entry retained for provenance; project entry is primary.",
+            "previous_change_id": "CHG-007"
+          }
+        ]
+      },
+      {
+        "change_id": "CHG-008",
+        "date": "2026-11-04",
+        "description": "Documented the OpenAPI publishing workflow and corrected release package and test configuration; clean-environment validation remains.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-009",
+        "date": "2026-11-04",
+        "description": "Recorded the proposed Wave 6-8 review and follow-up tasks; findings require verification against the implementation.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-010",
+        "date": "2026-11-04",
+        "description": "Hardened HTTP defaults, corrected tree-sitter compatibility and standards lookup, and recorded wheel JS dependency and test-isolation findings.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-011",
+        "date": "2026-11-05",
+        "description": "Bundled Babel for isolated wheel installs, added an installed-wheel CI check and expanded API tests, fixed confidence filtering mutation, and reconciled Wave 5/6 lifecycle state.",
+        "status": "Approved",
+        "impact": "High"
+      },
+      {
+        "change_id": "CHG-012",
+        "date": "2026-11-05",
+        "description": "Added task graph schema and validation, fixed workflow trigger parsing and disappearing-file handling, and validated rebuilt distributions and test suites.",
+        "status": "Approved",
+        "impact": "High"
+      }
+    ],
+    "closure": {
+      "actual_end_date": null,
+      "delivered_on_time": null,
+      "delivered_on_budget": null,
+      "lessons_learned": [
+        "Parser trust and evidence need to remain attached to semantic exports, not just human-readable report sections.",
+        "A canonical intermediate model is the cleanest way to keep Markdown, structure JSON, graph exports, and API contracts consistent.",
+        "Heuristic parser families should degrade confidence explicitly instead of being presented as equivalent to AST-backed extraction."
+      ],
+      "sign_off_by": null,
+      "sign_off_date": null
+    },
+    "actual_hours_provenance": "Historical actual_hours values are unverified planning figures, not independently measured time."
+  },
+  "categories": [
+    {
+      "name": "Platform",
+      "description": "Core extraction, registry, packaging, and architectural foundation work.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Semantic Graph",
+      "description": "Canonical node, edge, symbol-resolution, and graph export work.",
+      "parent_category_name": null
+    },
+    {
+      "name": "API Contracts",
+      "description": "Endpoint discovery, schema linkage, and OpenAPI generation.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Quality",
+      "description": "Contract tests, snapshots, graph integrity validation, and benchmarks.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Documentation",
+      "description": "Specs, README guidance, and release-facing documentation.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Operations",
+      "description": "Container runtime, service hosting, and delivery-surface hardening.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Security",
+      "description": "API hardening, supply-chain, resource limits and threat modelling.",
+      "parent_category_name": null
+    },
+    {
+      "name": "Project Governance",
+      "description": "Task-file integrity, change history, milestone/sprint hygiene.",
+      "parent_category_name": null
+    }
+  ],
+  "workers": [
+    {
+      "name": "Repository Maintainer",
+      "email": "maintainer@example.invalid",
+      "role": "Developer",
+      "skills": [
+        "Python",
+        "JavaScript",
+        "Static analysis",
+        "Architecture"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 40,
+      "timezone": "UTC"
+    },
+    {
+      "name": "QA Maintainer",
+      "email": "qa@example.invalid",
+      "role": "QA Engineer",
+      "skills": [
+        "Pytest",
+        "Contract testing",
+        "Snapshots",
+        "Benchmarking"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 20,
+      "timezone": "UTC"
+    },
+    {
+      "name": "Platform Operator",
+      "email": "ops@example.invalid",
+      "role": "DevOps",
+      "skills": [
+        "Docker",
+        "HTTP services",
+        "Runtime packaging"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 10,
+      "timezone": "UTC"
+    }
+  ],
+  "required_fields": [
+    "project.name",
+    "project.start_date",
+    "project.end_date",
+    "project.status",
+    "project.timezone",
+    "project.currency",
+    "project.project_manager",
+    "tasks[].task_name",
+    "tasks[].start_date",
+    "tasks[].end_date",
+    "tasks[].due_date",
+    "tasks[].priority",
+    "tasks[].status",
+    "tasks[].progress_percentage"
+  ],
+  "tasks": [
+    {
+      "task_name": "Add graph JSON and OpenAPI snapshot tests plus a checked-in graph schema",
+      "description": "The Done task 'Expand semantic graph and contract test coverage' lists graph-integrity and OpenAPI snapshot tests, but tests/test_snapshots.py snapshots only the flat listing, relations, flow, app.py defs and two sibling-repo files. Unlike the service contract (openapi.json), the exported graph JSON has no published JSON Schema, so downstream consumers have nothing to validate against.",
+      "acceptance_criteria": [
+        "JSON Schema for export_graph_json output is checked in and versioned",
+        "Snapshot tests cover the exported graph JSON and the build_openapi_31 output for a deterministic in-repo fixture project",
+        "Tests validate real exports against the schema",
+        "Schema/graph version field is bumped by a test-enforced rule when the shape changes",
+        "Graph schema validates location-bearing graph fixtures and call edges; graph output is byte-stable, relative and contains no machine-specific absolute paths."
+      ],
+      "category_name": "Quality",
+      "sprint_name": "",
+      "start_date": "2026-11-19",
+      "end_date": "2026-11-25",
+      "due_date": "2026-11-25",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 95,
+      "estimated_hours": 8,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "snapshots",
+        "graph-json",
+        "json-schema",
+        "openapi",
+        "F13"
+      ],
+      "related_paths": [
+        "analysis/semantic_graph.py",
+        "tests/test_snapshots.py",
+        "tests/test_contracts.py",
+        "openapi.json",
+        "README.md",
+        "graph.schema.json",
+        "tests/test_graph_contract.py"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_snapshots.py tests/test_contracts.py"
+        ],
+        "expected_outputs": [
+          "graph.schema.json",
+          "tests/__snapshots__"
+        ],
+        "success_signal": "Any change to graph or OpenAPI export shape fails a snapshot or schema test."
+      },
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Export graph JSON and OpenAPI 3.1 from the canonical model",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Author and publish graph JSON Schema",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-21"
+        },
+        {
+          "name": "Add deterministic fixture project and snapshots",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-24"
+        },
+        {
+          "name": "Add schema validation tests",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-11-25"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Graph schema ships in the wheel and is validated for the fixture graph. End-to-end graph determinism is tested; complete adversarial schema and OpenAPI snapshot coverage remains."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Checked in deterministic graph and OpenAPI fixture snapshots, added schema validation and a version-to-schema digest test. Complete the parent privacy acceptance after adversarial path review."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Graph/OpenAPI snapshots and schema version-digest tests pass. Real export and adversarial path validation improved; keep parent open until the graph privacy contract is fully verified."
+        }
+      ],
+      "parent_task_name": "Add graph JSON and OpenAPI snapshot tests plus a checked-in graph schema"
+    },
+    {
+      "task_name": "Complete semantic graph location, determinism, and path-privacy contract",
+      "description": "Complete and verify parser symbol ranges, call-site fidelity, POSIX-relative path privacy, and deterministic graph export contracts for downstream static-analysis consumers.",
+      "acceptance_criteria": [
+        "All supported Python and JS/TS definitions have complete inclusive spans including decorators or export statements; regex definitions report unknown ends.",
+        "All calls retain valid enclosing symbol and call-site location; investigate and document unresolved and module-level calls.",
+        "Validate the published schema and audit all exported strings for absolute paths on realistic input.",
+        "Two independent CLI scans of an unchanged snapshot yield byte-identical LF graph JSON.",
+        "Enforce line-helper deduplication and verify schema packaging."
+      ],
+      "category_name": "Quality",
+      "sprint_name": "",
+      "start_date": "2026-11-19",
+      "end_date": "2026-11-25",
+      "due_date": "2026-11-25",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": null,
+      "progress_percentage": 85,
+      "estimated_hours": 8,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "snapshots",
+        "graph-json",
+        "json-schema",
+        "symbol-ranges",
+        "path-privacy",
+        "F13"
+      ],
+      "related_paths": [
+        "analysis/semantic_graph.py",
+        "parsers/line_numbers.py",
+        "tests/test_graph_contract.py",
+        "graph.schema.json"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_graph_contract.py tests/test_parsers.py"
+        ],
+        "expected_outputs": [
+          "graph.schema.json"
+        ],
+        "success_signal": "All graph and parser contract tests pass, including end-to-end byte and privacy checks."
+      },
+      "assigned_workers": [
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        }
+      ],
+      "reviewer": {
+        "name": "Repository Maintainer",
+        "email": "maintainer@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Preserve unresolved and module-level call-site evidence with explicit resolution status",
+          "status": "In Progress",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 3,
+          "due_date": "2026-11-25"
+        },
+        {
+          "name": "Resolve duplicate symbol IDs and nested declaration attribution",
+          "status": "In Progress",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-11-25"
+        },
+        {
+          "name": "Define and test privacy handling for arbitrary absolute paths in exported content",
+          "status": "In Progress",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-11-25"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Python, JS and TS span tests, repeated call-site and same-name method tests, scan-root removal, two independent LF-identical CLI exports, schema validation and wheel resource packaging verified. Remaining: unresolved/module-level and duplicate-symbol calls are omitted or ambiguous; arbitrary absolute paths embedded in source evidence can still leak and require a documented redaction policy and adversarial tests. Repository self-scan: schema-valid, 859 nodes and 2167 edges, no Windows drive paths found in string values. Default tests: 129 passed; integration: 38 passed. Tests used an ACL workaround and excluded an inaccessible temporary directory."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Added explicit unresolved/module-scope/dynamic/ambiguous call records, distinct same-line call columns, nested Python and JS declarations, distinct duplicate IDs with scope-based parent links, and conservative absolute-path redaction. Tests cover these cases; remaining work includes unusual language forms, rigorous adversarial privacy coverage, and avoiding recursion limits for deep JS syntax."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Verification: 149 default tests passed, 38 integration tests passed; schema-valid repository graph from two independent scans was byte-identical with 2222 valid edges and 3658 explicitly unresolved calls. Fixture snapshots, schema digest, wheel resource packaging and root/component task links verified. Windows temp-directory ACL workaround and exclusion of a previously inaccessible temp directory were required."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Expanded path privacy to adversarial Unicode, UNC, file URIs, POSIX punctuation and identifier collisions; unresolved receiver/name ambiguities no longer invent edges. Fixed explicit zero parser confidence and normalized Python and JS call columns to Unicode code points. Continue reviewing unsupported path forms and language-specific call attribution."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Fixed HTML graph fallback to emit schema-valid versioned payload and display a generic visible failure notice rather than silently implying an empty graph; regression test validates the payload without leaking exception details."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Final self-scan: 1,010 nodes, 1,645 valid edges, 4,893 explicitly unresolved call sites; two independent graph exports are byte-identical, schema-valid and LF-only with no Windows drive paths detected. Added adversarial privacy and identifier-collision tests; unusual path representations remain for review."
+        }
+      ],
+      "parent_task_name": "Complete semantic graph location, determinism, and path-privacy contract"
+    },
+    {
+      "task_name": "Make generated output deterministic and newline-stable",
+      "description": "PROJECT_SPEC.md embeds a generation timestamp and a machine-specific regeneration command, and the regenerated file uses CRLF line endings, which creates noisy diffs and defeats reproducible snapshots when the spec is committed or compared in CI.",
+      "acceptance_criteria": [
+        "--no-timestamp (or SOURCE_DATE_EPOCH support) produces byte-identical output across runs",
+        "Output is written with LF line endings on every platform, with an explicit option for CRLF",
+        "Generated spec header contains an executable command with absolute script and path arguments, runnable from any working directory on the same machine",
+        "A test generates the spec twice and asserts byte equality",
+        "Graph JSON output is LF-only and byte-identical on repeated scans of the same snapshot."
+      ],
+      "category_name": "Platform",
+      "sprint_name": "",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-12",
+      "due_date": "2026-12-12",
+      "priority": "Low",
+      "complexity": "Low",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 3,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "determinism",
+        "newlines",
+        "reproducible",
+        "F23"
+      ],
+      "related_paths": [
+        "cli/runner.py",
+        "tests/test_snapshots.py"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_deterministic_output.py tests/test_graph_contract.py"
+        ],
+        "expected_outputs": [
+          "tests/test_snapshots.py"
+        ],
+        "success_signal": "Two consecutive runs produce identical bytes."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Add flags and LF default",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 2,
+          "due_date": "2026-12-11"
+        },
+        {
+          "name": "Add double-run equality test",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 1,
+          "due_date": "2026-12-12"
+        },
+        {
+          "name": "Make cross-drive regeneration instructions actionable",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 1,
+          "due_date": "2026-12-12"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Graph JSON is LF-only and byte-identical across independent fixture CLI scans. Markdown timestamp, header portability and newline requirements remain."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Added no-timestamp, LF default and CRLF option, stable headers and generated-artifact exclusion; repeated scans and mixed newlines tested. Different Windows drives still require a documented placeholder in the regeneration command and need an actionable cross-drive design."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Cross-drive commands are now executable and tested, retaining absolute paths with an explicit portability notice. Same-drive paths stay relative. Universal relative-only headers remain impossible for cross-drive locations; task remains open against that strict acceptance."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Closed the cross-drive design explicitly: a relative path cannot cross Windows volumes, so those commands retain quoted absolute paths with a portability notice. Same-drive headers remain relative. Regression tests execute regenerated commands and verify LF/CRLF and repeated output equality."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Integrated verification: 267 default tests passed, 38 integration tests passed, 6 snapshots passed; 5 strict expected failures remain for documented Java/Kotlin issues. Windows temp ACL workaround used."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-14",
+          "text": "User requested absolute script, root, and path arguments so the header command runs from any working directory; reproducibility remains byte-stable for the same paths, while headers are intentionally machine-specific."
+        }
+      ],
+      "parent_task_name": "Make generated output deterministic and newline-stable"
+    },
+    {
+      "task_name": "Expose graph JSON and OpenAPI export through the HTTP API",
+      "description": "The existing POST /api/scan already returns graph JSON and generated OpenAPI using include_graph and include_openapi. Evaluate whether dedicated endpoints add value, and address confidence filtering, response limits, schema and contract coverage for HTTP exports.",
+      "acceptance_criteria": [
+        "New allowlist-guarded endpoints return graph JSON and the generated OpenAPI 3.1 for a root, honoring min_confidence",
+        "Endpoints are added to the served and committed service contract and covered by the drift test",
+        "Responses reuse the published graph schema",
+        "Large responses support a size cap or streaming option"
+      ],
+      "category_name": "API Contracts",
+      "sprint_name": "",
+      "start_date": "2026-12-17",
+      "end_date": "2026-12-22",
+      "due_date": "2026-12-22",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 8,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "http-api",
+        "graph-json",
+        "openapi",
+        "export",
+        "F25"
+      ],
+      "related_paths": [
+        "api_server.py",
+        "openapi.json",
+        "analysis/semantic_graph.py",
+        "tests/test_app.py",
+        "tests/test_graph_contract.py",
+        "graph.schema.json",
+        "README.md"
+      ],
+      "verification": {
+        "strategy": "test",
+        "commands": [
+          "python -m pytest -q tests/test_graph_contract.py tests/test_api_security.py",
+          "python -m pytest -q -m integration tests/test_app.py::AppIntegrationTests::test_service_openapi_matches_committed_contract"
+        ],
+        "expected_outputs": [
+          "openapi.json"
+        ],
+        "success_signal": "Consumers can fetch graph and OpenAPI over HTTP with the same safety limits as scan."
+      },
+      "assigned_workers": [
+        {
+          "name": "Repository Maintainer",
+          "email": "maintainer@example.invalid",
+          "role": "Developer"
+        },
+        {
+          "name": "QA Maintainer",
+          "email": "qa@example.invalid",
+          "role": "QA Engineer"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [
+        {
+          "predecessor_task_name": "Expand HTTP API test coverage beyond health and scan",
+          "type": "FS",
+          "lag_days": 0
+        },
+        {
+          "predecessor_task_name": "Add graph JSON and OpenAPI snapshot tests plus a checked-in graph schema",
+          "type": "FS",
+          "lag_days": 0
+        }
+      ],
+      "subtasks": [
+        {
+          "name": "Implement endpoints and size caps",
+          "status": "Done",
+          "assigned_to": "Repository Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-12-21"
+        },
+        {
+          "name": "Update contract and tests",
+          "status": "Done",
+          "assigned_to": "QA Maintainer",
+          "estimated_hours": 4,
+          "due_date": "2026-12-22"
+        }
+      ],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Existing allowlist-guarded /api/scan flags already expose graph JSON and generated OpenAPI, and honor min_confidence. Added a regression test validating the published graph schema and filtered response. Dedicated endpoint design and a response-size cap or streaming remain."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Added allowlist-guarded /api/graph and /api/openapi endpoints with min_confidence filtering and a configurable serialized response-size cap. Served/checked-in OpenAPI embeds the published graph schema; handler and HTTP tests validate filtering, schema, limits and errors. Verified schema loading from the built wheel. The response cap is checked after construction in memory."
+        },
+        {
+          "author": "Repository review",
+          "date": "2026-11-13",
+          "text": "Final local verification: 242 default tests and 38 integration tests passed before the final allowlist-order safeguard; 63 focused scanner/API/flow tests passed after it. Dedicated endpoints and response cap were also exercised over HTTP."
+        }
+      ],
+      "parent_task_name": "Expose graph JSON and OpenAPI export through the HTTP API"
+    }
+  ]
+}

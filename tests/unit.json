@@ -1,0 +1,44 @@
+[
+ {
+  "name": "scan_lists_the_files",
+  "tool": "map_project__scan",
+  "args": {
+   "root": "$FOLDER"
+  },
+  "expect": {
+   "/files_indexed": 5,
+   "/project": "folder"
+  }
+ },
+ {
+  "name": "graph_matches_its_contract",
+  "tool": "map_project__graph",
+  "args": {
+   "root": "$FOLDER"
+  },
+  "valid": "project-graph",
+  "expect": {
+   "/project": "folder"
+  }
+ },
+ {
+  "name": "parse_one_file_reports_confidence",
+  "tool": "map_project__parse_file",
+  "args": {
+   "path": "$FOLDER/calc.py"
+  },
+  "expect": {
+   "/confidence": 0.88
+  }
+ },
+ {
+  "name": "openapi_document_version",
+  "tool": "map_project__openapi",
+  "args": {
+   "root": "$FOLDER"
+  },
+  "expect": {
+   "/openapi": "3.1.0"
+  }
+ }
+]

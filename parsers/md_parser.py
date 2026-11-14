@@ -7,6 +7,8 @@ Returns list of dicts: name, type, parent, signature, docstring, line
   type ∈ {'frontmatter', 'heading-1', 'heading-2', 'heading-3', 'heading-4'}
 """
 
+from parsers.line_numbers import line_number as _lineno, unknown_ranges
+
 import re
 from typing import List, Dict, Any, Set, Tuple
 
@@ -26,14 +28,6 @@ _LEVEL_MAP = {1: "heading-1", 2: "heading-2", 3: "heading-3", 4: "heading-4"}
 # ── Helpers ────────────────────────────────────────────────────────────────
 
 
-def _lineno(content: str, offset: int) -> int:
-    """Convert a character offset into a 1-based line number.
-
-    @param content: Full Markdown source text.
-    @param offset: Character offset within content.
-    @returns: 1-based line number for the given offset.
-    """
-    return content.count("\n", 0, offset) + 1
 
 
 # ── Public API ─────────────────────────────────────────────────────────────
@@ -136,4 +130,4 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             seen.add(key)
             deduped.append(r)
 
-    return deduped
+    return unknown_ranges(deduped)

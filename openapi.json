@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "extract_project_spec service API",
+    "title": "map_project service API",
     "version": "0.1.0",
     "description": "HTTP wrapper around the local extractor for health checks, single-file parsing, and project scans."
   },
@@ -53,6 +53,18 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request or resource limit exceeded."
+          },
+          "403": {
+            "description": "Path is outside the allowed root."
+          },
+          "404": {
+            "description": "Path does not exist."
+          },
+          "500": {
+            "description": "Internal service error."
           }
         }
       }
@@ -95,6 +107,18 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request or resource limit exceeded."
+          },
+          "403": {
+            "description": "Path is outside the allowed root."
+          },
+          "404": {
+            "description": "Path does not exist."
+          },
+          "500": {
+            "description": "Internal service error."
           }
         }
       }
@@ -113,6 +137,108 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/graph": {
+      "post": {
+        "operationId": "exportGraph",
+        "summary": "Export the semantic graph for a project",
+        "parameters": [
+          {
+            "name": "min_confidence",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanProjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated project export.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticGraph"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or resource limit exceeded."
+          },
+          "403": {
+            "description": "Path is outside the allowed root."
+          },
+          "404": {
+            "description": "Path does not exist."
+          },
+          "500": {
+            "description": "Internal service error."
+          }
+        }
+      }
+    },
+    "/api/openapi": {
+      "post": {
+        "operationId": "exportProjectOpenAPI",
+        "summary": "Export the project's generated OpenAPI document",
+        "parameters": [
+          {
+            "name": "min_confidence",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanProjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated project export.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or resource limit exceeded."
+          },
+          "403": {
+            "description": "Path is outside the allowed root."
+          },
+          "404": {
+            "description": "Path does not exist."
+          },
+          "500": {
+            "description": "Internal service error."
           }
         }
       }
@@ -198,6 +324,24 @@
           "include_openapi": {
             "type": "boolean",
             "default": false
+          },
+          "max_files": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 10000
+          },
+          "max_total_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3000000000,
+            "default": 3000000000
+          },
+          "max_response_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32000000,
+            "default": 32000000
           }
         }
       },
@@ -240,6 +384,209 @@
           },
           "openapi": {
             "type": "object"
+          }
+        }
+      },
+      "SemanticGraph": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Semantic graph",
+        "type": "object",
+        "required": [
+          "schema_version",
+          "project",
+          "meta",
+          "nodes",
+          "edges"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "schemaVersion": {
+            "const": "1.0"
+          },
+          "project": {
+            "type": "string"
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "nodeCount",
+              "edgeCount",
+              "nodeKinds",
+              "edgeKinds"
+            ]
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "file",
+                "line",
+                "start_line",
+                "end_line",
+                "parser",
+                "trustLevel",
+                "confidence"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "start_line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target",
+                "kind",
+                "confidence",
+                "direct"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "enum": [
+                    "exact",
+                    "strong-inferred",
+                    "weak-inferred"
+                  ]
+                },
+                "direct": {
+                  "type": "boolean"
+                },
+                "column": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Zero-based call-site column in the parser source."
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "calls"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "file",
+                      "line"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "unresolved_calls": {
+            "type": "array",
+            "description": "Call sites that cannot be represented as a resolved calls edge.",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "callee",
+                "inside",
+                "reason"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "callee": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "inside": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "reason": {
+                  "enum": [
+                    "module_scope",
+                    "unrecognized_caller",
+                    "unresolved_callee",
+                    "ambiguous_callee",
+                    "dynamic_callee"
+                  ]
+                },
+                "column": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Zero-based call-site column in the parser source."
+                }
+              }
+            }
           }
         }
       }

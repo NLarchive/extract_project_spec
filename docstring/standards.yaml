@@ -1,12 +1,12 @@
 # docstring/standards.yaml
-# Universal Docstring Quality Standard for extract_project_spec
+# Universal Docstring Quality Standard for map_project
 # ──────────────────────────────────────────────────────────────
 # Read by docstring_checker.py.
 # Regenerate PROJECT_SPEC.md with --docstring-check to see quality annotations.
 version: "1.0"
 
 description: >
-  Universal docstring quality standard for extract_project_spec.
+  Universal docstring quality standard for map_project.
   Defines summary, parameter, and return documentation requirements
   per language. All code symbols (functions, methods, classes) are
   checked; structural items (CSS selectors, JSON keys, headings) are

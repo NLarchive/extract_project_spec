@@ -9,6 +9,8 @@ Returns list of dicts: name, type, parent, signature, docstring, line
   type ∈ {'class', 'interface', 'trait', 'method', 'function', 'constant'}
 """
 
+from parsers.line_numbers import line_number as _lineno, unknown_ranges
+
 import re
 from typing import List, Dict, Any, Tuple
 
@@ -105,14 +107,6 @@ def _walk(node: Any):
 # ── Helpers ────────────────────────────────────────────────────────────────
 
 
-def _lineno(content: str, offset: int) -> int:
-    """Convert a character offset into a 1-based line number.
-
-    @param content: Full PHP source text.
-    @param offset: Character offset within content.
-    @returns: 1-based line number for the given offset.
-    """
-    return content.count("\n", 0, offset) + 1
 
 
 def _phpdoc_summary(raw: str) -> str:
@@ -369,4 +363,4 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             continue
         seen_keys.add(key)
         deduped.append(item)
-    return deduped
+    return unknown_ranges(deduped)

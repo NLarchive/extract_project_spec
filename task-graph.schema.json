@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project task graph",
+  "type": "object",
+  "required": ["project", "tasks", "categories", "workers", "required_fields"],
+  "properties": {
+    "project": {
+      "type": "object",
+      "required": ["name", "start_date", "end_date", "status", "timezone", "currency", "project_manager"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "start_date": {"type": "string", "format": "date"},
+        "end_date": {"type": "string", "format": "date"},
+        "status": {"enum": ["Not Started", "Planning", "In Progress", "On Hold", "Completed", "Cancelled"]},
+        "change_log": {"type": "array", "items": {"type": "object", "required": ["change_id"]}}
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task_name", "start_date", "end_date", "due_date", "priority", "status", "progress_percentage"],
+        "properties": {
+          "task_name": {"type": "string", "minLength": 1},
+          "start_date": {"type": "string", "format": "date"},
+          "end_date": {"type": "string", "format": "date"},
+          "due_date": {"type": "string", "format": "date"},
+          "priority": {"enum": ["Critical", "High", "Medium", "Low"]},
+          "status": {"enum": ["Not Started", "In Progress", "Blocked", "In Review", "Done", "Cancelled"]},
+          "progress_percentage": {"type": "number", "minimum": 0, "maximum": 100},
+          "dependencies": {"type": "array", "items": {"type": "object", "required": ["predecessor_task_name"]}}
+        }
+      }
+    },
+    "categories": {"type": "array", "items": {"type": "object", "required": ["name"]}},
+    "workers": {"type": "array", "items": {"type": "object", "required": ["name"]}},
+    "required_fields": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,4 +1,4 @@
-"""Canonical semantic graph model for extract_project_spec.
+"""Canonical semantic graph model for map_project.
 
 Defines the typed intermediate model that separates symbol discovery,
 relation resolution, and contract generation from rendered Markdown output.
@@ -51,12 +51,16 @@ build_canonical_endpoints(graph)          ->  List[CanonicalEndpoint]
 from __future__ import annotations
 
 import os
+import json
+import hashlib
+import ntpath
 import re
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
 from scanner.report_contracts import FileReport
+from scanner.version import VERSION
 
 
 # ── Enumerations ──────────────────────────────────────────────────────────────
@@ -123,6 +127,8 @@ class SemanticNode:
     evidence: str = ""
     parent_id: Optional[str] = None
     properties: Dict[str, Any] = field(default_factory=dict)
+    start_line: Optional[int] = None
+    end_line: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize this node to a JSON-safe dictionary.
@@ -139,6 +145,8 @@ class SemanticNode:
             "trustLevel": self.trust_level,
             "confidence": round(self.confidence, 4),
         }
+        d["start_line"] = self.start_line
+        d["end_line"] = self.end_line
         if self.evidence:
             d["evidence"] = self.evidence[:200]
         if self.parent_id:
@@ -160,6 +168,7 @@ class SemanticEdge:
     evidence: str = ""
     parser: str = ""
     source_line: int = 0
+    source_column: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize this edge to a JSON-safe dictionary.
@@ -179,6 +188,8 @@ class SemanticEdge:
             d["parser"] = self.parser
         if self.source_line:
             d["sourceLine"] = self.source_line
+        if self.source_column is not None:
+            d["column"] = self.source_column
         return d
 
 
@@ -258,6 +269,10 @@ class SymbolTable:
         """
         return list(self._by_file.get(file_path, []))
 
+    def by_name(self, name: str) -> List[SemanticNode]:
+        """Return the indexed declarations with this exact name."""
+        return list(self._by_name.get(name, []))
+
     def all_nodes(self) -> List[SemanticNode]:
         """Return all indexed nodes in insertion order.
 
@@ -305,8 +320,10 @@ class SemanticGraph:
     def __init__(self) -> None:
         """Initialize an empty semantic graph."""
         self.symbols = SymbolTable()
+        self.root = ""
+        self.unresolved_calls: List[Dict[str, Any]] = []
         self.edges: List[SemanticEdge] = []
-        self._edge_keys: Set[Tuple[str, str, str]] = set()
+        self._edge_keys: Set[Tuple[str, str, str, int, Optional[int]]] = set()
 
     def add_node(self, node: SemanticNode) -> None:
         """Add a node to the graph; silently deduplicates by ID.
@@ -316,11 +333,13 @@ class SemanticGraph:
         self.symbols.add(node)
 
     def add_edge(self, edge: SemanticEdge) -> None:
-        """Add an edge, deduplicating by (source, target, kind).
+        """Add an edge, preserving distinct call-site lines.
 
         @param edge: SemanticEdge to add.
         """
-        key = (edge.source_id, edge.target_id, edge.kind.value)
+        key = (edge.source_id, edge.target_id, edge.kind.value,
+               edge.source_line if edge.kind == EdgeKind.CALLS else 0,
+               edge.source_column if edge.kind == EdgeKind.CALLS else None)
         if key not in self._edge_keys:
             self._edge_keys.add(key)
             self.edges.append(edge)
@@ -416,6 +435,7 @@ _DEF_KIND_MAP: Dict[str, NodeKind] = {
     "method": NodeKind.METHOD,
     "constant": NodeKind.CONSTANT,
     "interface": NodeKind.CLASS,
+    "type-alias": NodeKind.CLASS,
     "trait": NodeKind.CLASS,
     "enum": NodeKind.CLASS,
 }
@@ -438,17 +458,22 @@ _MODERATE_CONFIDENCE_TRUST = {"moderate"}
 def _iter_reports(file_reports: List[Any]) -> List[Tuple[str, Dict[str, Any]]]:
     """Return normalized (path, report) tuples from typed or legacy report lists."""
     pairs: List[Tuple[str, Dict[str, Any]]] = []
+    def relative_path(value: Any) -> str:
+        path = str(value).replace("\\", "/")
+        if not path or path in {".", "./"} or path.startswith("/") or ntpath.splitdrive(path)[0] or ".." in path.split("/"):
+            raise ValueError(f"Graph paths must be project-relative file paths: {path}")
+        return path.removeprefix("./")
     for item in file_reports:
         if isinstance(item, tuple) and len(item) == 2:
             rel_path, report = item
             if isinstance(report, dict):
-                pairs.append((str(rel_path).replace("\\", "/").lstrip("./"), report))
+                pairs.append((relative_path(rel_path), report))
             continue
         if isinstance(item, dict):
-            rel_path = str(item.get("path") or "").replace("\\", "/").lstrip("./")
-            if rel_path:
-                pairs.append((rel_path, item))
-    return pairs
+            raw_path = item.get("path") or ""
+            if raw_path:
+                pairs.append((relative_path(raw_path), item))
+    return sorted(pairs, key=lambda pair: pair[0])
 
 
 def _confidence_grade(trust_level: str) -> Confidence:
@@ -487,13 +512,14 @@ def build_semantic_graph(
     @returns: Populated SemanticGraph ready for export.
     """
     graph = SemanticGraph()
+    graph.root = os.path.abspath(root) if root else ""
 
     # ── Phase 1 & 2: File + symbol nodes and DEFINES edges ────────────────────
     for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
         trust_level = str(parser_meta.get("trust_level") or "moderate")
-        parser_confidence = float(parser_meta.get("confidence") or 0.5)
+        parser_confidence = float(parser_meta["confidence"]) if parser_meta.get("confidence") is not None else 0.5
         conf_grade = _confidence_grade(trust_level)
 
         file_id = make_node_id(NodeKind.FILE, rel_posix)
@@ -525,11 +551,24 @@ def build_semantic_graph(
                 continue
 
             node_id = make_node_id(node_kind, rel_posix, defn_name, defn_parent)
+            if graph.symbols.contains(node_id):
+                base_id = f"{node_id}@{defn_line}"
+                node_id = base_id
+                suffix = 2
+                while graph.symbols.contains(node_id):
+                    node_id = f"{base_id}.{suffix}"
+                    suffix += 1
             parent_id = file_id
             if defn_parent:
-                candidate_parent_id = make_node_id(NodeKind.CLASS, rel_posix, defn_parent)
-                if graph.symbols.contains(candidate_parent_id):
-                    parent_id = candidate_parent_id
+                parent_bases = {make_node_id(kind, rel_posix, defn_parent)
+                                for kind in (NodeKind.CLASS, NodeKind.FUNCTION, NodeKind.METHOD)}
+                parents = [candidate for candidate in graph.symbols.by_file(rel_posix)
+                           if any(candidate.id == base or candidate.id.startswith(base + "@")
+                                  for base in parent_bases)
+                           and candidate.start_line is not None and candidate.end_line is not None
+                           and candidate.start_line <= defn_line <= candidate.end_line]
+                if parents:
+                    parent_id = min(parents, key=lambda item: item.end_line - item.start_line).id
 
             graph.add_node(SemanticNode(
                 id=node_id,
@@ -542,6 +581,8 @@ def build_semantic_graph(
                 confidence=parser_confidence,
                 evidence=defn_doc or defn_sig,
                 parent_id=parent_id,
+                start_line=defn.get("start_line", defn_line or None),
+                end_line=defn.get("end_line"),
             ))
 
             graph.add_edge(SemanticEdge(
@@ -612,48 +653,78 @@ def build_semantic_graph(
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
         trust_level = str(parser_meta.get("trust_level") or "moderate")
-        call_confidence = Confidence.EXACT if trust_level == "high" else Confidence.STRONG
+        call_confidence = Confidence.STRONG if trust_level == "high" else _confidence_grade(trust_level)
 
         for call in report.get("calls") or []:
             callee = str(call.get("callee") or call.get("name") or "")
             inside = str(call.get("inside") or call.get("parent") or "")
             call_line = int(call.get("line") or 0)
+            raw_column = call.get("column")
+            call_column = int(raw_column) if raw_column is not None else None
             evidence = str(call.get("evidence") or f"{callee}()")
             if not callee:
                 continue
 
-            # Resolve the source (enclosing function/method)
-            source_id = file_id
-            if inside:
-                fn_id = make_node_id(NodeKind.FUNCTION, rel_posix, inside)
-                if graph.symbols.contains(fn_id):
-                    source_id = fn_id
-                else:
-                    for node in graph.symbols.by_file(rel_posix):
-                        if node.kind == NodeKind.METHOD and node.name == inside:
-                            source_id = node.id
-                            break
+            # Locate the enclosing declaration by both name and source range.
+            # This distinguishes methods with the same name in different classes.
+            candidates = [node for node in graph.symbols.by_file(rel_posix)
+                          if node.kind in (NodeKind.FUNCTION, NodeKind.METHOD)
+                          and node.name == inside and call_line
+                          and node.start_line is not None and node.end_line is not None
+                          and node.start_line <= call_line <= node.end_line]
+            if not candidates:
+                graph.unresolved_calls.append({
+                    "file": rel_posix, "line": call_line or None, "column": call_column,
+                    "callee": callee, "inside": inside,
+                    "reason": "unrecognized_caller" if inside else "module_scope",
+                })
+                continue
+            source = min(candidates, key=lambda node: node.end_line - node.start_line)
+            source_id = source.id
+            if call.get("dynamic"):
+                graph.unresolved_calls.append({
+                    "file": rel_posix, "line": call_line, "column": call_column, "callee": callee,
+                    "inside": inside, "source": source_id, "reason": "dynamic_callee",
+                })
+                continue
 
-            # Resolve the callee (prefer same-file, strip dotted prefix)
+            # A name match is heuristic. Preserve ambiguous matches rather than
+            # silently choosing an unrelated declaration with the same name.
             simple_name = callee.split(".")[-1]
-            target_node = graph.symbols.resolve(
-                simple_name, rel_posix, NodeKind.FUNCTION
-            )
-            if target_node is None:
-                target_node = graph.symbols.resolve(
-                    simple_name, rel_posix, NodeKind.METHOD
-                )
-            if target_node:
+            targets = [node for node in graph.symbols.by_name(simple_name)
+                       if node.kind in (NodeKind.FUNCTION, NodeKind.METHOD)]
+            local = [node for node in targets if node.file == rel_posix]
+            targets = local or targets
+            if callee.startswith(("self.", "this.")):
+                targets = [node for node in targets if node.parent_id == source.parent_id]
+            elif "." in callee:
+                # The receiver's type/import binding is unknown; a matching
+                # suffix alone is not evidence that this is the same callable.
+                targets = []
+            else:
+                targets = [node for node in targets if node.kind == NodeKind.FUNCTION]
+                nested = [node for node in targets if node.parent_id == source.id]
+                same_scope = [node for node in targets if node.parent_id == source.parent_id]
+                targets = nested or same_scope or targets
+            if len(targets) == 1:
+                target_node = targets[0]
                 graph.add_edge(SemanticEdge(
                     source_id=source_id,
                     target_id=target_node.id,
                     kind=EdgeKind.CALLS,
-                    confidence=call_confidence,
+                    confidence=call_confidence if target_node.file == rel_posix else Confidence.WEAK,
                     direct=True,
                     evidence=evidence[:120],
                     parser=parser_name,
                     source_line=call_line,
+                    source_column=call_column,
                 ))
+            else:
+                graph.unresolved_calls.append({
+                    "file": rel_posix, "line": call_line, "column": call_column, "callee": callee,
+                    "inside": inside, "source": source_id,
+                    "reason": "ambiguous_callee" if targets else "unresolved_callee",
+                })
 
     # ── Phase 5: ROUTE nodes from API detection ───────────────────────────────
     for rel_posix, report in _iter_reports(cast(List[Any], file_reports)):
@@ -661,7 +732,7 @@ def build_semantic_graph(
         parser_meta = report.get("parser") or {}
         parser_name = str(parser_meta.get("module_name") or "unknown")
         trust_level = str(parser_meta.get("trust_level") or "moderate")
-        parser_confidence = float(parser_meta.get("confidence") or 0.5)
+        parser_confidence = float(parser_meta["confidence"]) if parser_meta.get("confidence") is not None else 0.5
 
         for api in report.get("apis") or []:
             method = str(api.get("method") or "GET").upper()
@@ -757,7 +828,9 @@ def build_semantic_graph(
 
     graph.edges = resolved_edges
     graph._edge_keys = {
-        (e.source_id, e.target_id, e.kind.value) for e in graph.edges
+        (e.source_id, e.target_id, e.kind.value, e.source_line if e.kind == EdgeKind.CALLS else 0,
+         e.source_column if e.kind == EdgeKind.CALLS else None)
+        for e in graph.edges
     }
 
     return graph
@@ -1008,8 +1081,23 @@ def export_graph_json(
     @param project_name: Display name for the root metadata field.
     @returns: JSON-safe dict with ``nodes``, ``edges``, and ``meta`` sections.
     """
-    nodes = [n.to_dict() for n in graph.get_nodes()]
+    nodes = sorted((n.to_dict() for n in graph.get_nodes()), key=lambda n: n["id"])
+    by_id = {n["id"]: n for n in nodes}
+    for node in nodes:
+        path = node["file"]
+        if (not path or path in {".", "./"} or "\\" in path or path.startswith("/")
+                or ntpath.splitdrive(path)[0] or ".." in path.split("/")):
+            raise ValueError(f"Graph node file must be a POSIX-relative file path: {path!r}")
     edges = [e.to_dict() for e in graph.get_edges()]
+    for edge in edges:
+        if edge["source"] not in by_id or edge["target"] not in by_id:
+            raise ValueError("Graph edges must reference existing nodes")
+        if edge["kind"] == "calls":
+            if by_id[edge["source"]]["kind"] not in {"function", "method"} or not edge.get("sourceLine"):
+                raise ValueError("Call edges require an enclosing callable and source line")
+            edge["file"] = by_id[edge["source"]]["file"]
+            edge["line"] = edge["sourceLine"]
+    edges.sort(key=lambda e: json.dumps(e, sort_keys=True, ensure_ascii=False))
 
     node_counts: Dict[str, int] = {}
     edge_counts: Dict[str, int] = {}
@@ -1018,18 +1106,61 @@ def export_graph_json(
     for e in graph.get_edges():
         edge_counts[e.kind.value] = edge_counts.get(e.kind.value, 0) + 1
 
-    return {
+    result = {
         "schemaVersion": "1.0",
+        "schema_version": "1.0",
         "project": project_name,
         "meta": {
             "nodeCount": len(nodes),
             "edgeCount": len(edges),
-            "nodeKinds": node_counts,
-            "edgeKinds": edge_counts,
+            "nodeKinds": dict(sorted(node_counts.items())),
+            "edgeKinds": dict(sorted(edge_counts.items())),
         },
         "nodes": nodes,
         "edges": edges,
+        "unresolved_calls": sorted(graph.unresolved_calls,
+                                   key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False)),
     }
+    # Evidence can contain machine paths copied from source text. Redact
+    # filesystem-looking tokens conservatively; declared route paths remain
+    # usable as URL paths. Relative file paths and graph identifiers are kept.
+    roots = set()
+    if graph.root and len(graph.root.rstrip("/\\")) > 2:
+        roots = {graph.root, graph.root.replace("\\", "/"), graph.root.replace("/", "\\")}
+    root_patterns = [re.compile(re.escape(value) + r"[\\/]?", re.IGNORECASE if ntpath.splitdrive(value)[0] else 0)
+                     for value in roots if value]
+    windows_path = re.compile(r"(?i)(?<![\w])(?:[a-z]:[\\/]|\\\\[^\\/\s]+[\\/])[^\s\"'<>|),;]*")
+    file_uri = re.compile(r"(?i)file://[^\s\"'<>),;]*")
+    network_path = re.compile(r"(?<![\w:/])//[^\s\"'<>|,;]+")
+    # Absolute POSIX names may contain punctuation and Unicode, not just word
+    # characters. Matching a whole path-like token is intentionally conservative.
+    unix_path = re.compile(r"(?<![\w/\]])/(?!/)(?:[^\s\"'<>|,;]+|(?=$|[\s\"']))")
+
+    def scrub(value: Any, preserve_route: bool = False) -> Any:
+        if isinstance(value, str):
+            for pattern in root_patterns:
+                value = pattern.sub(lambda match: "[project]/" if match.group(0)[-1] in "/\\" else "[project]", value)
+            value = windows_path.sub("[absolute-path]", value)
+            value = file_uri.sub("[absolute-path]", value)
+            if not preserve_route and not value.startswith("route:"):
+                value = network_path.sub("[absolute-path]", value)
+                value = unix_path.sub("[absolute-path]", value)
+            return value
+        if isinstance(value, list):
+            return [scrub(item) for item in value]
+        if isinstance(value, dict):
+            is_route = value.get("kind") == NodeKind.ROUTE.value
+            result = {}
+            for key, item in value.items():
+                cleaned = scrub(item, preserve_route=is_route and key in {"name", "path"})
+                # Redacted identifiers must stay unique and preserve references.
+                if key in {"id", "source", "target", "parentId"} and isinstance(item, str) and cleaned != item:
+                    cleaned += "#" + hashlib.sha256(item.encode("utf-8")).hexdigest()[:16]
+                result[scrub(key)] = cleaned
+            return result
+        return value
+    result = scrub(result)
+    return result
 
 
 # ── OpenAPI 3.1 export ────────────────────────────────────────────────────────
@@ -1038,7 +1169,7 @@ def export_graph_json(
 def build_openapi_31(
     graph: SemanticGraph,
     project_name: str = "Project",
-    version: str = "0.1.0",
+    version: str = VERSION,
 ) -> Dict[str, Any]:
     """Build an OpenAPI 3.1 document from the canonical semantic graph.
 
@@ -1118,7 +1249,7 @@ def build_openapi_31(
         "info": {
             "title": f"{project_name} API",
             "version": version,
-            "x-generator": "extract_project_spec",
+            "x-generator": "map_project",
             "x-confidence": "inferred",
             "x-note": (
                 "Generated by static analysis. "

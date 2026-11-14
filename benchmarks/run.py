@@ -1,4 +1,4 @@
-"""Benchmark runner for extract_project_spec.
+"""Benchmark runner for map_project.
 
 Clones fixed-SHA repositories, runs the extractor, and aggregates parser hit,
 miss, and false-positive counts from a curated expectation file when present.
@@ -303,7 +303,7 @@ def _write_accuracy_report(path: Path, results: Dict[str, Any], expectations: Di
 
 def main() -> None:
     """Run benchmark repositories, write aggregated results, and fail on regressions."""
-    parser = argparse.ArgumentParser(description="Run extract_project_spec parser benchmarks.")
+    parser = argparse.ArgumentParser(description="Run map_project parser benchmarks.")
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="Regression threshold in percent.")
     parser.add_argument("--clean", action="store_true", help="Delete cloned benchmark repositories before running.")
     parser.add_argument(
@@ -316,7 +316,22 @@ def main() -> None:
         default=str(ACCURACY_PATH),
         help="Markdown path for the published accuracy summary.",
     )
+    parser.add_argument("--check-freshness", action="store_true", help="Check committed results without running repositories.")
+    parser.add_argument("--max-age-days", type=int, default=30)
+    parser.add_argument("--fail-stale", action="store_true", help="Fail when the freshness check reports stale evidence.")
     args = parser.parse_args()
+    sys.path.insert(0, str(ROOT.parent))
+    from scanner.benchmark_provenance import freshness, parser_hashes, corpus_hash
+    from scanner.version import VERSION
+    if args.max_age_days < 1:
+        parser.error("max-age-days must be positive")
+    if args.check_freshness:
+        warnings = freshness(_load_json(RESULTS_PATH, {}), ROOT.parent, args.max_age_days)
+        for warning in warnings:
+            print(f"Warning: {warning}")
+        if warnings and args.fail_stale:
+            raise SystemExit(1)
+        return
 
     if args.clean and REPOS_DIR.exists():
         shutil.rmtree(REPOS_DIR)
@@ -327,11 +342,14 @@ def main() -> None:
 
     repo_summaries: List[Dict[str, Any]] = []
     repo_scores: List[Dict[str, Dict[str, int]]] = []
+    measured_scores: List[Dict[str, Dict[str, int]]] = []
     for entry in manifest.get("repos", []):
         repo_path = _ensure_repo(entry, offline=args.offline)
         reports = _build_file_reports(repo_path)
         score = _score_repo(entry["name"], reports, expectations)
         repo_scores.append(score)
+        if not entry.get("local_path"):
+            measured_scores.append(score)
         repo_summaries.append(
             {
                 "name": entry["name"],
@@ -348,7 +366,17 @@ def main() -> None:
         "threshold_percent": args.threshold,
         "repos": repo_summaries,
         "parsers": _merge_totals(repo_scores),
+        "measured_parsers": _merge_totals(measured_scores),
     }
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT.parent, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = None
+    results["provenance"] = {"extractor_version": VERSION, "extractor_commit": commit,
+                             "corpus_hash": corpus_hash(ROOT.parent), "parser_hashes": parser_hashes(ROOT.parent)}
+    for group in ("parsers", "measured_parsers"):
+        for metrics in results[group].values():
+            metrics["sample_size"] = int(metrics.get("hits", 0) + metrics.get("misses", 0))
     regressions = _compare_with_previous(previous_results, results, args.threshold)
     threshold_violations = _check_thresholds(results, expectations)
     if regressions:

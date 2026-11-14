@@ -1,0 +1,7 @@
+{
+  "fixture": "tests/fixtures/graph_contract/example.js",
+  "count": 40,
+  "single_seconds_per_1000": 87.498,
+  "batch_seconds_per_1000": 2.83,
+  "measurement": "same small fixture repeated; wall time on measuring machine"
+}

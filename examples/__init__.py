@@ -1,1 +1,1 @@
-"""Example parsers and plugin registration snippets for extract_project_spec."""
+"""Example parsers and plugin registration snippets for map_project."""

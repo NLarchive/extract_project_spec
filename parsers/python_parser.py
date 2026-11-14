@@ -151,6 +151,13 @@ def _callee_name_from_expr(node: ast.expr) -> str:
     return ""
 
 
+def _is_static_callee(node: ast.expr) -> bool:
+    """Return whether a call target is a plain dotted name."""
+    if isinstance(node, ast.Name):
+        return True
+    return isinstance(node, ast.Attribute) and _is_static_callee(node.value)
+
+
 class _CallVisitor(ast.NodeVisitor):
     """Collect call sites from within function and method bodies.
 
@@ -158,18 +165,26 @@ class _CallVisitor(ast.NodeVisitor):
     call can be attributed to the correct containing symbol.
     """
 
-    def __init__(self) -> None:
-        """Initialize with an empty call list and function name stack."""
+    def __init__(self, lines: List[str]) -> None:
+        """Initialize the source lines and call-scope stack."""
         self.calls: List[Dict[str, Any]] = []
         self._fn_stack: List[str] = []
+        self._lines = lines
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
         """Push function name, recurse, then pop.
 
         @param node: AST FunctionDef node being visited.
         """
+        # Decorators and default arguments execute in the surrounding scope.
+        for decorator in node.decorator_list:
+            self.visit(decorator)
+        for default in (*node.args.defaults, *node.args.kw_defaults):
+            if default is not None:
+                self.visit(default)
         self._fn_stack.append(node.name)
-        self.generic_visit(node)
+        for statement in node.body:
+            self.visit(statement)
         self._fn_stack.pop()
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
@@ -177,8 +192,15 @@ class _CallVisitor(ast.NodeVisitor):
 
         @param node: AST AsyncFunctionDef node being visited.
         """
+        # Decorators and default arguments execute in the surrounding scope.
+        for decorator in node.decorator_list:
+            self.visit(decorator)
+        for default in (*node.args.defaults, *node.args.kw_defaults):
+            if default is not None:
+                self.visit(default)
         self._fn_stack.append(node.name)
-        self.generic_visit(node)
+        for statement in node.body:
+            self.visit(statement)
         self._fn_stack.pop()
 
     def visit_Call(self, node: ast.Call) -> None:
@@ -186,16 +208,28 @@ class _CallVisitor(ast.NodeVisitor):
 
         @param node: AST Call node being visited.
         """
-        if self._fn_stack:
-            callee = _callee_name_from_expr(node.func)
-            if callee:
-                self.calls.append({
-                    "callee": callee,
-                    "inside": self._fn_stack[-1],
-                    "line": node.lineno,
-                    "evidence": f"{callee}(...)",
-                })
+        callee = _callee_name_from_expr(node.func) or ast.unparse(node.func)
+        if callee:
+            self.calls.append({
+                "callee": callee,
+                "dynamic": not _is_static_callee(node.func),
+                "inside": self._fn_stack[-1] if self._fn_stack else "",
+                "line": node.lineno,
+                # AST offsets are UTF-8 bytes; export Unicode code points.
+                "column": len(self._lines[node.lineno - 1].encode("utf-8")[:node.col_offset].decode("utf-8")),
+                "evidence": f"{callee}(...)",
+            })
         self.generic_visit(node)
+
+
+def _definition_start(node: Union[ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef], lines: List[str]) -> int:
+    """Find the first decorator's @, including parenthesized decorators."""
+    if not node.decorator_list:
+        return node.lineno
+    line = min(item.lineno for item in node.decorator_list)
+    while line > 1 and not lines[line - 1].lstrip().startswith("@"):
+        line -= 1
+    return line if lines[line - 1].lstrip().startswith("@") else node.decorator_list[0].lineno
 
 
 def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
@@ -211,7 +245,7 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
         return {"defs": [], "calls": []}
 
     results: List[Dict[str, Any]] = []
-    lines = content.splitlines()
+    lines = re.split(r"\r\n|\r|\n", content)
     constant_block_doc = ""
     prev_was_constant = False
 
@@ -227,6 +261,8 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
                     "signature": _signature(node),
                     "docstring": _docstring(node),
                     "line": node.lineno,
+                    "start_line": _definition_start(node, lines),
+                    "end_line": node.end_lineno,
                 }
             )
         elif isinstance(node, ast.ClassDef):
@@ -247,6 +283,8 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
                     "signature": f"class {node.name}{base_sig}",
                     "docstring": _docstring(node),
                     "line": node.lineno,
+                    "start_line": _definition_start(node, lines),
+                    "end_line": node.end_lineno,
                     "bases": bases,
                 }
             )
@@ -260,6 +298,8 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
                             "signature": _signature(item),
                             "docstring": _docstring(item),
                             "line": item.lineno,
+                            "start_line": _definition_start(item, lines),
+                            "end_line": item.end_lineno,
                         }
                     )
         elif isinstance(node, ast.Assign):
@@ -282,6 +322,8 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
                         "signature": f"{node.targets[0].id} = ...",
                         "docstring": doc,
                         "line": node.lineno,
+                        "start_line": node.lineno,
+                        "end_line": node.end_lineno,
                     }
                 )
             else:
@@ -303,6 +345,8 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
                         "signature": f"{node.target.id}: ...",
                         "docstring": doc,
                         "line": node.lineno,
+                        "start_line": node.lineno,
+                        "end_line": node.end_lineno,
                     }
                 )
             else:
@@ -312,7 +356,56 @@ def _parse_impl(content: str, file_path: str) -> Dict[str, Any]:
             prev_was_constant = False
             constant_block_doc = ""
 
-    visitor = _CallVisitor()
+    # The main pass handles module declarations and class methods. Add
+    # definitions nested in functions, classes, and control-flow blocks.
+    recorded = {id(node) for node in tree.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            recorded.update(id(item) for item in node.body
+                            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)))
+
+    class NestedDefinitions(ast.NodeVisitor):
+        def __init__(self) -> None:
+            self.scope: List[str] = []
+            self.scope_types: List[str] = []
+
+        def visit_ClassDef(self, node: ast.ClassDef) -> None:
+            if id(node) not in recorded:
+                bases = [ast.unparse(base) for base in node.bases]
+                results.append({"name": node.name, "type": "class", "parent": ".".join(self.scope),
+                                "signature": f"class {node.name}" + (f"({', '.join(bases)})" if bases else ""),
+                                "docstring": _docstring(node), "line": node.lineno,
+                                "start_line": _definition_start(node, lines),
+                                "end_line": node.end_lineno, "bases": bases, "nested": True})
+            self.scope.append(node.name)
+            self.scope_types.append("class")
+            self.generic_visit(node)
+            self.scope.pop()
+            self.scope_types.pop()
+
+        def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+            self._visit_function(node)
+
+        def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+            self._visit_function(node)
+
+        def _visit_function(self, node: _FuncNode) -> None:
+            if id(node) not in recorded:
+                kind = "method" if self.scope_types and self.scope_types[-1] == "class" else "function"
+                results.append({"name": node.name, "type": kind, "parent": ".".join(self.scope),
+                                "signature": _signature(node), "docstring": _docstring(node),
+                                "line": node.lineno,
+                                "start_line": _definition_start(node, lines),
+                                "end_line": node.end_lineno, "nested": True})
+            self.scope.append(node.name)
+            self.scope_types.append("function")
+            self.generic_visit(node)
+            self.scope.pop()
+            self.scope_types.pop()
+
+    NestedDefinitions().visit(tree)
+    visitor = _CallVisitor(lines)
     visitor.visit(tree)
 
     return {"defs": results, "calls": visitor.calls}

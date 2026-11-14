@@ -255,7 +255,7 @@ SELECT event_id FROM analytics.fact_events;
 
             os.remove(path)
 
-    def test_js_parser_excludes_nested_arrow_functions(self):
+    def test_js_parser_scopes_nested_arrow_functions(self):
         """Arrow functions defined inside another function must not appear as top-level items."""
         js_parser = importlib.import_module("parsers.js_parser")
         content = """
@@ -269,8 +269,8 @@ export function renderWidget(root) {
             results = js_parser.parse(path)
             names = [r["name"] for r in results]
             self.assertIn("renderWidget", names)
-            self.assertNotIn("closeAll", names)
-            self.assertNotIn("onClick", names)
+            self.assertTrue(any(r["name"] == "closeAll" and r["parent"] == "renderWidget" for r in results))
+            self.assertTrue(any(r["name"] == "onClick" and r["parent"] == "renderWidget" for r in results))
         finally:
             import os
 

@@ -8,6 +8,8 @@ Returns list of dicts: name, type, parent, signature, docstring, line
   type ∈ {'section', 'css-variable', 'mixin', 'css-function', 'selector'}
 """
 
+from parsers.line_numbers import line_number as _lineno, unknown_ranges
+
 import re
 from typing import List, Dict, Any, Set
 
@@ -148,14 +150,6 @@ def _parse_with_tree_sitter(content: str) -> List[Dict[str, Any]]:
     return results
 
 
-def _lineno(content: str, offset: int) -> int:
-    """Convert a byte offset into a 1-based line number.
-
-    @param content: Full CSS source text.
-    @param offset: Character offset within content.
-    @returns: 1-based line number for the given offset.
-    """
-    return content.count("\n", 0, offset) + 1
 
 
 def parse(file_path: str) -> List[Dict[str, Any]]:
@@ -291,4 +285,4 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
         deduped.append(item)
 
     deduped.sort(key=lambda d: d["line"])
-    return deduped
+    return unknown_ranges(deduped)

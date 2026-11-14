@@ -106,16 +106,31 @@ _PY_ROUTE_RE = re.compile(
 # Keyword groups used to infer high-level flow stages from symbol names.
 _FLOW_STAGE_RULES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("input", ("read", "load", "fetch", "discover", "scan", "open")),
-    (
-        "transform",
-        (
-            "parse", "normalize", "validate", "build", "compute",
-            "format", "collect", "infer", "extract", "generate", "summar",
-        ),
-    ),
+    ("transform", ("parse", "normalize", "validate", "build", "compute",
+                   "format", "collect", "infer", "extract", "generate", "summarize", "summarise")),
     ("state", ("write", "save", "persist", "store", "cache", "sync", "update", "set")),
     ("output", ("render", "send", "display", "export", "serve", "emit")),
 )
+
+
+def _flow_verb(name: str) -> str:
+    """Return the first snake_case or camelCase word from a callable name."""
+    first = name.split("_", 1)[0]
+    match = re.match(r"[A-Z]+(?=[A-Z][a-z]|\d|$)|[A-Z]?[a-z]+", first)
+    return match.group(0).lower() if match else ""
+
+
+def _matches_flow_verb(word: str, verb: str) -> bool:
+    """Match a whole verb or common inflection, never a substring."""
+    inflections = {verb, verb + "s", verb + "ed", verb + "ing"}
+    if verb.endswith("e"):
+        inflections.update({verb[:-1] + "ed", verb[:-1] + "ing"})
+    if verb in {"set", "scan", "format", "emit"}:
+        inflections.update({verb + verb[-1] + "ed", verb + verb[-1] + "ing"})
+    if verb == "write":
+        inflections.add("written")
+    return word in inflections
+
 
 
 def compact_text(text: str, limit: int = 200) -> str:
@@ -495,24 +510,22 @@ def extract_apis(abs_path: str, content: Optional[str] = None) -> List[Dict[str,
 
 
 def infer_flow(defs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Infer high-level flow stages from parsed symbol names."""
-    flow_eligible_types = {"function", "method", "class", "interface", "trait"}
-    candidates = [
-        item.get("name", "")
-        for item in defs
-        if item.get("type") in flow_eligible_types and item.get("name")
-    ]
-    flow: List[Dict[str, Any]] = []
-    for stage, keywords in _FLOW_STAGE_RULES:
-        signals: List[str] = []
-        for name in candidates:
-            lowered = name.lower()
-            if any(keyword in lowered for keyword in keywords):
-                if name not in signals:
-                    signals.append(name)
-        if signals:
-            flow.append({"stage": stage, "signals": signals[:4]})
-    return flow
+    """Infer one flow stage per public, non-nested callable from its leading verb."""
+    signals: Dict[str, List[str]] = {stage: [] for stage, _ in _FLOW_STAGE_RULES}
+    for item in defs:
+        name = str(item.get("name") or "")
+        if (item.get("type") not in {"function", "method"} or not name
+                or name.startswith("_") or item.get("nested")
+                or any(part.startswith("_") for part in str(item.get("parent") or "").split(".") if part)):
+            continue
+        verb = _flow_verb(name)
+        for stage, keywords in _FLOW_STAGE_RULES:
+            if any(_matches_flow_verb(verb, keyword) for keyword in keywords):
+                if name not in signals[stage]:
+                    signals[stage].append(name)
+                break
+    return [{"stage": stage, "signals": signals[stage][:4]}
+            for stage, _ in _FLOW_STAGE_RULES if signals[stage]]
 
 
 def normalize_report(abs_path: str, raw: Any) -> FileReport:
@@ -537,7 +550,11 @@ def normalize_report(abs_path: str, raw: Any) -> FileReport:
         file_summary = extract_file_summary(abs_path, defs, content=shared_content)
     if not relations:
         relations = extract_relations(abs_path, content=shared_content)
-    if not flow:
+    # Without a project root, only the filename is reliable: an ancestor of
+    # the project itself may be named "tests" or "spec".
+    if is_test_rel_path(abs_path.replace("\\", "/").rsplit("/", 1)[-1]):
+        flow = []
+    elif not flow:
         flow = infer_flow(defs)
     apis = extract_apis(abs_path, content=shared_content)
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, TypedDict, cast
+from typing import Any, Dict, List, Literal, NotRequired, Optional, TypedDict, cast
 
 
 class DefEntry(TypedDict):
@@ -15,6 +15,9 @@ class DefEntry(TypedDict):
     signature: str
     docstring: str
     line: int
+    start_line: NotRequired[Optional[int]]
+    end_line: NotRequired[Optional[int]]
+    nested: NotRequired[bool]
 
 
 class RelationEntry(TypedDict):
@@ -45,6 +48,11 @@ class CallEntry(TypedDict, total=False):
     callee: str
     line: int
     fn: str
+    inside: str
+    column: int
+    parent: str
+    evidence: str
+    dynamic: bool
 
 
 class DiagnosticEntry(TypedDict):
@@ -75,6 +83,10 @@ class ParserMeta(TypedDict, total=False):
     trust_level: str
     confidence: float
     confidence_source: str
+    confidence_label: str
+    benchmark_sample_size: int
+    benchmark_date: str | None
+    benchmark_warnings: List[str]
 
 
 class FileReport(TypedDict):

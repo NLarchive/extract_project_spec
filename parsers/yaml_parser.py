@@ -53,8 +53,18 @@ def _parse_with_pyyaml(file_path: str) -> List[Dict[str, Any]]:
     """
     import yaml  # type: ignore
 
+    class WorkflowSafeLoader(yaml.SafeLoader):
+        """Use YAML 1.2 boolean spellings, keeping workflow key `on` as text."""
+
+    WorkflowSafeLoader.yaml_implicit_resolvers = {
+        key: [(tag, regex) for tag, regex in resolvers if tag != "tag:yaml.org,2002:bool"]
+        for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+    WorkflowSafeLoader.add_implicit_resolver(
+        "tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$", re.IGNORECASE), list("tTfF")
+    )
     with open(file_path, "r", encoding="utf-8", errors="replace") as fh:
-        data = yaml.safe_load(fh.read(300_000))
+        data = yaml.load(fh.read(300_000), Loader=WorkflowSafeLoader)
 
     if not isinstance(data, dict):
         return []

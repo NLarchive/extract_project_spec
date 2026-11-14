@@ -52,8 +52,6 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
     if not raw.strip():
         return []
 
-    dialect = _sniff_dialect(raw)
-
     lines = raw.splitlines()
     if not lines:
         return []
@@ -61,11 +59,20 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
     # If the first non-empty line looks like a comment, capture it as
     # a file-level description and skip it for header detection.
     comment_text: str = ""
-    while lines and re.match(r"^\s*#", lines[0]):
-        comment_text = lines.pop(0).lstrip("#").strip()
+    comment_line = 1
+    header_line = 1
+    while lines and (not lines[0].strip() or re.match(r"^\s*#", lines[0])):
+        line = lines.pop(0)
+        if line.strip():
+            comment_text = line.lstrip().lstrip("#").strip()
+            comment_line = header_line
+        header_line += 1
 
     if not lines:
         return []
+
+    # Infer from the header, so ragged data rows cannot hide its delimiter.
+    dialect = _sniff_dialect(lines[0])
 
     # Parse the header row (first non-comment line)
     try:
@@ -91,11 +98,10 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
                 "parent": "",
                 "signature": f"# {comment_text}",
                 "docstring": "",
-                "line": 1,
+                "line": comment_line,
             }
         )
 
-    header_line = 2 if comment_text else 1
     for col_idx, col_name in enumerate(headers):
         results.append(
             {

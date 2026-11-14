@@ -24,6 +24,7 @@ _MAX_FILE_BYTES = 300_000
 
 __all__ = [
     "parse_file_report",
+    "parse_file_reports",
     "parse_file",
 ]
 
@@ -132,7 +133,10 @@ def _collect_parser_diagnostics(
     return diagnostics
 
 
-def parse_file_report(abs_path: str) -> FileReport:
+_UNPARSED = object()
+
+
+def _parse_file_report(abs_path: str, raw_override: Any = _UNPARSED) -> FileReport:
     """Parse one file and return the normalized report plus derived metadata."""
     posix_path = abs_path.replace("\\", "/")
     ext = Path(abs_path).suffix.lower()
@@ -141,9 +145,23 @@ def parse_file_report(abs_path: str) -> FileReport:
         payload = empty_file_report()
         payload["path"] = posix_path
         return payload
-    if os.path.getsize(abs_path) > _MAX_FILE_BYTES:
+    try:
+        file_size = os.path.getsize(abs_path)
+    except OSError as exc:
         payload = empty_file_report()
         payload["path"] = posix_path
+        payload["diagnostics"] = [
+            _report_diagnostics.make_diagnostic("warning", "file-unavailable", f"File could not be read: {exc}")
+        ]
+        return payload
+    if file_size > _MAX_FILE_BYTES:
+        payload = empty_file_report()
+        payload["path"] = posix_path
+        payload["parser"] = {**_classify_file(abs_path, module_name), "parser_mode": "unavailable",
+                             "trust_level": "low", "confidence": 0.0, "confidence_source": "runtime-failure"}
+        code = "js-file-too-large" if module_name == "js_parser" else "file-too-large"
+        payload["diagnostics"] = [_report_diagnostics.make_diagnostic(
+            "error", code, f"Input exceeds the {_MAX_FILE_BYTES}-byte limit and was not parsed")]
         payload["defs"] = [
             {
                 "name": "(file too large \u2014 skipped)",
@@ -164,14 +182,20 @@ def parse_file_report(abs_path: str) -> FileReport:
     diagnostics: List[Dict[str, str]] = []
     try:
         raw: Any
-        if hasattr(mod, "parse_report"):
+        if raw_override is not _UNPARSED:
+            raw = raw_override
+        elif hasattr(mod, "parse_report"):
             raw = mod.parse_report(abs_path)
         else:
             raw = mod.parse(abs_path)
     except Exception as exc:  # noqa: BLE001
+        code = str(getattr(exc, "diagnostic_code", "parser-exception"))
         diagnostics.append(
-            _report_diagnostics.make_diagnostic("error", "parser-exception", f"{module_name} raised an exception: {exc}")
+            _report_diagnostics.make_diagnostic("error", code, f"{module_name} raised an exception: {exc}")
         )
+        if code.startswith("js-"):
+            parser_meta = {**parser_meta, "parser_mode": "unavailable", "trust_level": "low",
+                           "confidence": 0.0, "confidence_source": "runtime-failure"}
         raw = [
             {
                 "name": f"(parse error: {exc})",
@@ -196,6 +220,49 @@ def parse_file_report(abs_path: str) -> FileReport:
     )
     report["path"] = posix_path
     return as_file_report(report)
+
+
+def parse_file_report(abs_path: str) -> FileReport:
+    """Parse one file with normal diagnostics and trust enrichment."""
+    return _parse_file_report(abs_path)
+
+
+def parse_file_reports(paths: List[str], *, batch_size: int = 16) -> List[FileReport]:
+    """Parse a scan in input order, batching eligible JS/TS files.
+
+    Failed batches fall back to bounded per-file parsing so one invalid file
+    cannot discard successful files or their diagnostics.
+    """
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+    reports: List[Any] = [None] * len(paths)
+    pending = []
+    for index, path in enumerate(paths):
+        module = _registry.ext_map_ref().get(Path(path).suffix.lower())
+        try:
+            eligible = module == "js_parser" and os.path.getsize(path) <= _MAX_FILE_BYTES
+        except OSError:
+            eligible = False
+        if eligible:
+            pending.append((index, path))
+        else:
+            reports[index] = parse_file_report(path)
+    parser = _get_parser("js_parser") if pending else None
+    for start in range(0, len(pending), batch_size):
+        chunk = pending[start:start + batch_size]
+        try:
+            if parser is None or not hasattr(parser, "parse_reports"):
+                raise RuntimeError("Batch parser unavailable")
+            raw_reports = parser.parse_reports([path for _, path in chunk])
+            if len(raw_reports) != len(chunk):
+                raise ValueError("Batch output count does not match input")
+        except Exception:  # Per-file parsing emits actionable backend diagnostics.
+            for index, path in chunk:
+                reports[index] = parse_file_report(path)
+        else:
+            for (index, path), raw in zip(chunk, raw_reports):
+                reports[index] = _parse_file_report(path, raw)
+    return cast(List[FileReport], reports)
 
 
 def parse_file(abs_path: str) -> List[Dict[str, Any]]:

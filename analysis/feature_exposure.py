@@ -1,4 +1,4 @@
-"""Feature exposure detection for extract_project_spec.
+"""Feature exposure detection for map_project.
 
 Scans file_reports to identify:
 - Data formats a project can produce/consume (JSON, CSV, ICS, NDJSON …)

@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from typing import Any, Dict, Optional
+from scanner.benchmark_provenance import freshness, expected_sample_size
 
 _benchmark_confidence_cache: Optional[Dict[str, float]] = None
 _confidence_floor_cache: Optional[Dict[str, float]] = None
@@ -40,7 +42,7 @@ def load_benchmark_confidence(script_dir: str) -> Dict[str, float]:
         _benchmark_confidence_cache = {}
         return _benchmark_confidence_cache
 
-    parser_scores = payload.get("parsers") if isinstance(payload, dict) else {}
+    parser_scores = payload.get("measured_parsers", payload.get("parsers")) if isinstance(payload, dict) else {}
     if not isinstance(parser_scores, dict):
         _benchmark_confidence_cache = {}
         return _benchmark_confidence_cache
@@ -49,11 +51,14 @@ def load_benchmark_confidence(script_dir: str) -> Dict[str, float]:
     for module_name, metrics in parser_scores.items():
         if not isinstance(metrics, dict):
             continue
+        sample_size = expected_sample_size(metrics)
+        if not isinstance(sample_size, (int, float)) or sample_size < 10:
+            continue
         precision = metrics.get("precision")
         recall = metrics.get("recall")
-        if not isinstance(precision, (int, float)):
+        if not isinstance(precision, (int, float)) or isinstance(precision, bool) or not math.isfinite(precision):
             continue
-        if isinstance(recall, (int, float)) and (precision + recall) > 0:
+        if isinstance(recall, (int, float)) and math.isfinite(recall) and (precision + recall) > 0:
             score = (2.0 * float(precision) * float(recall)) / (float(precision) + float(recall))
         else:
             score = float(precision)
@@ -153,6 +158,20 @@ def enrich_parser_metadata(
             meta["summary"] = (
                 "YAML parsing is running in regex fallback mode; nested structure trust is reduced until PyYAML is available."
             )
+
+    try:
+        with open(os.path.join(script_dir, "benchmarks", "results.json"), encoding="utf-8") as handle:
+            evidence = json.load(handle)
+        metrics = (evidence.get("measured_parsers", evidence.get("parsers")) or {}).get(module_name) or {}
+        meta["benchmark_sample_size"] = expected_sample_size(metrics)
+        meta["benchmark_date"] = evidence.get("generated_at")
+        meta["benchmark_warnings"] = freshness(evidence, script_dir)
+    except (OSError, ValueError, TypeError, AttributeError):
+        meta["benchmark_sample_size"] = 0
+        meta["benchmark_date"] = None
+        meta["benchmark_warnings"] = ["benchmark evidence unavailable"]
+    source = str(meta.get("confidence_source") or "static")
+    meta["confidence_label"] = "floored" if "+floor" in source else "measured" if source.startswith("benchmark") else "fallback"
 
     capability = parser_capability_status(parser_module)
     meta["capability"] = capability

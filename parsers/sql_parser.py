@@ -8,6 +8,8 @@ Returns list of dicts: name, type, parent, signature, docstring, line
   type ∈ {'table', 'view', 'procedure', 'sql-function', 'index', 'trigger'}
 """
 
+from parsers.line_numbers import line_number as _lineno, unknown_ranges
+
 import re
 from typing import List, Dict, Any, Tuple
 
@@ -68,14 +70,6 @@ _PATTERNS: List[Tuple[re.Pattern[str], str]] = [
 # ── Helpers ────────────────────────────────────────────────────────────────
 
 
-def _lineno(content: str, offset: int) -> int:
-    """Convert a character offset into a 1-based line number.
-
-    @param content: Full SQL source text.
-    @param offset: Character offset within content.
-    @returns: 1-based line number for the given offset.
-    """
-    return content.count("\n", 0, offset) + 1
 
 
 def _preceding_comment(content: str, start: int) -> str:
@@ -135,4 +129,4 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             )
 
     results.sort(key=lambda d: d["line"])
-    return results
+    return unknown_ranges(results)

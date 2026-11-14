@@ -1,1 +1,1 @@
-"""Builtin parsers for extract_project_spec."""
+"""Builtin parsers for map_project."""

@@ -1,15 +1,50 @@
-# extract_project_spec
+# map_project
 
-`extract_project_spec` generates a Markdown inventory of this repository and writes it to `PROJECT_SPEC.md`.
+[![CI](https://github.com/NLarchive/map_project/actions/workflows/ci.yml/badge.svg)](https://github.com/NLarchive/map_project/actions/workflows/ci.yml)
+
+`map_project` generates a Markdown inventory of this repository and writes it to `PROJECT_SPEC.md`.
+
+## As an atomic unit (CLI and MCP)
+
+Besides its own command line and HTTP API, `map_project` speaks the same small protocol as every unit of the harness. It imports no other unit and ships its own contract.
+
+| Slot | File |
+|---|---|
+| contract (MCP `tools/list` and OpenAI functions) | `schema.json` |
+| identity | `manifest.json` |
+| entry | `main.py` |
+| protocol layer | `lib/` (operations in `lib/ops.py`, shell copied into `lib/_prims/`) |
+| cases and protocol conformance | `tests/unit.json`, `tests/test_protocol.py` |
+
+| Tool | What it does |
+|---|---|
+| `map_project__scan` | Describe a folder: files, symbols, relations, routes; optionally graph and OpenAPI. |
+| `map_project__graph` | The semantic graph only (contract `project-graph`, same as `graph.schema.json`). |
+| `map_project__openapi` | OpenAPI 3.1 document of the routes found in the code. |
+| `map_project__parse_file` | One file's normalized report and confidence. |
+
+```
+python main.py describe
+python main.py run map_project__scan --args '{"root": ".", "include_graph": true}'
+python main.py serve        # native MCP server over stdio
+```
+
+The folder named in `root` (or `path`) is the allowed root of the call, unless `MAP_PROJECT_ALLOWED_ROOT` is set. Needs Python >= 3.11, PyYAML, tree-sitter and Node.
 
 The repository now also ships:
 
-- A versioned Python API under `extract_project_spec`
+- A versioned Python API under `map_project`
 - A stdlib HTTP API under `api_server.py` with a checked-in `openapi.json` contract
 - A declarative parser registry via `register_parser(...)`
 - A self-contained HTML viewer via `--output-html`
 - A benchmark scaffold under `benchmarks/`
 - An MIT `LICENSE`
+
+JavaScript and TypeScript parsing requires Node.js. The Python distribution
+includes the Babel parser runtime (version 7.29.3, MIT licensed); no separate
+`npm install` is needed to use that parser. When updating it, update the
+locked npm dependency, copy `lib/index.js` and its license into
+`parsers/vendor/`, and verify the bundled version in a clean wheel install.
 
 The report includes:
 
@@ -131,7 +166,7 @@ Run from the repository root:
 
 ```powershell
 npm install
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md
+python map_project/app.py --root . --output PROJECT_SPEC.md
 ```
 
 `npm install` is required once so the AST-backed JS/TS parser can use the local `@babel/parser` dependency declared in `package.json`.
@@ -140,6 +175,10 @@ Available options:
 
 - `--root ROOT`: project root directory to scan
 - `--output OUTPUT`: output Markdown path
+- `--no-timestamp`: omit generation timestamps from Markdown and HTML reports for reproducible output
+- `--line-endings {lf,crlf}`: choose Markdown and HTML line endings; the default is LF on every platform
+- `--max-files N`: stop if a scanned root exceeds N files (optional)
+- `--max-total-bytes N`: stop if a scanned root exceeds N aggregate file bytes (optional)
 - `--no-tree`: skip the directory-tree section
 - `--max-depth N`: directory-tree depth limit; `0` means unlimited
 - `--missing-doc-label LABEL`: replace the default `docstring: none` label
@@ -158,31 +197,31 @@ Available options:
 Examples:
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --exclude-tests
+python map_project/app.py --root . --output PROJECT_SPEC.md --exclude-tests
 ```
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --missing-doc-label ""
+python map_project/app.py --root . --output PROJECT_SPEC.md --missing-doc-label ""
 ```
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --only-exports --exclude-data
+python map_project/app.py --root . --output PROJECT_SPEC.md --only-exports --exclude-data
 ```
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --no-relations --no-flow
+python map_project/app.py --root . --output PROJECT_SPEC.md --no-relations --no-flow
 ```
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --no-apis
+python map_project/app.py --root . --output PROJECT_SPEC.md --no-apis
 ```
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --output-html PROJECT_SPEC.html
+python map_project/app.py --root . --output PROJECT_SPEC.md --output-html PROJECT_SPEC.html
 ```
 
 ```powershell
-python extract_project_spec/app.py --root . --output PROJECT_SPEC.md --fail-on-guarded
+python map_project/app.py --root . --output PROJECT_SPEC.md --fail-on-guarded
 ```
 
 ## HTTP API
@@ -199,16 +238,38 @@ Available service routes:
 
 - `GET /api/health`: service health and version metadata
 - `POST /api/parse-file`: parse one file and return the normalized file report
-- `POST /api/scan`: scan a project root and return structure, feature exposure, and optional graph/OpenAPI payloads
+- `POST /api/scan`: scan a project root and return structure, feature exposure, and optional graph/OpenAPI payloads; optional `max_files` and `max_total_bytes` request fields can lower the server limits (10,000 files and 3,000,000,000 bytes).
+- `POST /api/graph`: return the versioned semantic graph for a project root
+- `POST /api/openapi`: return the OpenAPI document generated for a project root
 - `GET /openapi.json`: service contract for the HTTP API itself
+
+The API permits paths under its working directory by default. Set
+`MAP_PROJECT_ALLOWED_ROOT` to choose another root; resolved symlinks
+must also stay inside it. Cross-origin access is disabled unless
+`MAP_PROJECT_CORS_ORIGINS` lists exact origins separated by commas.
+Requests are limited to 1 MiB and scans to 10,000 files; client socket reads
+time out after 15 seconds. Scan and export responses default to a 32,000,000-byte
+limit, which `max_response_bytes` can lower. The cap is checked after building
+the response in memory; it is not a streaming or execution time limit.
+Non-loopback CLI binding requires `--allow-remote`; the Docker command enables
+it so the published container port can be reached. Restrict access to that port.
 
 Example request:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/scan -ContentType application/json -Body '{"root":"D:\\tool\\extract_project_spec","include_graph":true}'
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/scan -ContentType application/json -Body '{"root":"D:\\tool\\map_project","include_graph":true}'
 ```
 
-The checked-in `openapi.json` file documents this HTTP layer for external tooling and removes the self-scan gap where the project previously suggested adding an API contract.
+`api_server.build_service_openapi()` is the source of truth for the service contract. After changing it, regenerate and commit `openapi.json` with:
+
+```bash
+python -c "import json, api_server; spec = api_server.build_service_openapi(); open('openapi.json', 'w', encoding='utf-8').write(json.dumps(spec, indent=2))"
+python -m pytest -q -m integration tests/test_app.py -k service_openapi_matches_committed_contract
+```
+
+The service serves the same builder at `/openapi.json`. The release workflow regenerates the checked-in file and fails if it differs, so update the file before publishing.
+
+The default `python -m pytest -q` run excludes integration tests. Run `python -m pytest -q -m integration` for the integration suite; tests that need sibling repositories skip when those repositories are absent. Install development dependencies with `python -m pip install -e '.[dev]'` and run `npm ci` before testing. CI runs full-dependency unit tests on Python 3.11–3.13 with scanner line and branch coverage, a separate integration job, and an installed-wheel smoke test. It also runs a deliberately degraded fallback smoke test using `python -S tests/minimal_dependency_smoke.py` on each Python version; this hides site packages to exercise parser warnings when PyYAML and tree-sitter are unavailable. That smoke test does not change the supported installation policy: both are required runtime dependencies. CI runs the benchmark weekly and on manual dispatch.
 
 ## Docker
 
@@ -217,8 +278,8 @@ The repository now includes a runtime-oriented `Dockerfile` and `.dockerignore`.
 Build and run the container:
 
 ```powershell
-docker build -t extract-project-spec .
-docker run --rm -p 8000:8000 extract-project-spec
+docker build -t map-project .
+docker run --rm -p 8000:8000 map-project
 ```
 
 The image installs Python dependencies plus the local Node/Babel dependency chain so JavaScript and TypeScript parsing still works inside the container.
@@ -226,6 +287,12 @@ The image installs Python dependencies plus the local Node/Babel dependency chai
 GitHub Actions can publish the same container to GHCR through `.github/workflows/docker-publish.yml`.
 
 ## Release Packaging
+
+`scanner/version.py` is the authoritative package and service version. To bump
+it, update `VERSION` there, sync the private Node manifest and lock with
+`npm version --no-git-tag-version <VERSION>`, add the changes to `CHANGELOG.md`, regenerate
+`openapi.json` using the service builder, run the tests and build checks, then
+tag the release as `v<VERSION>`. The release workflow rejects mismatched tags.
 
 The project now has a PyPI-oriented `pyproject.toml`, source-distribution manifest, and release workflow.
 
@@ -266,14 +333,14 @@ The current trust gap is concentrated in CSS, PHP, and SQL. The migration recomm
 
 ## Automation And Agent Integration
 
-`extract_project_spec` is still CLI-first, but it now also exposes a versioned in-process Python API.
+`map_project` is still CLI-first, but it now also exposes a versioned in-process Python API.
 
 Public API quickstart:
 
 ```python
-from extract_project_spec import VERSION, build_exposure, build_structure_json, parse_file_report
+from map_project import VERSION, build_exposure, build_structure_json, parse_file_report
 
-report = parse_file_report(r"D:\tool\extract_project_spec\app.py")
+report = parse_file_report(r"D:\tool\map_project\app.py")
 print(VERSION)
 print(report["parser"]["trust_level"])
 ```
@@ -289,7 +356,8 @@ For automation and AI-agent workflows, treat these as the supported integration 
 
 Practical integration rules:
 
-- Use `--root` explicitly for deterministic scans in automation.
+- Use `--root` and `--no-timestamp` for deterministic scans in automation. Requested generated files are excluded from the scan, including Markdown, HTML, graph, OpenAPI, structure, and exposure outputs.
+- The report header shows a `python` command with absolute paths to the extractor script, project root, and path-valued options. Run it from any working directory on the same machine; update the paths if the project moves.
 - Use `GitignoreFilter(root, root_only=True)` when you intentionally target a nested tool or subproject.
 - Treat the generated `## API endpoints` section as **provider endpoints only**. Client-side `fetch()` calls are intentionally excluded so the section reflects the real server/worker contract.
 - Prefer `--structure-json` when another tool needs stable graph data instead of scraping Markdown.
@@ -312,7 +380,7 @@ Builtin parsers are now registered declaratively through `register_parser(...)` 
 Third-party parser example:
 
 ```python
-from extract_project_spec import register_parser
+from map_project import register_parser
 
 register_parser(
 	[".toml"],
@@ -442,9 +510,47 @@ That is a deliberate tradeoff to keep `PROJECT_SPEC.md` readable as an index ins
 
 Other current limitations:
 
-- **Nested functions are not extracted.** Named `function` declarations indented inside factory functions or closures are intentionally excluded. Only column-0 (top-level) function declarations are shown. Arrow functions and `const fn = function()` assignments are not yet subject to this filter.
-- **Class detection is brace-counted.** The JS parser counts opening and closing braces to find class bodies. Deeply nested generics or unusual syntax may confuse it.
+- **Nested call resolution is heuristic.** Named nested functions and arrows are extracted with their enclosing scope, but dynamic calls and anonymous callbacks may not resolve to a unique symbol.
+- **JS/TS parsing requires Node.** The bundled Babel helper parses one file per subprocess during a normal scan. Input-size and timeout guards report failures rather than treating them as successful parses; a separate batch API is available.
 - **CSV parser reads only the first 8 KB.** Large files are sniffed but column count is taken from the first row only; no row counts or data previews are generated.
 - **Relations are heuristic.** The current relations section focuses on JS/TS imports, Python imports, CSS `@import`, and HTML-linked assets. It is not a full dependency graph.
 - **Flow is heuristic.** The flow section is inferred from code-symbol names such as `read`, `build`, `write`, and `render`; it is not full semantic data-flow analysis.
 - **HTTP endpoint detection is heuristic.** The API section focuses on declared route providers such as Express-style handlers, raw Node/worker path guards, and Python route decorators. It is not a substitute for a hand-maintained OpenAPI spec.
+
+
+### Semantic graph JSON contract
+
+The graph export carries `schema_version` (currently `1.0`); the existing
+`schemaVersion` field is retained for compatibility. See [graph.schema.json](graph.schema.json).
+Node `line` is the original declaration line; `start_line` and `end_line`
+are inclusive, with a `null` end when the parser cannot determine a range.
+Call edges include the caller's node ID as `source`, and `file` and `line`
+identify the call site. When present, `column` is a zero-based Unicode code-point
+offset. Calls without a recognized enclosing caller or resolved
+target appear in `unresolved_calls` with their location and reason. File paths
+are project-relative POSIX paths using forward slashes. The export conservatively
+redacts filesystem-looking absolute paths in free text; route paths remain URL
+paths. Redaction may also hide path-like text that was not a filesystem path.
+
+Edge `confidence` uses categorical static-resolution grades:
+- `exact`: resolved directly via AST/symbol-table binding.
+- `strong-inferred`: resolved via high-confidence static heuristics (for example,
+  scoped or import-guided matching).
+- `weak-inferred`: resolved via fallback name matching or ambiguous static cues.
+
+Node `confidence` is a separate numeric parser trust score (`0.0`–`1.0`) and
+does not use these categorical grades. Edge grades describe static extractor
+confidence, not proof of runtime behavior.
+
+
+Benchmark results record the extractor version/commit, corpus and parser source
+hashes, and expected-symbol sample counts. Confidence uses measured results only
+when at least 10 expected symbols are available; local smoke fixtures are kept
+out of the measured confidence pool on new benchmark runs. The trust report and
+API metadata label measured, floored, or fallback confidence with sample size and
+measurement date. Historical results remain labeled with freshness warnings.
+
+Run `python benchmarks/run.py --check-freshness --max-age-days 30` to warn about
+old results or changed sources/corpus without cloning repositories. Add
+`--fail-stale` to make that check fail for use in CI. Re-run the full benchmark
+to replace stale evidence; the check never changes the measurement date.

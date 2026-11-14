@@ -8,12 +8,14 @@ Returns list of dicts: name, type, parent, signature, docstring, line.
 
 from __future__ import annotations
 
+from parsers.line_numbers import line_number as _lineno, unknown_ranges
+
 import re
 from typing import Any, Dict, List
 
 _PACKAGE_RE = re.compile(r"^\s*package\s+([A-Za-z_][\w.]*)", re.MULTILINE)
 _CLASS_RE = re.compile(
-    r"^\s*(?:public\s+|private\s+|internal\s+|protected\s+|abstract\s+|open\s+|sealed\s+|data\s+|enum\s+|annotation\s+|final\s+)*"
+    r"^\s*(?:public\s+|private\s+|internal\s+|protected\s+|abstract\s+|open\s+|sealed\s+|data\s+|enum\s+|annotation\s+|final\s+|inner\s+)*"
     r"(class|interface|object|enum\s+class)\s+([A-Za-z_][\w]*)",
     re.MULTILINE,
 )
@@ -29,14 +31,6 @@ _CONST_RE = re.compile(
 _KDOC_RE = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)
 
 
-def _lineno(content: str, offset: int) -> int:
-    """Convert character offset into a 1-based line number.
-
-    @param content: Full file content.
-    @param offset: Character offset to convert.
-    @returns: 1-based line number.
-    """
-    return content.count("\n", 0, offset) + 1
 
 
 def _kdoc_summary(raw: str) -> str:
@@ -157,4 +151,4 @@ def parse(file_path: str) -> List[Dict[str, Any]]:
             }
         )
 
-    return entries
+    return unknown_ranges(entries)

@@ -23,7 +23,7 @@ import pytest
 from pydantic import BaseModel, ValidationError, field_validator
 
 import app
-import extract_project_spec as eps
+import map_project as eps
 import reporting.markdown_sections as markdown_sections
 from scanner.report_contracts import SectionBundle
 import scanner.walker as walker
@@ -173,7 +173,7 @@ class TestSectionBundleContract:
     def test_section_bundle_accepts_required_fields(self) -> None:
         """Verify SectionBundle stores mandatory fields for renderers."""
         bundle = SectionBundle(
-            project_name="extract_project_spec",
+            project_name="map_project",
             generated_at="2026-05-15 17:33",
             root="/repo",
             folder_lines=["src", "src/app.py"],
@@ -196,7 +196,7 @@ class TestSectionBundleContract:
             flow_lines=["## Flow structure"],
             api_lines=["## API endpoints"],
         )
-        assert bundle.project_name == "extract_project_spec"
+        assert bundle.project_name == "map_project"
         assert bundle.file_reports[0]["path"] == "app.py"
         assert bundle.exposure_lines is None
 
@@ -1360,6 +1360,7 @@ class TestGraphExportIntegration:
             [
                 sys.executable, "-m", "app",
                 "--root", extractor_root,
+                "--output", str(tmp_path / "PROJECT_SPEC.md"),
                 "--graph-json", graph_out,
                 "--openapi", openapi_out,
             ],

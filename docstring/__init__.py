@@ -1,1 +1,1 @@
-"""Docstring quality helpers for extract_project_spec."""
+"""Docstring quality helpers for map_project."""
