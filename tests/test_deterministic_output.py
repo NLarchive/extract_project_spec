@@ -71,6 +71,8 @@ def test_header_command_runs_from_another_directory(tmp_path):
     output = project / "report.md"
     _run("--root", project, "--output", output, "--no-timestamp")
     command = output.read_text(encoding="utf-8").split("run: ", 1)[1].split(" -->", 1)[0]
+    assert command.startswith("python "), command
+    command = f'"{sys.executable}" ' + command[len("python "):]  # the interpreter running the tests, not whichever `python` is first on PATH
     result = subprocess.run(command, cwd=tmp_path, shell=True, capture_output=True)
     assert result.returncode == 0, result.stderr
 

@@ -7131,6 +7131,184 @@
         }
       ],
       "task_id": 69
+    },
+    {
+      "task_name": "Run the generated-header command with the interpreter that runs the tests",
+      "description": "test_header_command_runs_from_another_directory ran the header's `python ...` through whichever python was first on PATH, so it failed on a machine whose default python is older than 3.11 even though the suite ran fine.",
+      "acceptance_criteria": [
+        "the test passes with an older python first on PATH"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-14",
+      "due_date": "2026-11-14",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 1,
+      "actual_hours": 1,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "tests/test_deterministic_output.py"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "tests/test_deterministic_output.py"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "tests/test_deterministic_output.py"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Found when the suite ran with the system python 3.10 first on PATH; now uses sys.executable."
+        }
+      ],
+      "task_id": 70
+    },
+    {
+      "task_name": "Brace-matched end lines for Java, PHP and Kotlin symbols",
+      "description": "These regex parsers give every symbol a start line and a null end line (parsers/line_numbers.unknown_ranges). That is honest, but consumers that need exact ranges (the symbol index, line-level context) cannot use these symbols and list them as omitted.",
+      "acceptance_criteria": [
+        "functions, classes and methods in Java, PHP and Kotlin carry end_line",
+        "nested symbols give parent ranges that contain their children",
+        "strings and comments containing braces do not shift the result",
+        "anything not matched stays null, never guessed"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-30",
+      "due_date": "2026-11-30",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Not Started",
+      "blocker_reason": null,
+      "progress_percentage": 0,
+      "estimated_hours": 1,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "parsers/java_parser.py",
+        "parsers/php_parser.py",
+        "parsers/kotlin_parser.py",
+        "parsers/line_numbers.py"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "parsers/java_parser.py",
+          "parsers/php_parser.py",
+          "parsers/kotlin_parser.py",
+          "parsers/line_numbers.py"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "parsers/java_parser.py",
+          "parsers/php_parser.py",
+          "parsers/kotlin_parser.py",
+          "parsers/line_numbers.py"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Found by feeding map_project's graph to the symbol index: 3 of 3 symbols in a Java, PHP and Kotlin sample were omitted with reason no_end_line. Left open: it changes parser output and its snapshots, which are the owner's parsers."
+        }
+      ],
+      "task_id": 71
     }
   ],
   "required_fields": [
