@@ -568,6 +568,14 @@
         "description": "map_project becomes an atomic unit of the harness (protocol tools, manifest, contract), is renamed from extract_project_spec, and its task graphs are made consistent.",
         "status": "Approved",
         "impact": "High"
+      },
+      {
+        "change_id": "CHG-015",
+        "date": "2026-11-14",
+        "requested_by": "Repository Maintainer",
+        "description": "Track the graph snapshot file that the ignore rule had hidden, found by verifying a clean checkout.",
+        "status": "Approved",
+        "impact": "Low"
       }
     ],
     "closure": {
@@ -7309,6 +7317,92 @@
         }
       ],
       "task_id": 71
+    },
+    {
+      "task_name": "Commit every snapshot file; the ignore rule hid one",
+      "description": "The ignore file excluded __snapshots__, so tests/__snapshots__/test_graph_contract.ambr was never committed. A clean checkout failed test_graph_export_snapshot and test_openapi_export_snapshot ('snapshot does not exist') while the working copy passed. Found by running the unit check on a clean export of HEAD.",
+      "acceptance_criteria": [
+        "every snapshot file is tracked",
+        "the unit suite passes on a clean checkout of HEAD"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-14",
+      "due_date": "2026-11-14",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 1,
+      "actual_hours": 1,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        ".gitignore",
+        "tests/__snapshots__/test_graph_contract.ambr"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          ".gitignore",
+          "tests/__snapshots__/test_graph_contract.ambr"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "tests/test_deterministic_output.py"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Fixed by dropping the ignore rule and tracking the file."
+        }
+      ],
+      "task_id": 72
     }
   ],
   "required_fields": [
