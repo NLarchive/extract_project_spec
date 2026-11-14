@@ -502,7 +502,8 @@
           "text": "Implemented leading-verb flow rules, exclusion of tests, types and private/nested symbols, public core surface and manifest-aware CLI filtering. Added regression tests including project roots beneath an ancestor named tests; refreshed self-scan snapshots."
         }
       ],
-      "parent_task_name": "Fix flow inference, core-surface and CLI-entry false positives"
+      "parent_task_name": "Fix flow inference, core-surface and CLI-entry false positives",
+      "task_id": 1
     },
     {
       "task_name": "Add regression tests for trust policy, diagnostics, registry and walker",
@@ -604,7 +605,8 @@
           "text": "Added tests for trust boundaries, blended/floored/fallback confidence, completeness, registration conflicts and metadata, and gitignore cascade/negation/default exclusions. Fixed stale extension metadata when a parser is re-registered or an extension is claimed by another parser. Added pytest-cov and scanner line/branch reporting to CI; hosted coverage execution remains to be verified."
         }
       ],
-      "parent_task_name": "Add regression tests for trust policy, diagnostics, registry and walker"
+      "parent_task_name": "Add regression tests for trust policy, diagnostics, registry and walker",
+      "task_id": 2
     },
     {
       "task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
@@ -738,7 +740,8 @@
           "text": "File/count byte limits, oversize trust accounting and seven bounded regex-family property tests pass. After the last full run, 63 focused scanner/API/flow tests verified that path validation precedes size lookup. Hard execution deadlines and YAML fallback cases remain."
         }
       ],
-      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers"
+      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
+      "task_id": 3
     },
     {
       "task_name": "Single-source versioning, CHANGELOG, and release tag consistency",
@@ -852,7 +855,8 @@
           "text": "Built wheel and source distribution locally; verified the authoritative version module and graph schema in the wheel and changelog in the source distribution. Matching/mismatching tag tests and OpenAPI version checks pass."
         }
       ],
-      "parent_task_name": "Single-source versioning, CHANGELOG, and release tag consistency"
+      "parent_task_name": "Single-source versioning, CHANGELOG, and release tag consistency",
+      "task_id": 4
     },
     {
       "task_name": "Expose graph JSON and OpenAPI export through the HTTP API",
@@ -966,7 +970,8 @@
           "text": "Final local verification: 242 default tests and 38 integration tests passed before the final allowlist-order safeguard; 63 focused scanner/API/flow tests passed after it. Dedicated endpoints and response cap were also exercised over HTTP."
         }
       ],
-      "parent_task_name": "Expose graph JSON and OpenAPI export through the HTTP API"
+      "parent_task_name": "Expose graph JSON and OpenAPI export through the HTTP API",
+      "task_id": 5
     },
     {
       "task_name": "Add benchmark freshness gate and confidence provenance",
@@ -1034,13 +1039,7 @@
         "name": "QA Maintainer",
         "email": "qa@example.invalid"
       },
-      "dependencies": [
-        {
-          "predecessor_task_name": "Broaden the benchmark corpus to every parser family",
-          "type": "FS",
-          "lag_days": 0
-        }
-      ],
+      "dependencies": [],
       "subtasks": [
         {
           "name": "Extend results schema with provenance",
@@ -1076,9 +1075,15 @@
           "author": "Repository review",
           "date": "2026-11-13",
           "text": "Integrated verification: 267 default tests passed, 38 integration tests passed, 6 snapshots passed; 5 strict expected failures remain for documented Java/Kotlin issues. Windows temp ACL workaround used."
+        },
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Dependency on corpus broadening removed, as in the root graph (CHG-013)."
         }
       ],
-      "parent_task_name": "Add benchmark freshness gate and confidence provenance"
+      "parent_task_name": "Add benchmark freshness gate and confidence provenance",
+      "task_id": 6
     }
   ]
 }

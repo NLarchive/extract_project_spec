@@ -17,6 +17,7 @@
 # ---
 # name: TestExtractorSnapshots.test_flat_listing_snapshot
   list([
+    '.context-tools',
     '.github',
     '.github/workflows',
     'analysis',
@@ -30,6 +31,8 @@
     'docstring',
     'docstring/templates',
     'examples',
+    'lib',
+    'lib/_prims',
     'parsers',
     'reporting',
     'scanner',
@@ -37,6 +40,8 @@
     'tests/fixtures',
     'tests/fixtures/cross_language_template',
     'tests/fixtures/graph_contract',
+    'tests/support',
+    '.context-tools/policy.json',
     '.dockerignore',
     '.github/workflows/ci.yml',
     '.github/workflows/docker-publish.yml',
@@ -77,8 +82,14 @@
     'examples/custom_parser_plugin.py',
     'examples/toml_parser.py',
     'graph.schema.json',
+    'lib/__init__.py',
+    'lib/_prims/__init__.py',
+    'lib/_prims/shell.py',
+    'lib/ops.py',
     'LICENSE',
+    'main.py',
     'MANIFEST.in',
+    'manifest.json',
     'node.tasks.json',
     'openapi.json',
     'package.json',
@@ -119,6 +130,7 @@
     'scanner/trust_policy.py',
     'scanner/version.py',
     'scanner/walker.py',
+    'schema.json',
     'task-graph.schema.json',
     'tests/conftest.py',
     'tests/fixtures/cross_language_template/README.md',
@@ -135,6 +147,9 @@
     'tests/fixtures/graph_contract/example.ts',
     'tests/minimal_dependency_smoke.py',
     'tests/PARSER_KNOWN_MISSES.md',
+    'tests/support/__init__.py',
+    'tests/support/sample.py',
+    'tests/support/testing.py',
     'tests/test_api_security.py',
     'tests/test_app.py',
     'tests/test_babel_runtime.py',
@@ -148,12 +163,16 @@
     'tests/test_parser_edge_cases.py',
     'tests/test_parsers.py',
     'tests/test_property.py',
+    'tests/test_protocol.py',
     'tests/test_regex_resource_limits.py',
     'tests/test_release_version.py',
     'tests/test_scanner_regressions.py',
     'tests/test_snapshots.py',
     'tests/test_task_validation.py',
+    'tests/test_text_encoding.py',
+    'tests/test_unit_extra.py',
     'tests/test_yaml_workflow.py',
+    'tests/unit.json',
   ])
 # ---
 # name: TestExtractorSnapshots.test_flow_section_snapshot
@@ -207,6 +226,16 @@
   flow from examples/toml_parser.py:
       transform
       [transform] parse
+  
+  flow from lib/ops.py:
+      input -> transform
+      [input] scan
+      [transform] parse_file
+  
+  flow from lib/_prims/shell.py:
+      input -> output
+      [input] load_schema
+      [output] serve
   
   flow from parsers/css_parser.py:
       transform
@@ -336,6 +365,13 @@
       [import-from] scanner.report_contracts
       [import-from] cli.runner
   
+  relations from main.py:
+      [import] sys
+      [import-from] pathlib
+      [import-from] app
+      [import-from] lib._prims.shell
+      [import-from] lib.ops
+  
   relations from analysis/api_surface.py:
       [import] json
       [import] os
@@ -443,6 +479,22 @@
   relations from examples/toml_parser.py:
       [import-from] __future__
       [import] tomllib
+      [import-from] typing
+  
+  relations from lib/__init__.py:
+      [import-from] scanner.version
+  
+  relations from lib/ops.py:
+      [import] os
+      [import-from] contextlib
+      [import-from] typing
+      [import] api_server
+  
+  relations from lib/_prims/shell.py:
+      [import-from] __future__
+      [import] json
+      [import] sys
+      [import-from] pathlib
       [import-from] typing
   
   relations from parsers/css_parser.py:
@@ -780,6 +832,18 @@
       [import] reporting.markdown_sections
       [import] scanner.walker
   
+  relations from tests/test_protocol.py:
+      [import] json
+      [import] subprocess
+      [import] sys
+      [import-from] pathlib
+      [import] pytest
+      [import-from] support.sample
+      [import-from] support.testing
+      [import-from] lib.ops
+      [import-from] lib._prims.shell
+      [import] lib
+  
   relations from tests/test_regex_resource_limits.py:
       [import-from] pathlib
       [import] subprocess
@@ -828,9 +892,35 @@
       [import-from] scanner.task_validation
       [import-from] reporting.markdown_sections
   
+  relations from tests/test_text_encoding.py:
+      [import-from] pathlib
+  
+  relations from tests/test_unit_extra.py:
+      [import] json
+      [import] subprocess
+      [import] sys
+      [import-from] pathlib
+      [import] pytest
+      [import-from] lib.ops
+      [import-from] lib._prims.shell
+  
   relations from tests/test_yaml_workflow.py:
       [import] yaml
       [import-from] parsers.yaml_parser
+  
+  relations from tests/support/sample.py:
+      [import] os
+      [import] subprocess
+      [import-from] pathlib
+  
+  relations from tests/support/testing.py:
+      [import] os
+      [import-from] pathlib
+      [import] pytest
+      [import-from] support.sample
+      [import] copy
+      [import] json
+      [import] jsonschema
   
   '''
 # ---

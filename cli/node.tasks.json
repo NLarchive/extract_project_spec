@@ -507,7 +507,8 @@
           "text": "User requested absolute script, root, and path arguments so the header command runs from any working directory; reproducibility remains byte-stable for the same paths, while headers are intentionally machine-specific."
         }
       ],
-      "parent_task_name": "Make generated output deterministic and newline-stable"
+      "parent_task_name": "Make generated output deterministic and newline-stable",
+      "task_id": 1
     },
     {
       "task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
@@ -641,7 +642,8 @@
           "text": "File/count byte limits, oversize trust accounting and seven bounded regex-family property tests pass. After the last full run, 63 focused scanner/API/flow tests verified that path validation precedes size lookup. Hard execution deadlines and YAML fallback cases remain."
         }
       ],
-      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers"
+      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
+      "task_id": 2
     }
   ]
 }

@@ -93,7 +93,7 @@ class TestParseFileReportInvariants:
     """parse_file_report must never raise and must always return valid shapes."""
 
     @given(content=_text)
-    @settings(max_examples=150, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=150, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_js_file_never_raises(self, tmp_path, content):
         """Verify arbitrary JavaScript content never crashes parse_file_report.
 
@@ -112,7 +112,7 @@ class TestParseFileReportInvariants:
         assert "file_summary" in report
 
     @given(content=_text)
-    @settings(max_examples=150, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=150, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_py_file_never_raises(self, tmp_path, content):
         """Verify arbitrary Python content never crashes parse_file_report.
 
@@ -129,7 +129,7 @@ class TestParseFileReportInvariants:
         assert isinstance(report["file_summary"], str)
 
     @given(content=_text)
-    @settings(max_examples=100, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_css_file_never_raises(self, tmp_path, content):
         """Verify arbitrary CSS content never crashes parse_file_report.
 
@@ -143,7 +143,7 @@ class TestParseFileReportInvariants:
         assert isinstance(report, dict)
 
     @given(content=_text)
-    @settings(max_examples=100, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_html_file_never_raises(self, tmp_path, content):
         """Verify arbitrary HTML content never crashes parse_file_report.
 
@@ -157,7 +157,7 @@ class TestParseFileReportInvariants:
         assert isinstance(report, dict)
 
     @given(content=_text)
-    @settings(max_examples=80, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=80, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_json_file_never_raises(self, tmp_path, content):
         """Verify arbitrary JSON content never crashes parse_file_report.
 
@@ -171,7 +171,7 @@ class TestParseFileReportInvariants:
         assert isinstance(report, dict)
 
     @given(content=_text)
-    @settings(max_examples=80, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=80, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_relations_targets_are_never_blank(self, tmp_path, content):
         """Verify every produced relation has a non-blank target string.
 
@@ -186,7 +186,7 @@ class TestParseFileReportInvariants:
             assert rel.get("target", "").strip(), f"Blank target in relation: {rel}"
 
     @given(content=_text)
-    @settings(max_examples=80, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=80, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_flow_stages_are_always_valid(self, tmp_path, content):
         """Verify every inferred flow item uses a known stage name.
 
@@ -214,7 +214,7 @@ class TestGitignoreFilterInvariants:
             max_size=20,
         )
     )
-    @settings(max_examples=100, suppress_health_check=[HealthCheck.function_scoped_fixture])
+    @settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_is_ignored_always_returns_bool(self, tmp_path, patterns):
         """Verify GitignoreFilter.is_ignored always returns a boolean value.
 
@@ -238,7 +238,7 @@ class TestFormatSectionInvariants:
     """format_*_section functions must never raise and must return list[str]."""
 
     @given(report=_report_dict, rel_path=_identifier)
-    @settings(max_examples=150)
+    @settings(max_examples=150, deadline=None)
     def test_format_file_section_never_raises(self, report, rel_path):
         """Verify file-section formatting accepts arbitrary valid report dicts.
 
@@ -250,7 +250,7 @@ class TestFormatSectionInvariants:
         assert all(isinstance(ln, str) for ln in lines)
 
     @given(report=_report_dict, rel_path=_identifier)
-    @settings(max_examples=150)
+    @settings(max_examples=150, deadline=None)
     def test_format_file_section_ends_with_blank_line(self, report, rel_path):
         """Verify every formatted file section ends with a blank separator line.
 

@@ -560,6 +560,14 @@
         "description": "Resolved five status contradictions: CI workflow, HTTP API hardening and snapshot/schema tasks verified and closed; removed the false dependency of the benchmark freshness gate on corpus broadening.",
         "status": "Approved",
         "impact": "Medium"
+      },
+      {
+        "change_id": "CHG-014",
+        "date": "2026-11-14",
+        "requested_by": "Repository Maintainer",
+        "description": "map_project becomes an atomic unit of the harness (protocol tools, manifest, contract), is renamed from extract_project_spec, and its task graphs are made consistent.",
+        "status": "Approved",
+        "impact": "High"
       }
     ],
     "closure": {
@@ -659,6 +667,20 @@
       "hourly_rate": 0,
       "weekly_capacity_hours": 10,
       "timezone": "UTC"
+    },
+    {
+      "name": "Claude",
+      "email": "agent@example.invalid",
+      "role": "Developer",
+      "skills": [
+        "Python",
+        "Testing",
+        "Task graphs"
+      ],
+      "hourly_rate": 0,
+      "weekly_capacity_hours": 40,
+      "timezone": "UTC",
+      "worker_id": "claude-agent"
     }
   ],
   "tasks": [
@@ -6767,6 +6789,348 @@
       "links": [],
       "comments": [],
       "task_id": 65
+    },
+    {
+      "task_name": "Remove the wall-clock deadline from the property tests",
+      "description": "test_js_file_never_raises and its siblings assert that parsing never raises, not how fast it is, yet Hypothesis' default 200 ms deadline failed them whenever the machine was busy (the JavaScript parser starts Node).",
+      "acceptance_criteria": [
+        "property tests carry deadline=None",
+        "six parallel runs all pass"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-14",
+      "due_date": "2026-11-14",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 1,
+      "actual_hours": 1,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "tests/test_property.py"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "tests/test_property.py"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "tests/test_property.py"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Reproduced with six parallel runs (DeadlineExceeded at 220-350 ms); after the change all six pass."
+        }
+      ],
+      "task_id": 66
+    },
+    {
+      "task_name": "Refresh the self-scan snapshots after the new unit files",
+      "description": "The structure, relations and flow snapshots scan this project itself, so adding main.py, lib/, schema.json and manifest.json changed them. Regenerated; line endings kept as CRLF so the diff is the 90 added lines only.",
+      "acceptance_criteria": [
+        "snapshot tests pass",
+        "the snapshot diff only adds the new files"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-14",
+      "due_date": "2026-11-14",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 1,
+      "actual_hours": 1,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "tests/__snapshots__/test_snapshots.ambr"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "tests/__snapshots__/test_snapshots.ambr"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "tests/__snapshots__/test_snapshots.ambr"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Because the snapshots scan the repository, every added file needs a refresh; see the open task about a fixed fixture project."
+        }
+      ],
+      "task_id": 67
+    },
+    {
+      "task_name": "Mirror status changes into the component graphs",
+      "description": "analysis, cli, parsers and scanner graphs repeat the status of their parent task; closing three root tasks left one stale and the contract test caught it. Synced, plus the false benchmark dependency removed in the scanner graph.",
+      "acceptance_criteria": [
+        "test_component_task_graphs_reference_root_tasks passes",
+        "all four component graphs validate"
+      ],
+      "category_name": "Project Governance",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-14",
+      "due_date": "2026-11-14",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Done",
+      "blocker_reason": null,
+      "progress_percentage": 100,
+      "estimated_hours": 1,
+      "actual_hours": 1,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "analysis/node.tasks.json",
+        "scanner/node.tasks.json"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "analysis/node.tasks.json",
+          "scanner/node.tasks.json"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "analysis/node.tasks.json",
+          "scanner/node.tasks.json"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "manage_tasks now validates these graphs alone because it reads `parent_graph`."
+        }
+      ],
+      "task_id": 68
+    },
+    {
+      "task_name": "Snapshot a fixed fixture project instead of this repository",
+      "description": "Self-scan snapshots break each time a file is added or renamed and need a manual refresh. A small checked-in fixture project would pin the output format without that coupling.",
+      "acceptance_criteria": [
+        "snapshot tests no longer depend on this repository's file list",
+        "adding a file here does not change any snapshot"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-30",
+      "due_date": "2026-11-30",
+      "priority": "Low",
+      "complexity": "Medium",
+      "status": "Not Started",
+      "blocker_reason": null,
+      "progress_percentage": 0,
+      "estimated_hours": 1,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "tests/test_snapshots.py",
+        "tests/fixtures/"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "tests/test_snapshots.py",
+          "tests/fixtures/"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "expected_outputs": [
+          "tests/test_snapshots.py",
+          "tests/fixtures/"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "the unit suite passes with a file added",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Found while refreshing the snapshots; it changes what the snapshots prove (format, not this repository), so it is left for the owner to decide."
+        }
+      ],
+      "task_id": 69
     }
   ],
   "required_fields": [

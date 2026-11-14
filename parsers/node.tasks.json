@@ -498,7 +498,8 @@
           "text": "Regex parsers share the line helper and a regression check prevents local _lineno definitions. Other helper duplication remains."
         }
       ],
-      "parent_task_name": "Consolidate duplicated helpers left over from the app.py decomposition"
+      "parent_task_name": "Consolidate duplicated helpers left over from the app.py decomposition",
+      "task_id": 1
     },
     {
       "task_name": "Complete semantic graph location, determinism, and path-privacy contract",
@@ -616,7 +617,8 @@
           "text": "Final self-scan: 1,010 nodes, 1,645 valid edges, 4,893 explicitly unresolved call sites; two independent graph exports are byte-identical, schema-valid and LF-only with no Windows drive paths detected. Added adversarial privacy and identifier-collision tests; unusual path representations remain for review."
         }
       ],
-      "parent_task_name": "Complete semantic graph location, determinism, and path-privacy contract"
+      "parent_task_name": "Complete semantic graph location, determinism, and path-privacy contract",
+      "task_id": 2
     },
     {
       "task_name": "Make the JS/TS Babel helper robust and fast on large repositories",
@@ -743,7 +745,8 @@
           "text": "Integrated verification: 267 default tests passed, 38 integration tests passed, 6 snapshots passed; 5 strict expected failures remain for documented Java/Kotlin issues. Windows temp ACL workaround used."
         }
       ],
-      "parent_task_name": "Make the JS/TS Babel helper robust and fast on large repositories"
+      "parent_task_name": "Make the JS/TS Babel helper robust and fast on large repositories",
+      "task_id": 3
     },
     {
       "task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
@@ -877,7 +880,8 @@
           "text": "File/count byte limits, oversize trust accounting and seven bounded regex-family property tests pass. After the last full run, 63 focused scanner/API/flow tests verified that path validation precedes size lookup. Hard execution deadlines and YAML fallback cases remain."
         }
       ],
-      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers"
+      "parent_task_name": "Add resource-limit, file-size and ReDoS safeguards for regex parsers",
+      "task_id": 4
     },
     {
       "task_name": "Close documented parser edge-case misses",
@@ -1009,7 +1013,8 @@
           "text": "Fixed TypeScript overload, enum and type-only declaration extraction with spans; three strict xfails are now ordinary passing regressions. Five Java/Kotlin misses remain."
         }
       ],
-      "parent_task_name": "Close documented parser edge-case misses"
+      "parent_task_name": "Close documented parser edge-case misses",
+      "task_id": 5
     }
   ]
 }
