@@ -4078,9 +4078,9 @@
       "due_date": "2026-12-01",
       "priority": "High",
       "complexity": "Medium",
-      "status": "In Review",
-      "blocker_reason": null,
-      "progress_percentage": 95,
+      "status": "Done",
+      "blocker_reason": "",
+      "progress_percentage": 100,
       "estimated_hours": 10,
       "actual_hours": 0,
       "is_critical_path": false,
@@ -4195,6 +4195,11 @@
           "author": "Claude",
           "date": "2026-11-14",
           "text": "Tests for load_benchmark_confidence, load_confidence_floors, enrich_parser_metadata, evaluate_completeness, register_parser and GitignoreFilter exist (test_benchmark_provenance.py, test_scanner_regressions.py); coverage is measured in .github/workflows/ci.yml."
+        },
+        {
+          "author": "context-tools",
+          "date": "2026-11-14",
+          "text": "Closed on the unit check of a clean export of HEAD."
         }
       ],
       "task_id": 34
@@ -5527,9 +5532,9 @@
       "due_date": "2027-01-13",
       "priority": "Low",
       "complexity": "Medium",
-      "status": "Not Started",
-      "blocker_reason": null,
-      "progress_percentage": 0,
+      "status": "Done",
+      "blocker_reason": "",
+      "progress_percentage": 100,
       "estimated_hours": 10,
       "actual_hours": 0,
       "is_critical_path": false,
@@ -5618,7 +5623,13 @@
       ],
       "attachments": [],
       "links": [],
-      "comments": [],
+      "comments": [
+        {
+          "author": "context-tools",
+          "date": "2026-11-14",
+          "text": "Closed on the unit check of a clean export of HEAD."
+        }
+      ],
       "task_id": 47
     },
     {
