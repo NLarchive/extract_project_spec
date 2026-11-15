@@ -4,16 +4,36 @@
   "network": "deny",
   "checks": {
     "unit": {
-      "argv": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+      "argv": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
       "timeout_s": 900,
       "parser": "pytest",
-      "description": "unit suite, protocol cases and schema checks (integration tests excluded)"
+      "description": "unit suite, protocol cases and schema checks (integration tests excluded)",
+      "python_env": "CONTEXT_PYTHON_MAP_PROJECT",
+      "python_min": "3.11"
     },
     "integration": {
-      "argv": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "integration"],
+      "argv": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-m",
+        "integration"
+      ],
       "timeout_s": 900,
       "parser": "pytest",
-      "description": "end-to-end tests: command line, HTTP API, installed behavior"
+      "description": "end-to-end tests: command line, HTTP API, installed behavior",
+      "python_env": "CONTEXT_PYTHON_MAP_PROJECT",
+      "python_min": "3.11"
     }
   }
 }
