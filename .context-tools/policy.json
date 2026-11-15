@@ -48,6 +48,20 @@
       "timeout_s": 300,
       "parser": "pytest",
       "description": "the extractor snapshots, taken from the fixed fixture project"
+    },
+    "protocol": {
+      "argv": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_protocol.py"
+      ],
+      "timeout_s": 300,
+      "parser": "pytest",
+      "description": "the protocol tests every unit shares: tools, skill files, freshness of reference.md"
     }
   }
 }

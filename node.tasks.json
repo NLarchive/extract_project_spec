@@ -7682,6 +7682,45 @@
         }
       ],
       "task_id": 73
+    },
+    {
+      "task_name": "The suite refuses a stale reference.md",
+      "description": "reference.md is generated from schema.json, but nothing in the unit noticed when it fell behind, so a criterion about it could pass while it was stale. The shared protocol test now compares the inputs and the required marks of every tool in schema.json with reference.md.",
+      "acceptance_criteria": [
+        "the unit's suite fails when reference.md no longer matches the inputs of schema.json"
+      ],
+      "priority": "Medium",
+      "start_date": "2026-11-15",
+      "due_date": "2026-11-15",
+      "related_paths": [
+        "tests/test_protocol.py"
+      ],
+      "verification": {
+        "check_ids": [
+          "protocol"
+        ],
+        "criteria": [
+          {
+            "criterion": "the unit's suite fails when reference.md no longer matches the inputs of schema.json",
+            "check_id": "protocol",
+            "expect": "pass"
+          }
+        ]
+      },
+      "task_id": 74,
+      "status": "Done",
+      "progress_percentage": 100,
+      "end_date": "2026-11-15",
+      "dependencies": [],
+      "subtasks": [],
+      "comments": [
+        {
+          "author": "context-tools",
+          "date": "2026-11-15",
+          "text": "The shared protocol test compares reference.md with schema.json; the check passes."
+        }
+      ],
+      "blocker_reason": ""
     }
   ],
   "required_fields": [

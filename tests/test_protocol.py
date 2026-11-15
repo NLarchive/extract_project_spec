@@ -4,6 +4,7 @@ tests/unit.json: [{"name", "tool", "args", "files"?, "before"?: [{"tool", "args"
 "before" are calls made first, in order, in the same scratch environment, for a tool that needs earlier state (a workspace that must exist before edits are applied)
 placeholders in args: "$FOLDER" (plain folder with `files`, default sample), "$REPO" (git sample project), "$TMP" (scratch dir), {"$file": "fixtures/x.json"}"""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -163,3 +164,17 @@ def test_version_is_single_sourced():
     import lib
     manifest = json.loads((UNIT / "manifest.json").read_text(encoding="utf-8"))
     assert lib.__version__ == manifest["version"] == SCHEMA["version"]
+
+
+def test_reference_describes_the_current_schema():
+    """reference.md is generated from schema.json. A stale one tells an agent about inputs that are gone or hides new ones, so the unit's own suite refuses it."""
+    reference = (UNIT / "reference.md").read_text(encoding="utf-8")
+    for t in SCHEMA["tools"]:
+        section = reference.split(f"### `{t['name']}`", 1)
+        assert len(section) == 2, f"reference.md has no section for {t['name']}"
+        body = section[1].split("\n### `", 1)[0]
+        listed = set(re.findall(r"^\| `([A-Za-z0-9_]+)` \|", body, re.M))
+        declared = set(t["inputSchema"].get("properties", {}))
+        assert listed == declared, f"reference.md is stale for {t['name']}: inputs {sorted(listed ^ declared)} differ from schema.json; run `python -m orchestrator skills`"
+        for name in t["inputSchema"].get("required", []):
+            assert re.search(rf"^\| `{name}` \|[^\n]*\| yes \|", body, re.M), f"reference.md does not mark {name} of {t['name']} as required"
