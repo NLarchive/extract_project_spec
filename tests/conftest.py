@@ -49,6 +49,15 @@ def repo_root() -> str:
 
 
 @pytest.fixture(scope="session")
+def snapshot_project() -> str:
+    """Return the absolute path of the fixed project the extractor snapshots are taken from.
+
+    @returns: Absolute path to tests/fixtures/snapshot_project; adding a file to this repository does not change it.
+    """
+    return os.path.join(_TEST_DIR, "fixtures", "snapshot_project")
+
+
+@pytest.fixture(scope="session")
 def extractor_root() -> str:
     """Return the absolute path to the extractor project root.
 

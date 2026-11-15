@@ -12,7 +12,7 @@ To update snapshots after an intentional change:
 Test groups
 -----------
 TestExtractorSnapshots     Folder listing, relations, and flow for
-                           tools/map_project/ (root_only=True).
+                           tests/fixtures/snapshot_project (root_only=True).
 TestMainRepoSnapshots      Relations and flow sections for server.js and
                            task-database.js from the main repo.
 """
@@ -48,45 +48,45 @@ def _extractor_file_reports(extractor_root: str) -> List[Tuple[str, Dict[str, An
 
 
 class TestExtractorSnapshots:
-    """Snapshot the extractor's own spec output so regressions are caught."""
+    """Snapshot the output for a fixed fixture project, so adding a file to this repository never changes a snapshot."""
 
-    def test_flat_listing_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
+    def test_flat_listing_snapshot(self, snapshot_project, snapshot: SnapshotAssertion):
         """Snapshot the flat file listing for the extractor project.
 
-        @param extractor_root: Absolute path to the extractor project root fixture.
+        @param snapshot_project: Absolute path to the extractor project root fixture.
         @param snapshot: Syrupy snapshot assertion fixture.
         """
-        gi = walker.GitignoreFilter(extractor_root, root_only=True)
-        listing = [p.replace("\\", "/") for p in walker._build_flat_listing(extractor_root, gi)]
+        gi = walker.GitignoreFilter(snapshot_project, root_only=True)
+        listing = [p.replace("\\", "/") for p in walker._build_flat_listing(snapshot_project, gi)]
         assert listing == snapshot
 
-    def test_relations_section_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
+    def test_relations_section_snapshot(self, snapshot_project, snapshot: SnapshotAssertion):
         """Snapshot the relations section rendered for the extractor project.
 
-        @param extractor_root: Absolute path to the extractor project root fixture.
+        @param snapshot_project: Absolute path to the extractor project root fixture.
         @param snapshot: Syrupy snapshot assertion fixture.
         """
-        file_reports = _extractor_file_reports(extractor_root)
+        file_reports = _extractor_file_reports(snapshot_project)
         lines = markdown_sections.format_relations_section(file_reports)
         assert "\n".join(lines) == snapshot
 
-    def test_flow_section_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
+    def test_flow_section_snapshot(self, snapshot_project, snapshot: SnapshotAssertion):
         """Snapshot the flow section rendered for the extractor project.
 
-        @param extractor_root: Absolute path to the extractor project root fixture.
+        @param snapshot_project: Absolute path to the extractor project root fixture.
         @param snapshot: Syrupy snapshot assertion fixture.
         """
-        file_reports = _extractor_file_reports(extractor_root)
+        file_reports = _extractor_file_reports(snapshot_project)
         lines = markdown_sections.format_flow_section(file_reports)
         assert "\n".join(lines) == snapshot
 
-    def test_app_py_defs_snapshot(self, extractor_root, snapshot: SnapshotAssertion):
+    def test_app_py_defs_snapshot(self, snapshot_project, snapshot: SnapshotAssertion):
         """Snapshot the top-level non-structural symbols extracted from app.py.
 
-        @param extractor_root: Absolute path to the extractor project root fixture.
+        @param snapshot_project: Absolute path to the extractor project root fixture.
         @param snapshot: Syrupy snapshot assertion fixture.
         """
-        app_py = os.path.join(extractor_root, "app.py")
+        app_py = os.path.join(snapshot_project, "app.py")
         report = app.parse_file_report(app_py)
         # Only snapshot names + types to keep the snapshot stable across
         # minor docstring or signature tweaks.

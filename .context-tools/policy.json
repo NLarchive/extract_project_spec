@@ -34,6 +34,20 @@
       "description": "end-to-end tests: command line, HTTP API, installed behavior",
       "python_env": "CONTEXT_PYTHON_MAP_PROJECT",
       "python_min": "3.11"
+    },
+    "snapshots": {
+      "argv": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_snapshots.py"
+      ],
+      "timeout_s": 300,
+      "parser": "pytest",
+      "description": "the extractor snapshots, taken from the fixed fixture project"
     }
   }
 }
