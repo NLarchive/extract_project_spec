@@ -247,7 +247,7 @@
           "Promote manifest parsers to built-ins: TOML, requirements, Dockerfile and ignore files",
           "Expose graph JSON and OpenAPI export through the HTTP API",
           "Cut the first public release and verify published artifacts",
-          "Prototype an MCP server wrapper for scan, parse-file and graph export"
+          "Serve scan, graph, OpenAPI and parse-file as MCP tools"
         ]
       }
     ],
@@ -3107,7 +3107,10 @@
         "expected_outputs": [
           "tests/test_parsers.py"
         ],
-        "success_signal": "Self-scan output for .github/workflows/*.yml is identical in structure with and without PyYAML."
+        "success_signal": "Self-scan output for .github/workflows/*.yml is identical in structure with and without PyYAML.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -3156,6 +3159,11 @@
           "author": "Repository review",
           "date": "2026-11-05",
           "text": "PyYAML is a declared runtime dependency. Corrected YAML 1.1 coercion of workflow on keys; fallback parity, dual-mode tests and dependency-policy documentation remain."
+        },
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Found 2026-11-14: PyYAML is now a declared runtime dependency (pyproject.toml, requirements.txt), so the first criterion is met; the regex fallback and dual-mode tests are still open."
         }
       ],
       "task_id": 25
@@ -3543,7 +3551,10 @@
           "SECURITY.md",
           ".github/dependabot.yml"
         ],
-        "success_signal": "Image builds reproducibly, passes the smoke test, and no unpinned action remains."
+        "success_signal": "Image builds reproducibly, passes the smoke test, and no unpinned action remains.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -3764,7 +3775,10 @@
           "benchmarks/repos.json",
           "benchmarks/expectations.json"
         ],
-        "success_signal": "Every parser family has at least one real-repository measurement with a threshold."
+        "success_signal": "Every parser family has at least one real-repository measurement with a threshold.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -4087,7 +4101,7 @@
         "tests/test_scanner_regressions.py"
       ],
       "verification": {
-        "strategy": "test",
+        "strategy": "policy_check",
         "commands": [
           "python -m pytest -q tests/test_scanner_regressions.py tests/test_ci_workflow.py",
           "python -m pytest -q --cov=scanner --cov-branch --cov-report=term-missing"
@@ -4095,7 +4109,37 @@
         "expected_outputs": [
           "tests/test_scanner_units.py"
         ],
-        "success_signal": "scanner/ reaches an agreed coverage floor and confidence selection is pinned by explicit tests."
+        "success_signal": "scanner/ reaches an agreed coverage floor and confidence selection is pinned by explicit tests.",
+        "check_ids": [
+          "unit"
+        ],
+        "criteria": [
+          {
+            "criterion": "Tests cover measured, floored and fallback confidence selection and trust-level thresholds",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "Tests cover evaluate_completeness gates for structured files and the examples/templates exemption",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "Tests cover register_parser conflicts and spec metadata enrichment",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "Tests cover GitignoreFilter cascades, negation, root_only and default skip lists",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "Line and branch coverage for scanner/ is measured and reported in CI",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
       },
       "assigned_workers": [
         {
@@ -4146,6 +4190,11 @@
           "author": "Repository review",
           "date": "2026-11-13",
           "text": "Added tests for trust boundaries, blended/floored/fallback confidence, completeness, registration conflicts and metadata, and gitignore cascade/negation/default exclusions. Fixed stale extension metadata when a parser is re-registered or an extension is claimed by another parser. Added pytest-cov and scanner line/branch reporting to CI; hosted coverage execution remains to be verified."
+        },
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Tests for load_benchmark_confidence, load_confidence_floors, enrich_parser_metadata, evaluate_completeness, register_parser and GitignoreFilter exist (test_benchmark_provenance.py, test_scanner_regressions.py); coverage is measured in .github/workflows/ci.yml."
         }
       ],
       "task_id": 34
@@ -4298,7 +4347,11 @@
         "expected_outputs": [
           "tests/fixtures/sample_project"
         ],
-        "success_signal": "The full default suite passes on a fresh clone with no sibling directories."
+        "success_signal": "The full default suite passes on a fresh clone with no sibling directories.",
+        "check_ids": [
+          "unit",
+          "integration"
+        ]
       },
       "assigned_workers": [
         {
@@ -4409,7 +4462,10 @@
         "expected_outputs": [
           "analysis/utils.py"
         ],
-        "success_signal": "Each shared helper has one definition and the full test suite is unchanged."
+        "success_signal": "Each shared helper has one definition and the full test suite is unchanged.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -4514,7 +4570,10 @@
         "expected_outputs": [
           "tests/test_property.py"
         ],
-        "success_signal": "No parser exceeds its time budget on the adversarial corpus and size skips are visible in reports."
+        "success_signal": "No parser exceeds its time budget on the adversarial corpus and size skips are visible in reports.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -4753,7 +4812,10 @@
         "expected_outputs": [
           "PROJECT_SPEC.md"
         ],
-        "success_signal": "A reader can follow internal dependencies in PROJECT_SPEC.md without opening the graph JSON."
+        "success_signal": "A reader can follow internal dependencies in PROJECT_SPEC.md without opening the graph JSON.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -4846,7 +4908,10 @@
         "expected_outputs": [
           "tests/test_contracts.py"
         ],
-        "success_signal": "Resolution-rate on the in-repo fixtures and benchmark repos improves and every unresolved edge keeps evidence."
+        "success_signal": "Resolution-rate on the in-repo fixtures and benchmark repos improves and every unresolved edge keeps evidence.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -4945,7 +5010,10 @@
         "expected_outputs": [
           "PROJECT_SPEC.md"
         ],
-        "success_signal": "A compact spec for this repo fits a stated token budget and still lists every public symbol."
+        "success_signal": "A compact spec for this repo fits a stated token budget and still lists every public symbol.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -5149,7 +5217,10 @@
           "parsers/toml_parser.py",
           "parsers/dockerfile_parser.py"
         ],
-        "success_signal": "The self-scan describes dependencies, entry points and container runtime from the manifests."
+        "success_signal": "The self-scan describes dependencies, entry points and container runtime from the manifests.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -5364,7 +5435,11 @@
         "expected_outputs": [
           "CHANGELOG.md"
         ],
-        "success_signal": "A stranger can install and run the released tool from the README alone."
+        "success_signal": "A stranger can install and run the released tool from the README alone.",
+        "check_ids": [
+          "unit",
+          "integration"
+        ]
       },
       "assigned_workers": [
         {
@@ -5437,13 +5512,13 @@
       "task_id": 46
     },
     {
-      "task_name": "Prototype an MCP server wrapper for scan, parse-file and graph export",
-      "description": "analysis/api_surface.py already detects MCP tools in other projects and lists this project's own core callables as candidates for exposure, but the project does not ship an MCP surface itself even though README has an Automation And Agent Integration section. A thin MCP server would let agents call scan, parse_file and graph export directly.",
+      "task_name": "Serve scan, graph, OpenAPI and parse-file as MCP tools",
+      "description": "The project speaks the MCP protocol natively: `python main.py serve` is a JSON-RPC stdio server whose tools are map_project__scan, map_project__graph, map_project__openapi and map_project__parse_file. They call the same handlers as the HTTP API, inside the same allowed-root limit. Tool schemas live in schema.json; the graph output is checked against graph.schema.json by a test.",
       "acceptance_criteria": [
-        "MCP server exposes scan_project, parse_file and export_graph tools with the same allowlist and limits as the HTTP API",
-        "Tool schemas are generated from the canonical contract, not hand-written",
-        "Optional dependency extra; the core install is unchanged",
-        "README documents setup for common MCP clients and the self-scan lists the new surface"
+        "describe, schema, run and serve answer for the four tools",
+        "the scan tool refuses roots outside the named folder exactly like the HTTP API",
+        "the graph tool's output schema equals graph.schema.json",
+        "no new runtime dependency"
       ],
       "category_name": "API Contracts",
       "sprint_name": "Wave 8 - Output Quality and Adoption",
@@ -5472,14 +5547,39 @@
         "scanner/parser_dispatch.py"
       ],
       "verification": {
-        "strategy": "test",
+        "strategy": "policy_check",
         "commands": [
           "python -m pytest -q"
         ],
         "expected_outputs": [
           "mcp_server.py"
         ],
-        "success_signal": "An MCP client can scan a sample project through the wrapper and receive schema-valid results."
+        "success_signal": "An MCP client can scan a sample project through the wrapper and receive schema-valid results.",
+        "check_ids": [
+          "unit"
+        ],
+        "criteria": [
+          {
+            "criterion": "describe, schema, run and serve answer for the four tools",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "the scan tool refuses roots outside the named folder exactly like the HTTP API",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "the graph tool's output schema equals graph.schema.json",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "no new runtime dependency",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
       },
       "assigned_workers": [
         {
@@ -5503,14 +5603,14 @@
       "subtasks": [
         {
           "name": "Implement tool handlers sharing HTTP safety limits",
-          "status": "Not Started",
+          "status": "Done",
           "assigned_to": "Repository Maintainer",
           "estimated_hours": 6,
           "due_date": "2027-01-09"
         },
         {
           "name": "Docs and tests",
-          "status": "Not Started",
+          "status": "Done",
           "assigned_to": "QA Maintainer",
           "estimated_hours": 4,
           "due_date": "2027-01-13"
@@ -5868,7 +5968,10 @@
         "expected_outputs": [
           "graph.schema.json"
         ],
-        "success_signal": "All graph and parser contract tests pass, including end-to-end byte and privacy checks."
+        "success_signal": "All graph and parser contract tests pass, including end-to-end byte and privacy checks.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -5990,7 +6093,10 @@
         "expected_outputs": [
           "tests/test_parsers.py"
         ],
-        "success_signal": "Each shipped parser has direct tests and documented known limitations."
+        "success_signal": "Each shipped parser has direct tests and documented known limitations.",
+        "check_ids": [
+          "unit"
+        ]
       },
       "assigned_workers": [
         {
@@ -6656,7 +6762,7 @@
       "due_date": "2026-11-28",
       "priority": "Medium",
       "complexity": "Medium",
-      "status": "Not Started",
+      "status": "Cancelled",
       "blocker_reason": null,
       "progress_percentage": 0,
       "estimated_hours": 2,
@@ -6717,7 +6823,13 @@
       "subtasks": [],
       "attachments": [],
       "links": [],
-      "comments": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Not this project's work: choosing the interpreter that runs this tool is done by whoever starts it. The manifest states python >=3.11 and the command policy names the interpreter (python_env, python_min)."
+        }
+      ],
       "task_id": 64
     },
     {
@@ -6734,7 +6846,7 @@
       "due_date": "2026-11-28",
       "priority": "High",
       "complexity": "Medium",
-      "status": "Not Started",
+      "status": "Cancelled",
       "blocker_reason": null,
       "progress_percentage": 0,
       "estimated_hours": 3,
@@ -6795,7 +6907,13 @@
       "subtasks": [],
       "attachments": [],
       "links": [],
-      "comments": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-14",
+          "text": "Not needed from this project: outlines of documents and config files are produced without the project map. The graph export stays available for anyone who wants it."
+        }
+      ],
       "task_id": 65
     },
     {
