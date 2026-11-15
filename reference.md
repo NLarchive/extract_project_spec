@@ -1,67 +1,10 @@
-# map_project: how to use it
+# map_project: reference
 
-> Generated from `schema.json`, `manifest.json` and `tests/unit.json` by `python -m orchestrator skills`. Edit those, not this file.
+Version 0.1.0; transports: cli, mcp, http. Every tool takes one JSON object and returns one JSON object. How to call and when to use it: [SKILL.md](SKILL.md).
 
-Scan a project folder and describe its structure (files, symbols, relations, routes), as a semantic graph and an OpenAPI document.
-
-- Version 0.1.0, Python >=3.11; transports: cli, mcp, http.
-- Tools: 4, named `map_project__<operation>`. Every tool takes one JSON object and returns one JSON object.
-- Imports no other unit: it works with nothing but its own folder and PyYAML, tree-sitter, tree-sitter-languages.
-
-## Calling it
-
-### Locally, with no server
-
-From the unit's folder, one process per call; the result is JSON on standard output.
-
-```
-python main.py describe                          # the tools and their input schemas
-python main.py run <tool> --args '<json>'          # one call
-python main.py run <tool> --args-file args.json    # arguments from a file (easier on Windows quoting)
-python main.py run <tool> < args.json              # or on standard input
-```
-
-Any argument `NAME` may instead be given as `NAME_file`, the path of a JSON file holding that document (large documents travel by file).
-A failed call prints `error: <reason>` on standard error and exits non-zero (2 for a bad call or unknown tool, 3 for other failures).
-
-From Python, inside the unit's folder (no process, same result):
-
-```python
-from lib._prims.shell import call
-from lib.ops import OPS
-call(OPS, "map_project__scan", {...})
-```
-
-### Through MCP
-
-The unit is an MCP server over standard input/output; it speaks `initialize`, `tools/list` and `tools/call`.
-
-```json
-{
-  "mcpServers": {
-    "map_project": {
-      "command": "python",
-      "args": [
-        "<path to map_project>/main.py",
-        "serve"
-      ]
-    }
-  }
-}
-```
-
-`tools/list` returns exactly the tools below with the same input schemas. A successful `tools/call` gives the document as `structuredContent` (and as JSON text) with `isError: false`; a tool that fails gives `isError: true` with the reason as text; an unknown tool name is a protocol error.
+Commands below run from the unit's folder.
 
 This unit also serves HTTP; see `README.md`.
-
-## Tools
-
-| Tool | What it does |
-|---|---|
-| `map_project__scan` | Scan a folder and describe its structure: files, symbols, relations, API routes; optionally the semantic graph and an OpenAPI document. Static analysis only; nothing is executed. |
-| `map_project__graph` | Scan a folder and return only its semantic graph: typed nodes and edges with evidence and a confidence grade per item. |
-| `map_project__openapi` | Scan a folder and return an OpenAPI 3.1 document of the HTTP routes found in its code. |
-| `map_project__parse_file` | Parse one file and return its normalized report: definitions, relations, flow and parser confidence. |
 
 ### `map_project__scan`
 
@@ -181,8 +124,5 @@ Through MCP (`tools/call`):
 
 The result holds: `/confidence` = `0.88`.
 
-## Documents exchanged
 
-Each named document has a JSON Schema in the `contracts` of `schema.json`; the unit that owns a contract is the only place it is changed.
-
-- `project-graph`: returned by `map_project__graph`
+> Generated from `schema.json`, `manifest.json` and `tests/unit.json` by `python -m orchestrator skills`. Edit those, not this file.

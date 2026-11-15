@@ -82,11 +82,35 @@ def test_every_tool_is_fully_defined():
     assert not gaps, gaps
 
 
-def test_skills_file_documents_every_tool():
-    text = (UNIT / "SKILLS.md").read_text(encoding="utf-8")
+def _front(text):
+    lines = text.splitlines()
+    assert lines and lines[0] == "---", "SKILL.md must start with its frontmatter on the first line"
+    end = lines.index("---", 1)
+    fields = {}
+    for line in lines[1:end]:
+        if ": " in line and not line.startswith(" "):
+            key, value = line.split(": ", 1)
+            fields[key] = json.loads(value) if value.startswith('"') else value
+    return fields, lines[end + 1:]
+
+
+def test_skill_is_a_valid_skill_that_documents_every_tool():
+    """SKILL.md is what an agent loads when it uses the unit: a name, a description that says when to use it, how to call the tools, and a pointer to the detail."""
+    fields, body = _front((UNIT / "SKILL.md").read_text(encoding="utf-8"))
+    name = fields["name"]
+    assert len(name) <= 64 and all(c.isalnum() and c.islower() or c.isdigit() or c == "-" for c in name) and "--" not in name and not name.startswith("-") and not name.endswith("-"), name
+    assert SCHEMA["name"].replace("_", "-") in name
+    description = fields["description"]
+    assert description and len(description) <= 1024 and "<" not in description and ">" not in description
+    assert "Use when" in description, "the description must say when to use the unit"
+    assert len(fields.get("compatibility", "")) <= 500
+    assert len(body) < 500, "keep SKILL.md short; the detail belongs in reference.md"
+    text = "\n".join(body)
+    assert "reference.md" in text and "## Call a tool" in text and "Through MCP" in text
+    reference = (UNIT / "reference.md").read_text(encoding="utf-8")
     for t in SCHEMA["tools"]:
-        assert f"### `{t['name']}`" in text, f"SKILLS.md does not describe {t['name']}"
-    assert "Through MCP" in text and "Locally, with no server" in text
+        assert f"`{t['name']}`" in text, f"SKILL.md does not list {t['name']}"
+        assert f"### `{t['name']}`" in reference, f"reference.md does not describe {t['name']}"
 
 
 def test_describe_and_mcp_handshake():

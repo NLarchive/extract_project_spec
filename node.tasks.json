@@ -7559,12 +7559,12 @@
       "task_id": 72
     },
     {
-      "task_name": "Complete tool definitions, and SKILLS.md for local and MCP use",
-      "description": "A caller, or an MCP client, can call a tool only as well as its definition says. Every input of every tool says what it means, every output lists what it holds, every tool has a recorded input/expected case, and the unit ships SKILLS.md showing how to call each tool locally and through MCP. The shared protocol test enforces all of it, so it stays true.",
+      "task_name": "Complete tool definitions, and SKILL.md for local and MCP use",
+      "description": "A caller, or an MCP client, can call a tool only as well as its definition says. Every input of every tool says what it means, every output lists what it holds, every tool has a recorded input/expected case, and the unit ships SKILL.md showing how to call each tool locally and through MCP. The shared protocol test enforces all of it, so it stays true.",
       "acceptance_criteria": [
         "every input of every tool has a description and every output lists its properties and required fields",
         "every tool has an input/expected case in tests/unit.json",
-        "SKILLS.md describes every tool with its local call and its MCP call"
+        "SKILL.md describes every tool with its local call and its MCP call"
       ],
       "category_name": "Quality",
       "sprint_name": "Wave 9 - Atomic unit",
@@ -7583,10 +7583,11 @@
         "atomic-unit"
       ],
       "related_paths": [
+        "SKILL.md",
+        "reference.md",
         "schema.json",
-        "tests/unit.json",
         "tests/test_protocol.py",
-        "SKILLS.md"
+        "tests/unit.json"
       ],
       "execution_context": {
         "mode": "standard",
@@ -7599,7 +7600,7 @@
           "schema.json",
           "tests/unit.json",
           "tests/test_protocol.py",
-          "SKILLS.md"
+          "SKILL.md"
         ],
         "context_seeds": [],
         "token_budget": 6000
@@ -7614,7 +7615,7 @@
           "schema.json",
           "tests/unit.json",
           "tests/test_protocol.py",
-          "SKILLS.md"
+          "SKILL.md"
         ],
         "success_signal": "The listed checks pass.",
         "criteria": [
@@ -7629,7 +7630,7 @@
             "expect": "pass"
           },
           {
-            "criterion": "SKILLS.md describes every tool with its local call and its MCP call",
+            "criterion": "SKILL.md describes every tool with its local call and its MCP call",
             "check_id": "unit",
             "expect": "pass"
           }
@@ -7655,7 +7656,12 @@
         {
           "author": "Claude",
           "date": "2026-11-15",
-          "text": "Done: SKILLS.md generated; protocol test (definitions, cases, SKILLS.md) passes. Not closed: the unit check runs the whole suite, which takes more than the 3-minute shell limit of the session that made the change; run the unit check once on a machine without that limit, then mark Done."
+          "text": "Done: SKILL.md generated; protocol test (definitions, cases, SKILL.md) passes. Not closed: the unit check runs the whole suite, which takes more than the 3-minute shell limit of the session that made the change; run the unit check once on a machine without that limit, then mark Done."
+        },
+        {
+          "author": "Claude",
+          "date": "2026-11-15",
+          "text": "SKILL.md now follows the skill rules (frontmatter, short body, reference.md); protocol test passes. Still open: run the unit check once on a machine without the 3-minute shell limit."
         }
       ],
       "task_id": 73
