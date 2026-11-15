@@ -7557,6 +7557,108 @@
         }
       ],
       "task_id": 72
+    },
+    {
+      "task_name": "Complete tool definitions, and SKILLS.md for local and MCP use",
+      "description": "A caller, or an MCP client, can call a tool only as well as its definition says. Every input of every tool says what it means, every output lists what it holds, every tool has a recorded input/expected case, and the unit ships SKILLS.md showing how to call each tool locally and through MCP. The shared protocol test enforces all of it, so it stays true.",
+      "acceptance_criteria": [
+        "every input of every tool has a description and every output lists its properties and required fields",
+        "every tool has an input/expected case in tests/unit.json",
+        "SKILLS.md describes every tool with its local call and its MCP call"
+      ],
+      "category_name": "Quality",
+      "sprint_name": "Wave 9 - Atomic unit",
+      "start_date": "2026-11-14",
+      "end_date": "2026-11-15",
+      "due_date": "2026-11-15",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "blocker_reason": "",
+      "progress_percentage": 80,
+      "estimated_hours": 1,
+      "actual_hours": 0,
+      "is_critical_path": false,
+      "tags": [
+        "atomic-unit"
+      ],
+      "related_paths": [
+        "schema.json",
+        "tests/unit.json",
+        "tests/test_protocol.py",
+        "SKILLS.md"
+      ],
+      "execution_context": {
+        "mode": "standard",
+        "working_directory": ".",
+        "tools_required": [
+          "python>=3.11",
+          "node"
+        ],
+        "output_artifacts": [
+          "schema.json",
+          "tests/unit.json",
+          "tests/test_protocol.py",
+          "SKILLS.md"
+        ],
+        "context_seeds": [],
+        "token_budget": 6000
+      },
+      "verification": {
+        "strategy": "policy_check",
+        "check_ids": [
+          "unit"
+        ],
+        "commands": [],
+        "expected_outputs": [
+          "schema.json",
+          "tests/unit.json",
+          "tests/test_protocol.py",
+          "SKILLS.md"
+        ],
+        "success_signal": "The listed checks pass.",
+        "criteria": [
+          {
+            "criterion": "every input of every tool has a description and every output lists its properties and required fields",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "every tool has an input/expected case in tests/unit.json",
+            "check_id": "unit",
+            "expect": "pass"
+          },
+          {
+            "criterion": "SKILLS.md describes every tool with its local call and its MCP call",
+            "check_id": "unit",
+            "expect": "pass"
+          }
+        ]
+      },
+      "assigned_workers": [
+        {
+          "name": "Claude",
+          "email": "agent@example.invalid",
+          "role": "Developer",
+          "worker_id": "claude-agent"
+        }
+      ],
+      "reviewer": {
+        "name": "QA Maintainer",
+        "email": "qa@example.invalid"
+      },
+      "dependencies": [],
+      "subtasks": [],
+      "attachments": [],
+      "links": [],
+      "comments": [
+        {
+          "author": "Claude",
+          "date": "2026-11-15",
+          "text": "Done: SKILLS.md generated; protocol test (definitions, cases, SKILLS.md) passes. Not closed: the unit check runs the whole suite, which takes more than the 3-minute shell limit of the session that made the change; run the unit check once on a machine without that limit, then mark Done."
+        }
+      ],
+      "task_id": 73
     }
   ],
   "required_fields": [

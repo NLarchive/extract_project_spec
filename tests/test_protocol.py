@@ -1,6 +1,7 @@
 """Protocol conformance + {input, expected_output} cases of one unit.  COPIED into each unit as tests/test_protocol.py.
 
-tests/unit.json: [{"name", "tool", "args", "files"?, "expect": {"/json/pointer": value | {"exists": true}}, "valid"?: contract name}]
+tests/unit.json: [{"name", "tool", "args", "files"?, "before"?: [{"tool", "args"}], "expect": {"/json/pointer": value | {"exists": true}}, "valid"?: contract name}]
+"before" are calls made first, in order, in the same scratch environment, for a tool that needs earlier state (a workspace that must exist before edits are applied)
 placeholders in args: "$FOLDER" (plain folder with `files`, default sample), "$REPO" (git sample project), "$TMP" (scratch dir), {"$file": "fixtures/x.json"}"""
 import json
 import subprocess
@@ -61,6 +62,33 @@ def test_every_tool_is_declared_and_implemented():
         assert t["inputSchema"]["type"] == "object" and t["description"]
 
 
+def test_every_tool_is_fully_defined():
+    """What a caller (or an MCP client) sees must be enough to call the tool: every input says what it means, the output says what it holds, a case shows a call."""
+    covered = {c["tool"] for c in CASES}
+    gaps = []
+    for t in SCHEMA["tools"]:
+        props = t["inputSchema"].get("properties", {})
+        gaps += [f"{t['name']}.{k}: no description" for k, v in props.items() if not (v.get("description") or "").strip() and "x-contract" not in v]
+        gaps += [f"{t['name']}: required {k} is not an input" for k in t["inputSchema"].get("required", []) if k not in props]
+        if len(t["description"]) < 25:
+            gaps.append(f"{t['name']}: description too short")
+        if t["inputSchema"].get("additionalProperties") is not False:
+            gaps.append(f"{t['name']}: unknown inputs are not refused (additionalProperties)")
+        out = t.get("outputSchema") or {}
+        if not out.get("properties") or not out.get("required"):
+            gaps.append(f"{t['name']}: outputSchema must list its properties and which are required")
+        if t["name"] not in covered:
+            gaps.append(f"{t['name']}: no case in tests/unit.json")
+    assert not gaps, gaps
+
+
+def test_skills_file_documents_every_tool():
+    text = (UNIT / "SKILLS.md").read_text(encoding="utf-8")
+    for t in SCHEMA["tools"]:
+        assert f"### `{t['name']}`" in text, f"SKILLS.md does not describe {t['name']}"
+    assert "Through MCP" in text and "Locally, with no server" in text
+
+
 def test_describe_and_mcp_handshake():
     main = str(UNIT / "main.py")
     out = json.loads(subprocess.run([sys.executable, main, "describe"], capture_output=True, check=True, cwd=UNIT).stdout)
@@ -81,6 +109,8 @@ def test_describe_and_mcp_handshake():
 def test_unit_case(case, tmp_path):
     from lib._prims.shell import call
     env = _env(tmp_path, case)
+    for step in case.get("before", []):
+        call(_ops(), step["tool"], _subst(step["args"], env))
     result = call(_ops(), case["tool"], _subst(case["args"], env))
     if case.get("valid"):
         validate_contract(result, case["valid"])
@@ -93,7 +123,7 @@ def test_unit_case(case, tmp_path):
 
 def test_run_command_matches_call(tmp_path):
     """`run` on the command line gives the same document as calling the operation."""
-    cases = [c for c in CASES if c.get("repeatable", True)]
+    cases = [c for c in CASES if c.get("repeatable", True) and not c.get("before")]
     if not cases:
         pytest.skip("no repeatable case")
     case = cases[0]
