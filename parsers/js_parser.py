@@ -54,7 +54,7 @@ def _invoke_helper(arguments: List[str], *, input_text: str | None = None, timeo
     try:
         completed = subprocess.run(
             ["node", _HELPER_PATH, *arguments], cwd=_PROJECT_ROOT,
-            input=input_text, capture_output=True, text=True, check=False, timeout=timeout,
+            input=input_text, capture_output=True, encoding="utf-8", check=False, timeout=timeout,
         )
     except subprocess.TimeoutExpired as exc:
         raise JavaScriptParserError(f"JavaScript/TypeScript parsing timed out after {timeout:g} seconds", "js-parser-timeout") from exc

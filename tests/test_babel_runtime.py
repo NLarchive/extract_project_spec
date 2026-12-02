@@ -11,12 +11,12 @@ from scanner.parser_dispatch import parse_file_report
 def test_batch_matches_single_and_does_not_leak_state(tmp_path):
     first = tmp_path / "first.js"
     second = tmp_path / "second.ts"
-    first.write_text("export const first = () => second();\n", encoding="utf-8")
-    second.write_text("export function second(): number { return 1; }\n", encoding="utf-8")
+    first.write_text("export const first = () => ā();\n", encoding="utf-8")
+    second.write_text("export function ā(): number { return 1; }\n", encoding="utf-8")
     paths = [str(first), str(second), str(first)]
     result = js_parser.parse_reports(paths)
     assert result == [js_parser.parse_report(path) for path in paths]
-    assert {entry["name"] for entry in result[1]["defs"]} == {"second"}
+    assert {entry["name"] for entry in result[1]["defs"]} == {"ā"}
     assert js_parser.parse_reports([]) == []
 
 
